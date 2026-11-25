@@ -14,9 +14,9 @@
 - [Máquinas de estado](#máquinas-de-estado): [Viaje](#viaje) · [Abordaje](#abordaje) · [Pago](#pago) · [Conductor y vehículo](#conductor-y-vehículo)
 - [Modelo de datos](#modelo-de-datos)
 - [Arquitectura](#arquitectura): [Stack y entornos](#stack-y-entornos)
-- [API REST](#api-rest): [Convenciones](#convenciones) · [Recursos y roles](#recursos-y-roles) · [Consultas](#consultas) · [Flujo de una solicitud](#flujo-de-una-solicitud) · [Ubicaciones desde Google Places](#ubicaciones-desde-google-places) · [Acciones de negocio](#acciones-de-negocio) · [Autenticación](#autenticación) · [Contratos JSON](#contratos-json) · [Validaciones](#validaciones) · [Errores](#errores)
+- [API REST](#api-rest): [Convenciones](#convenciones) · [Recursos y roles](#recursos-y-roles) · [Consultas](#consultas) · [Flujo de una solicitud](#flujo-de-una-solicitud) · [Ubicaciones desde OpenStreetMap](#ubicaciones-desde-openstreetmap) · [Acciones de negocio](#acciones-de-negocio) · [Autenticación](#autenticación) · [Contratos JSON](#contratos-json) · [Validaciones](#validaciones) · [Errores](#errores)
 - [Backend](#backend): [Paquetes y capas](#paquetes-y-capas) · [Persistencia y transacciones](#persistencia-y-transacciones) · [Datos iniciales](#datos-iniciales) · [Configuración](#configuración) · [Comunicación sin servicios de terceros](#comunicación-sin-servicios-de-terceros) · [Pruebas](#pruebas)
-- [Android](#android): [Arquitectura de la app](#arquitectura-de-la-app) · [Tecnologías y código](#tecnologías-y-código) · [Navegación y pantallas](#navegación-y-pantallas) · [Textos y tema](#textos-y-tema) · [Accesibilidad](#accesibilidad) · [Sesión y conectividad](#sesión-y-conectividad) · [Base de datos local](#base-de-datos-local) · [Navegación externa](#navegación-externa) · [Abordaje con código QR](#abordaje-con-código-qr) · [Compilación y distribución](#compilación-y-distribución) · [Build demo](#build-demo) · [Pruebas Android](#pruebas-android)
+- [Android](#android): [Arquitectura de la app](#arquitectura-de-la-app) · [Tecnologías y código](#tecnologías-y-código) · [Navegación y pantallas](#navegación-y-pantallas) · [Textos y tema](#textos-y-tema) · [Accesibilidad](#accesibilidad) · [Sesión y conectividad](#sesión-y-conectividad) · [Base de datos local](#base-de-datos-local) · [Mapa y ruta](#mapa-y-ruta) · [Abordaje con código QR](#abordaje-con-código-qr) · [Compilación y distribución](#compilación-y-distribución) · [Build demo](#build-demo) · [Pruebas Android](#pruebas-android)
 - [Limitaciones aceptadas](#limitaciones-aceptadas)
 - [Proceso de desarrollo](#proceso-de-desarrollo): [Ramas y pull requests](#ramas-y-pull-requests) · [Integración continua](#integración-continua) · [Definición de terminado](#definición-de-terminado) · [Plan de trabajo](#plan-de-trabajo)
 
@@ -24,17 +24,17 @@
 
 MVP móvil de Belmonte SpA, empresa de transporte privado corporativo (traslados ejecutivos y
 aeropuerto): captura de solicitudes, asignación de conductor y vehículo, abordaje de pasajeros
-con código QR y navegación con Google Maps o Waze. Backend Spring Boot con MariaDB; app Android
+con código QR y mapa 2D con la ubicación actual y la ruta, sobre OpenStreetMap. Backend Spring Boot con MariaDB; app Android
 en Kotlin con Jetpack Compose.
 
 ### Cómo leer esta especificación
 
 - **Precedencia:** este README es la fuente de verdad. Los [mockups](mockups/wireframes-belmonte.html)
   ilustran las pantallas; si discrepan, gana el README (los mockups aún muestran «Notificación
-  push» y «Cambio obligatorio de contraseña», que ya no existen). `docs/` guarda el material de
-  origen: el Anexo de Requerimiento.
+  push», «Cambio obligatorio de contraseña» y «Abrir navegación», que ya no existen).
+  `docs/` guarda el material de origen: el Anexo de Requerimiento.
 - **Alcance:** lo descrito es obligatorio; lo que no se menciona no se implementa (p. ej. borrar
-  registros, pagos en línea, mapa embebido, correos o notificaciones automáticos).
+  registros, pagos en línea, navegación giro a giro, correos o notificaciones automáticos).
 - **Sin servicios de terceros de mensajería:** la aplicación no envía correos, mensajes ni
   notificaciones push, ni usa un servicio de correo o de mensajería de terceros. Nada de la gestión
   de contraseñas se automatiza: el Administrador define la contraseña y la envía desde su correo
@@ -51,8 +51,8 @@ en Kotlin con Jetpack Compose.
 | ACT-01 | Solicitante (cliente corporativo) | Agenda traslados para pasajeros de su empresa. |
 | ACT-02 | Pasajero | Viaja; puede no ser el Solicitante. Registra su abordaje con el QR del vehículo, sin necesitar cuenta (CU-19). |
 | ACT-03 | Administrador (recepcionista) | Asigna conductor y vehículo; gestiona flota, cuentas y pagos; define las contraseñas y las envía, junto con los avisos de aprobación, desde su correo institucional. |
-| ACT-04 | Conductor | Ve su agenda del día, inicia y finaliza viajes y abre la ruta en Maps o Waze. |
-| ACT-05 | Google Maps / Waze | Recibe las coordenadas por Intent y traza la ruta. |
+| ACT-04 | Conductor | Ve su agenda del día, inicia y finaliza viajes y ve en un mapa 2D su ubicación actual y la ruta al origen o al destino. |
+| ACT-05 | OpenStreetMap | Entrega el mapa, la búsqueda de direcciones y la ruta que la app dibuja. |
 
 El Anexo agrupa Solicitante y Pasajero; aquí se separan porque el pasajero no pertenece
 necesariamente a la empresa que paga (`PASAJERO` no tiene FK a `EMPRESA`).
@@ -63,12 +63,12 @@ necesariamente a la empresa que paga (`PASAJERO` no tiene FK a `EMPRESA`).
 
 | CU | Actor | Flujo | Excepciones |
 |---|---|---|---|
-| CU-01 Registrar solicitud | ACT-01 | Pasajeros, fecha y hora, origen y destino (Places) y vuelo opcional → viaje `PENDIENTE` ([Flujo de una solicitud](#flujo-de-una-solicitud)). | 400 según [Validaciones](#validaciones). |
+| CU-01 Registrar solicitud | ACT-01 | Pasajeros, fecha y hora, origen y destino (búsqueda de OpenStreetMap) y vuelo opcional → viaje `PENDIENTE` ([Flujo de una solicitud](#flujo-de-una-solicitud)). | 400 según [Validaciones](#validaciones). |
 | CU-02 Ver viajes asignados | ACT-04 | Agenda del día, actualizada desde el backend. | Sin conexión: lo ya sincronizado (RF11). |
-| CU-03 Navegar a la ruta | ACT-04 | "Navegar": al origen en `ASIGNADO` y al destino en `EN_CURSO` → Intent a Maps o Waze. | Sin app de navegación: aviso. |
+| CU-03 Ver ruta en el mapa | ACT-04 | "Ver ruta": al origen en `ASIGNADO` y al destino en `EN_CURSO` → mapa 2D con la ubicación actual y la ruta hasta ese punto ([Mapa y ruta](#mapa-y-ruta)). | Sin permiso de ubicación, sin ubicación o sin conexión: aviso. |
 | CU-04 Asignar solicitudes | ACT-03 | Elige la solicitud, un conductor disponible y un vehículo habilitado → [V2](#viaje). | Sin conductores disponibles. Viaje vencido, sin pasajeros o con solapamiento: 409. |
 | CU-05 Actualizar estado del traslado | ACT-03, ACT-04 | El Administrador asigna (V2); el Conductor inicia (V3) y finaliza (V4). | Sin reapertura; el único retroceso es el rechazo (CU-16). |
-| CU-06 Trazar ruta | ACT-05 | Calcula la ruta con tráfico y la muestra al conductor. | Lo resuelve el sistema externo. |
+| CU-06 Trazar ruta | ACT-05 | Calcula la ruta entre la ubicación actual y el punto elegido; la app la dibuja en el mapa. | Sin conexión o sin ruta: aviso. |
 | CU-07 Registrar conductor | ACT-03 | Nombre, correo único, contraseña inicial y teléfono opcional; luego desactivar o reactivar (RF25). | Correo repetido: 409. El Conductor no cambia ni recupera su contraseña: la reemplaza el Administrador. |
 | CU-08 Cancelar solicitud | ACT-01 | Propia, `PENDIENTE` o `ASIGNADO` y no vencida → [V5](#viaje). | Otro estado o vencida: 409. |
 | CU-09 Registrar vehículo | ACT-03 | Patente única, capacidad y serial GPS opcional; luego desactivar o reactivar. | Patente repetida: 409. |
@@ -88,7 +88,7 @@ necesariamente a la empresa que paga (`PASAJERO` no tiene FK a `EMPRESA`).
 | ID | Actor | Requisito |
 |---|---|---|
 | **RF01** | Solicitante | Registrarse (la empresa se crea o reutiliza por RUT; con un RUT existente la cuenta queda `PENDIENTE` hasta CU-17) y autenticarse. |
-| **RF02** | Solicitante | Registrar una solicitud: pasajeros, fecha, hora, origen y destino con Places, y vuelo opcional. |
+| **RF02** | Solicitante | Registrar una solicitud: pasajeros, fecha, hora, origen y destino con la búsqueda de OpenStreetMap, y vuelo opcional. |
 | **RF03** | Solicitante | Ver el historial y estado de sus solicitudes. |
 | **RF04** | Administrador | Ver las solicitudes pendientes. |
 | **RF05** | Administrador | Asignar un conductor activo y disponible y un vehículo habilitado, sin otro viaje a menos de 2 horas (V2). |
@@ -96,7 +96,7 @@ necesariamente a la empresa que paga (`PASAJERO` no tiene FK a `EMPRESA`).
 | **RF07** | Conductor | Ver sus viajes del día, actualizados desde el backend al abrir la pantalla y al deslizar. |
 | **RF08** | Conductor | Ver el detalle de un viaje asignado. |
 | **RF09** | Conductor | Pasar a En curso dentro de ± 1 hora de la hora agendada, y luego a Finalizado (V3, V4). |
-| **RF10** | Sistema | Abrir Maps o Waze por Intent con las coordenadas. |
+| **RF10** | Sistema | Mostrar un mapa 2D con la ubicación actual y la ruta hasta el origen o el destino, calculada con OpenStreetMap. |
 | **RF11** | Sistema | Guardar en Room los viajes consultados y encolar los cambios de estado del Conductor sin conexión. |
 | **RF14** | Administrador | Registrar Conductores, utilizables de inmediato. |
 | **RF15** | Solicitante | Cancelar su solicitud `PENDIENTE` o `ASIGNADO` no vencida, con reembolso del 50 % (V5). |
@@ -131,12 +131,14 @@ RF12 y RF13 (push y token FCM) se retiraron; sus números no se reutilizan.
 - **RNF05 Compatibilidad:** Android 8.0 (API 26) o superior; el backend expone solo JSON REST.
 - **RNF06 Mantenibilidad:** `Controller-Service-Repository` en el backend y
   `Model-View-ViewModel` en Android; cada regla se cambia en un solo lugar.
-- **RNF07 Servicios externos:** solo Google Places, dentro de su cuota gratuita. La aplicación no
-  usa servicios de correo ni de mensajería de terceros (SMTP, FCM u otros): no envía correos,
+- **RNF07 Servicios externos:** solo OpenStreetMap (mosaicos del mapa, búsqueda de direcciones y
+  ruta), dentro de su política de uso; no se usa Google Maps, Waze ni Google Places. La aplicación
+  no usa servicios de correo ni de mensajería de terceros (SMTP, FCM u otros): no envía correos,
   mensajes ni notificaciones, y nada de la gestión de contraseñas se automatiza.
 - **RNF08 Privacidad:** nombres, teléfonos y direcciones no van a logs; solo los ven el
   Solicitante, el Administrador y el Conductor asignado. El documento del pasajero nunca se
-  guarda en claro.
+  guarda en claro. La ubicación actual del Conductor y el texto de búsqueda de direcciones solo se
+  envían a OpenStreetMap; el backend no recibe la ubicación actual ni se guarda.
 - **RNF09 Datos académicos:** solo datos ficticios o anonimizados (Anexo §4; Leyes 21.719 y
   19.628).
 - **RNF10 Entregable:** Git/GitHub y un APK release firmado, publicado en GitHub Releases.
@@ -146,15 +148,15 @@ RF12 y RF13 (push y token FCM) se retiraron; sus números no se reutilizan.
 | HU | RF | Prio. | SP | Historia | Criterios de aceptación |
 |---|---|---|---|---|---|
 | HU01 | RF01 | Alta | 3 | Solicitante: registro y login | Rechaza correo repetido u obligatorio faltante; login inválido sin decir qué falló; con un RUT existente la cuenta queda por aprobar y el login responde 403. |
-| HU02 | RF02 | Alta | 5 | Solicitante: nueva solicitud con Google Places | Origen y destino solo desde Places, con coordenadas; al menos un pasajero (nombre, tipo y documento), fecha y hora; vuelo opcional. |
+| HU02 | RF02 | Alta | 5 | Solicitante: nueva solicitud con búsqueda de OpenStreetMap | Origen y destino solo desde la búsqueda, con coordenadas; al menos un pasajero (nombre, tipo y documento), fecha y hora; vuelo opcional. |
 | HU03 | RF03 | Media | 3 | Solicitante: historial y estado | Por solicitud propia: pasajero, fecha y hora, origen → destino y estado. |
 | HU04 | RF04 | Alta | 3 | Administrador: pendientes | Filtro inicial "Pendientes"; "Asignar" directo si el viaje no está vencido y tiene pasajeros. |
 | HU05 | RF05 | Alta | 5 | Administrador: asignar | Solo conductores activos y disponibles con vehículos habilitados; 409 por solapamiento; el viaje entra a la agenda del Conductor. |
 | HU06 | RF06 | Alta | 2 | Conductor: login con credenciales del Administrador | Sin "crear cuenta"; credenciales inválidas no revelan si el correo existe. |
 | HU07 | RF07 | Alta | 3 | Conductor: viajes del día | Solo los suyos, de hoy (más su `EN_CURSO` de un día anterior), por hora, con pasajero y estado; se actualizan al abrir y al deslizar. |
-| HU08 | RF08 | Alta | 3 | Conductor: detalle del viaje | Pasajeros, vuelo, origen y destino; "Navegar" y controles de estado. |
+| HU08 | RF08 | Alta | 3 | Conductor: detalle del viaje | Pasajeros, vuelo, origen y destino; "Ver ruta" y controles de estado. |
 | HU09 | RF09 | Alta | 3 | Conductor: En Curso y Finalizado | Iniciar solo en `ASIGNADO` dentro de ± 1 hora; Finalizar en `EN_CURSO`; al finalizar, conductor y vehículo quedan Disponibles. |
-| HU10 | RF10 | Alta | 3 | Conductor: ruta en Google Maps o Waze | Origen en `ASIGNADO`, destino en `EN_CURSO`; sin app, aviso. |
+| HU10 | RF10 | Alta | 3 | Conductor: ruta en el mapa | Mapa 2D con su ubicación actual y la ruta al origen en `ASIGNADO` o al destino en `EN_CURSO`; sin permiso o sin conexión, aviso. |
 | HU11 | RF11 | Media | 8 | Conductor: uso sin conexión | Lo cargado se consulta sin conexión; Iniciar y Finalizar se encolan como "Pendiente de sincronizar" y se envían al reconectar. |
 | HU15 | RF14 | Alta | 3 | Administrador: alta de Conductor | Correo único; contraseña definida por el Administrador; asignable con un vehículo habilitado. |
 | HU16 | RF15 | Alta | 3 | Solicitante: cancelar | Solo `PENDIENTE` o `ASIGNADO` no vencido; el viaje sale de la agenda del Conductor, reembolsa el 50 % de un pago `PAGADO` y anula uno `PENDIENTE`. |
@@ -313,7 +315,7 @@ erDiagram
 | Base de datos | MariaDB 11.4 (InnoDB, `utf8mb4_unicode_ci`). |
 | Backend | Spring Boot 4.1, Java 21 y Gradle (Groovy DSL); `Controller → Service → Repository` con Spring Data JPA y Flyway. |
 | Seguridad | Spring Security como resource server con JWT HS256; un `SecurityFilterChain` con `denyAll` por defecto. Sin JWT solo `POST /auth/login`, `POST /solicitantes` y `POST /abordajes`. |
-| Integraciones | Ninguna de correo ni de mensajería: la aplicación no usa servicios de terceros para enviar mensajes ([Comunicación sin servicios de terceros](#comunicación-sin-servicios-de-terceros)). Solo Google Places en Android (RNF07). |
+| Integraciones | Ninguna de correo ni de mensajería: la aplicación no usa servicios de terceros para enviar mensajes ([Comunicación sin servicios de terceros](#comunicación-sin-servicios-de-terceros)). En Android, solo OpenStreetMap (RNF07). |
 | Android | Kotlin y Jetpack Compose, Model-View-ViewModel con un Repository simple sobre el DAO ([Android](#android)). |
 
 `database/docker-compose.yaml` levanta `mariadb` (`belmonte-mariadb`, puerto `3307`), solo en
@@ -404,12 +406,15 @@ incluido uno que se reasignó o que el Conductor rechazó. Al Conductor, `hashPa
 - Si el paso 2 no responde a tiempo, la app no reintenta: muestra "No pudimos confirmar el envío.
   Revisa «Mis solicitudes» antes de enviarla de nuevo." y recarga la lista.
 
-### Ubicaciones desde Google Places
+### Ubicaciones desde OpenStreetMap
 
-- **Android:** Places SDK restringido a `CL`, en español y con un token de sesión por búsqueda
-  (RNF07). `direccion` = nombre del establecimiento o, si no es uno, calle y número (máx. 200);
-  `comuna` = `administrative_area_level_3` o `locality`; `region` = `administrative_area_level_1`;
-  coordenadas con 6 decimales.
+- **Android:** la búsqueda de direcciones usa Nominatim, el buscador de OpenStreetMap (RNF07),
+  restringida a Chile (`countrycodes=cl`), en español, con `addressdetails=1` y hasta 5
+  resultados. Se busca al pulsar "Buscar", nunca al escribir cada tecla (la política de uso lo
+  prohíbe), con a lo más 1 consulta por segundo y un `User-Agent` que identifica la app.
+  `direccion` = `name` si el resultado es un establecimiento o, si no, calle y número (`road` y
+  `house_number`; máx. 200); `comuna` = `city` o, si falta, `town`, `village` o `municipality`;
+  `region` = `state`; coordenadas (`lat` y `lon`) con 6 decimales.
 - **Backend:** normaliza `comuna` y `region` (minúsculas, sin tildes, `ñ` → `n`, sin el prefijo
   "región de la", "región del", "región de" o "región") y busca la comuna, cuyo nombre es único:
   la región no rechaza una comuna que calza. Guarda los nombres oficiales; sin coincidencia,
@@ -537,7 +542,7 @@ las repite antes de enviar, sin reemplazar las del backend.
 | `codigoAbordaje` | `^[0-9A-F]{16}$` | En mayúsculas, sin espacios. |
 | `capacidad` / `gpsSerial` / `monto` | Enteros: de 1 a 20 / mayor que 0 / mayor que 0. | — |
 | `fhAgenda` | `ahora + 2 h ≤ fhAgenda ≤ ahora + 90 días`. | Se trunca al minuto. |
-| `comuna`, `region` | Cotejo de [Ubicaciones desde Google Places](#ubicaciones-desde-google-places). | Nombres oficiales. |
+| `comuna`, `region` | Cotejo de [Ubicaciones desde OpenStreetMap](#ubicaciones-desde-openstreetmap). | Nombres oficiales. |
 | `latitud`, `longitud` | De −90 a 90 y de −180 a 180, hasta 6 decimales; origen distinto de destino. | — |
 | `numeroVuelo` | `^[A-Z0-9]{2}[0-9]{1,4}[A-Z]?$` | En mayúsculas, sin espacios: `la 1502` → `LA1502`. |
 | `codSbif`, `medioPago`, `tipoRecibo` | Existen en su catálogo. | `medioPago` y `tipoRecibo` en mayúsculas. |
@@ -735,7 +740,7 @@ remotas de los Repository (T14): mientras no tengan un `import`, no se declaran.
 | WorkManager (Etapa 2: cola y sincronización) | 2.12.0 |
 | Retrofit / OkHttp (Etapa 2: llamadas remotas de los Repository) | 3.0.0 (`converter-kotlinx-serialization`) / 5.5.0 (`logging-interceptor` solo activo con `BuildConfig.DEBUG`, sin cuerpos) |
 | `kotlinx-serialization-json` / `kotlinx-coroutines` | 1.11.0 / 1.11.0 |
-| Places SDK (Etapa 2: Google Places) | 6.0.2 |
+| OpenStreetMap (Etapa 2: mapa 2D, búsqueda de direcciones y ruta) | Biblioteca de mapas y servicio de rutas por fijar al implementar HU02 y HU10; la versión va en `libs.versions.toml` |
 | `com.google.android.gms:play-services-code-scanner` | 16.1.0 (`GmsBarcodeScanning`, `GmsBarcodeScannerOptions`) |
 | JUnit / `androidx.test` / MockWebServer (Etapa 2: pruebas JVM del interceptor y de `BelmonteApi`) | 4.13.2 / `runner` 1.7.0, `ext:junit` 1.3.0, `espresso-core` 3.7.0 / `okhttp3:mockwebserver` 5.5.0 |
 
@@ -757,7 +762,7 @@ android/app/src/main/java/cl/belmontespa/myapplication/
 ├── navigation/    Routes y NavHost
 ├── ui/theme/      tema
 ├── session/       sesión en DataStore
-├── navegador/     Intents a Google Maps o Waze
+├── mapa/          mapa 2D, ubicación y ruta (OpenStreetMap)
 ├── util/          formatos y validaciones
 └── sync/          (Etapa 2) SincronizacionWorker
 ```
@@ -781,7 +786,7 @@ Conductor, "Mis viajes · Perfil".
 | — | Registro de solicitante | Nombre, correo, teléfono, contraseña, razón social y RUT; vuelve al Login con el correo y, si la empresa existía, avisa que espera aprobación. | `POST /solicitantes` |
 | — | Abordar viaje, Escanear código QR, Confirmar abordaje, Abordaje registrado | [Abordaje con código QR](#abordaje-con-código-qr). | `POST /abordajes` |
 | Solicitante | Mis solicitudes | Folio, pasajeros, fecha, origen → destino y estado; "Nueva solicitud". | `GET /viajes` |
-| Solicitante | Nueva solicitud | Fecha y hora, origen y destino con Places (en la Etapa 1, de una lista de lugares ficticios), pasajeros (agregar, editar y quitar antes de enviar) y vuelo. | [Flujo de una solicitud](#flujo-de-una-solicitud) |
+| Solicitante | Nueva solicitud, Buscar lugar | Fecha y hora, origen y destino con la búsqueda de OpenStreetMap (en la Etapa 1, de una lista de lugares ficticios), pasajeros (agregar, editar y quitar antes de enviar) y vuelo. "Buscar lugar": campo de texto, "Buscar" y hasta 5 resultados. | [Flujo de una solicitud](#flujo-de-una-solicitud) |
 | Solicitante | Detalle de solicitud, Solicitud sin pasajeros, Agregar pasajero, Confirmar cancelación, Solicitud cancelada | Viaje, pasajeros, conductor, vehículo y pago. "Agregar pasajero" (hoja inferior) en `PENDIENTE`/`ASIGNADO`; "Cancelar solicitud", con confirmación, si además no está vencido. | `GET /viajes/{folio}`, `GET /pagos/{hash}`, `POST /pasajeros`, `POST /pasajeros-viaje`, `POST /viajes/{folio}/cancelar` |
 | Solicitante | Perfil, Cambiar contraseña | Datos y empresa, "Abordar viaje" y cerrar sesión. Contraseña actual, nueva y confirmación (igual para el Administrador). | `GET /solicitantes/{correo}`, `PUT /usuarios/{correo}` |
 | Administrador | Solicitudes | Filtro inicial "Pendientes" y por estado; enlace a "Cuentas por aprobar" con su cantidad; en las pendientes, "Asignar" abre directo la asignación. | `GET /viajes?estado=…`, `GET /solicitantes?estado=PENDIENTE` |
@@ -795,11 +800,13 @@ Conductor, "Mis viajes · Perfil".
 | Administrador | Perfil, Registrar administrador | Datos, cambiar contraseña, alta de Administrador, "Restablecer contraseña" y cerrar sesión. | `GET /administradores/{correo}`, `POST /administradores` |
 | Administrador | Restablecer contraseña | Desde el Perfil: correo de un Solicitante o Administrador, contraseña nueva y confirmación (reglas de `password`). Al terminar avisa "Contraseña restablecida. Envíasela desde tu correo institucional." sin mostrarla de nuevo; la app no la envía. | `PUT /usuarios/{correo}` |
 | Conductor | Mis viajes | Agenda por hora, con selector de fecha. | `GET /viajes`, `GET /viajes?fecha=` |
-| Conductor | Detalle de viaje, Antes de la ventana, Confirmar inicio, Sin conexión, Cambio en conflicto, Abrir navegación | Horario, solicitante y su teléfono, pasajeros, vuelo, origen, destino, vehículo, estado y arqueo; botones abajo. | `GET /viajes/{folio}`, `POST /viajes/{folio}/estado`, `POST /viajes/{folio}/rechazar` |
+| Conductor | Detalle de viaje, Antes de la ventana, Confirmar inicio, Sin conexión, Cambio en conflicto | Horario, solicitante y su teléfono, pasajeros, vuelo, origen, destino, vehículo, estado y arqueo; botones abajo. | `GET /viajes/{folio}`, `POST /viajes/{folio}/estado`, `POST /viajes/{folio}/rechazar` |
+| Conductor | Mapa de ruta | Mapa 2D de OpenStreetMap con la ubicación actual y la ruta al origen (`ASIGNADO`) o al destino (`EN_CURSO`); pide el permiso de ubicación al abrir, muestra la atribución "© OpenStreetMap contributors", la dirección en texto y "Reintentar" si falla ([Mapa y ruta](#mapa-y-ruta)). | — (OpenStreetMap) |
 | Conductor | Perfil | Datos y cerrar sesión (la contraseña la gestiona el Administrador). | `GET /conductores/{correo}` |
 | Todos | Sesión expirada | Un 401 con sesión vuelve al Login. | — |
 
-- **Detalle del Conductor:** "Navegar" va al origen en `ASIGNADO` y al destino en `EN_CURSO`.
+- **Detalle del Conductor:** "Ver ruta" abre el "Mapa de ruta" hacia el origen en `ASIGNADO` y
+  hacia el destino en `EN_CURSO`.
   "Iniciar viaje" y "Finalizar viaje" van juntos a ancho completo en `ASIGNADO` y `EN_CURSO`,
   con solo el aplicable habilitado (con un Iniciar pendiente de sincronizar, se habilita Finalizar):
   antes de la ventana, "Disponible desde las {hora}" (`fh_agenda` − 1 h); vencido, "Vencido:
@@ -860,7 +867,9 @@ textos en `strings.xml`; nunca se muestran trazas ni códigos técnicos.
 | 403 | "No tienes permiso para ver esto."; cuenta pendiente: "Tu cuenta espera la aprobación de un Administrador."; rechazada: "Tu cuenta no fue aprobada. Contacta a Belmonte SpA." |
 | 404 / 409 | "No encontramos este registro." / el `message` del backend, y se recarga. |
 | Autorregistro sin respuesta | "No pudimos confirmar el registro. Tu cuenta puede existir: inicia sesión o pide una contraseña nueva a un Administrador." |
-| Otros fallos | Sincronización sin `message`: "No pudimos sincronizar el cambio." Catálogos: "No pudimos cargar los datos del formulario." con "Reintentar". Room: "No pudimos acceder a los datos locales. Inténtalo de nuevo." Sin app de navegación: "Instala Google Maps o Waze para navegar." |
+| Otros fallos | Sincronización sin `message`: "No pudimos sincronizar el cambio." Catálogos: "No pudimos cargar los datos del formulario." con "Reintentar". Room: "No pudimos acceder a los datos locales. Inténtalo de nuevo." |
+| Mapa de ruta | Sin permiso: "Permite el acceso a tu ubicación para ver la ruta."; sin ubicación: "Activa la ubicación del teléfono para ver la ruta."; sin red o sin ruta: "No pudimos calcular la ruta. Revisa tu conexión e inténtalo de nuevo." con "Reintentar". |
+| Buscar lugar | Sin red: "No pudimos buscar lugares. Revisa tu conexión e inténtalo de nuevo."; sin resultados: "No encontramos lugares con ese texto." |
 | Abordaje | Indicación: "Escanea el código QR de la puerta del vehículo."; variante "Escanear código QR": "Apunta al código QR de la puerta."; QR ajeno: "Este código no es de un vehículo Belmonte."; 404: "No encontramos un viaje para tu documento en este vehículo. Consulta al conductor."; lector no disponible: "No se pudo abrir el lector. Usa Ingresar código."; éxito: "Abordaje registrado a las {hora}. ¡Buen viaje!" con "Volver al inicio". |
 | Arqueo | "Abordaron {x} de {n}. Faltan: {nombres}."; con todos a bordo, "Todos los pasajeros abordaron." |
 | Build `demo` | En el Login: "Modo demostración: datos ficticios, sin conexión al servidor." |
@@ -871,7 +880,7 @@ textos en `strings.xml`; nunca se muestran trazas ni códigos técnicos.
 WCAG 2.1 AA, revisada con una pasada de TalkBack antes de cada entrega:
 - Contraste de al menos 4,5:1 en claro y oscuro; el color nunca es el único indicador (cada chip
   y error lleva texto).
-- Áreas táctiles de al menos 48 × 48 dp; Iniciar, Finalizar, Navegar y Rechazar miden 56 dp de
+- Áreas táctiles de al menos 48 × 48 dp; Iniciar, Finalizar, Ver ruta y Rechazar miden 56 dp de
   alto y ocupan el ancho (RNF04). Texto en `sp`: al 200 % hay scroll y folio, patente y montos
   no se truncan.
 - TalkBack: `contentDescription` en los íconos ("Volver", "Editar pasajero", "Quitar pasajero",
@@ -879,6 +888,8 @@ WCAG 2.1 AA, revisada con una pasada de TalkBack antes de cada entrega:
   con `heading()` y errores con la semántica `error` del campo.
 - Cada gesto tiene alternativa ("Actualizar" para deslizar, "Ingresar código" para el QR); cada
   campo, etiqueta visible y el teclado de su tipo.
+- El mapa es solo apoyo visual: la pantalla repite en texto la dirección del origen o del destino
+  y sus avisos.
 - Los textos exactos de TalkBack se cierran en la pasada de la Etapa 2 (T18).
 
 ### Sesión y conectividad
@@ -898,7 +909,7 @@ WCAG 2.1 AA, revisada con una pasada de TalkBack antes de cada entrega:
   cuenta distinta de `ultimaCuenta` borra los viajes guardados, y con pendientes pide confirmar:
   "Hay cambios sin enviar de otra cuenta. Si continúas, se descartarán."
 - **Refresco (RF07):** listas y detalles muestran Room y consultan al abrirse y al deslizar; sin
-  sondeo ni notificaciones. Un 403 o 404 en
+  sondeo ni notificaciones (la app no declara `POST_NOTIFICATIONS`). Un 403 o 404 en
   `GET /viajes/{folio}` borra el viaje de Room y vuelve a la lista. Conductores, vehículos,
   habilitaciones, pagos, cuentas y perfil viven solo en la memoria de su pantalla.
 - **Sin conexión:** se muestra lo guardado. Solo "Iniciar viaje" y "Finalizar viaje" se encolan
@@ -943,15 +954,22 @@ en ms.
   documento normalizado. La base queda fuera de los respaldos y no usa
   `fallbackToDestructiveMigration`.
 
-### Navegación externa
+### Mapa y ruta
 
-- **Sin notificaciones:** la app no declara `POST_NOTIFICATIONS`, no tiene canales ni servicios de
-  mensajería y no registra tokens; solo muestra lo que consulta al abrir o al deslizar.
-- **Navegar (CU-03):** `ACTION_VIEW` a Google Maps (`google.navigation:q={lat},{lng}`, paquete
-  `com.google.android.apps.maps`) o Waze (`https://waze.com/ul?ll={lat},{lng}&navigate=yes`,
-  `com.waze`), declarados en `<queries>`. La hoja "Abrir con" lista solo las instaladas (con una,
-  la abre directo). Sin mapa embebido ni permiso de ubicación. La clave de Places está
-  restringida a la Places API y al paquete con los SHA-1 de debug y release.
+- **Ver ruta (CU-03, CU-06):** el botón "Ver ruta" del detalle del Conductor abre "Mapa de ruta":
+  un mapa 2D de OpenStreetMap con la ubicación actual del teléfono y la ruta hasta el origen
+  (`ASIGNADO`) o el destino (`EN_CURSO`) del viaje. Sin giro a giro, voz ni 3D, y sin salir a otra
+  app de navegación.
+- **Ubicación:** permiso `ACCESS_FINE_LOCATION`, pedido al abrir el mapa y usado solo con la
+  pantalla abierta. Si se niega o la ubicación del teléfono está apagada, la pantalla avisa y el
+  resto del detalle sigue funcionando. La ubicación no se envía al backend ni se guarda en Room ni
+  en el log; solo viaja al servicio de rutas (RNF08).
+- **Ruta:** se pide por HTTP a OpenStreetMap al abrir el mapa y con "Reintentar", desde la
+  ubicación actual hasta las coordenadas del origen o del destino del viaje. La ubicación se
+  actualiza en el mapa, pero la ruta no se recalcula sola. Sin conexión o sin ruta, aviso con
+  "Reintentar". El servicio de rutas sobre los datos de OpenStreetMap se fija al implementarlo y
+  se anota en [Tecnologías y código](#tecnologías-y-código).
+- **Atribución:** el mapa muestra "© OpenStreetMap contributors" (licencia ODbL).
 
 ### Abordaje con código QR
 
@@ -986,8 +1004,7 @@ en ms.
   y el anfitrión (este se agrega con el APK release, T19).
   `debug` permite además `localhost` y `127.0.0.1` para los servidores simulados de las pruebas;
   la configuración de `release` conserva la restricción anterior.
-- Con Google Places (Etapa 2), `PLACES_API_KEY` (en `local.properties`) queda fuera de Git; las
-  credenciales del backend nunca van en el APK.
+- Las credenciales del backend nunca van en el APK.
 - `versionCode` sube con cada APK y `versionName` sigue `MAYOR.MENOR.PARCHE`;
   `belmonte-<versionName>.apk` y su SHA-256 se publican en GitHub Releases (RNF10).
 
@@ -1010,9 +1027,9 @@ App completa sin backend, para la Prueba 2 (no reemplaza a `FlujosE2ETest`):
   una instalación anterior con la base vacía también necesita ese `pm clear`. `debug` y `demo` comparten
   `applicationId` y `belmonte_local.db`: al pasar de una a otra, el mismo `pm clear` evita que la semilla de
   `demo` quede en la caché de `debug`.
-- Sin cola. "Restablecer contraseña" fija la clave en Room y no envía nada a nadie. Sin Google Places, el
-  origen y el destino de "Nueva solicitud" se eligen de una lista de lugares ficticios
-  (`DatosDemo.lugares`); Places llega en la Etapa 2. El QR se ve como Administrador y se escanea
+- Sin cola. "Restablecer contraseña" fija la clave en Room y no envía nada a nadie. El origen y el destino
+  de "Nueva solicitud" se eligen de una lista de lugares ficticios (`DatosDemo.lugares`), sin
+  consultar OpenStreetMap; el mapa de ruta sí lo consulta y, sin conexión, muestra el aviso. El QR se ve como Administrador y se escanea
   desde otro teléfono, una impresión o "Ingresar código"; el arqueo se ve como el Conductor en el
   teléfono que escaneó.
 - `./gradlew assembleDemo` y `./gradlew installDemo`.
@@ -1033,6 +1050,8 @@ Las pruebas fijan el `Clock` y usan solo datos ficticios. Las instrumentadas fue
 | `ErrorMapperTest` (Etapa 2) | JVM | Cada código HTTP y fallo de red; 400 de varias líneas. |
 | `DtosTest` (Etapa 2) | JVM | JSON de cada contrato a modelo y entidades: fechas con fracciones, `null`, enums y coordenadas a 6 decimales. |
 | `AuthInterceptorTest`, `BelmonteApiTest` (Etapa 2) | JVM con MockWebServer | Bearer por ruta, 401 con y sin sesión, y ruta, método y cuerpo de las llamadas con reglas especiales. |
+| `BusquedaLugaresTest` (Etapa 2) | JVM con MockWebServer | Parámetros de la búsqueda (`countrycodes=cl`, español, 5 resultados), `direccion`, `comuna` y `region` desde la respuesta, sin resultados, sin conexión y no más de 1 consulta por segundo. |
+| `MapaRutaTest` (Etapa 2) | JVM con MockWebServer | Ruta con el servicio simulado, sin permiso de ubicación, sin ubicación y sin conexión. |
 | `*ViewModelTest` | JVM con dobles del Repository | Estados de pantalla, envío sin duplicados, botones según estado y abordaje con 404. |
 | `*RepositoryTest` | Instrumentada (Room en memoria) | Reglas de la build `demo`: V1–V8, P1–P5, capacidad, solapamiento, alcance, login local y abordaje. |
 | `DaosTest` | Instrumentada | PK, FK en cascada, `Flow` y transacciones. |
@@ -1053,6 +1072,10 @@ Simplificaciones del MVP académico; cambiar una requiere primero un PR `docs/`.
   dos veces; por eso la app bloquea el botón y no reintenta sola.
 - **Concurrencia:** dos peticiones incompatibles simultáneas pueden confirmarse ambas en casos
   raros ([Persistencia y transacciones](#persistencia-y-transacciones)).
+- **OpenStreetMap:** se usan sus servicios públicos con su política (1 consulta por segundo, sin
+  autocompletar, atribución); la URL base va en `BuildConfig` y no se cambia sin actualizar la app,
+  aunque la política lo pide. Sin conexión no hay búsqueda, mosaicos nuevos ni ruta, y la ruta no
+  se recalcula sola.
 - **Otras:** una agenda en una hora inexistente o repetida por el cambio de hora se acepta tal
   cual; HTTP dentro de la red de la demostración; el código QR impreso no caduca.
 
@@ -1077,7 +1100,7 @@ Simplificaciones del MVP académico; cambiar una requiere primero un PR `docs/`.
 | Job | Entorno | Pasos |
 |---|---|---|
 | `backend` (Etapa 2, con T15) | `ubuntu-latest`, Temurin 21 con caché de Gradle; servicio `mariadb:11.4` en `3307:3306` con `MARIADB_DATABASE=belmonte_test`, `MARIADB_USER=belmonte`, `MARIADB_PASSWORD=belmonte_dev`, `MARIADB_ROOT_PASSWORD=root_dev` | `./gradlew test`; si falla, sube `build/reports/tests`. |
-| `android` | `ubuntu-latest`, Temurin 21 con caché de Gradle | Corre `./gradlew lintDebug testDebugUnitTest assembleDebug assembleDemo` y sube lint y APK (7 días). Con Places (Etapa 2) escribe antes `PLACES_API_KEY` en `local.properties`. |
+| `android` | `ubuntu-latest`, Temurin 21 con caché de Gradle | Corre `./gradlew lintDebug testDebugUnitTest assembleDebug assembleDemo` y sube lint y APK (7 días). |
 
 Fuera de CI: las instrumentadas, las E2E y el APK release (el keystore no sale de los
 computadores de los integrantes).
@@ -1107,8 +1130,8 @@ curso, En revisión, Terminado), con prioridad y SP como etiquetas.
   todas las pantallas sobre Room, cada una con su ViewModel, incluido el abordaje con QR (los estados
   de la Etapa 2, con datos de ejemplo) y el origen y el destino desde lugares ficticios; al menos el 75 % de las rutas del backend con sus pruebas; video de hasta
   7 minutos sin audio.
-- **Etapa 2, Unidad 3:** llamadas remotas en los Repository (Retrofit y OkHttp) y resto del backend; Google Places
-  (HU02); cola con WorkManager (HU11); `database/demo.sql`, `FlujosE2ETest`, pasada con TalkBack y APK release `v1.0.0` en
+- **Etapa 2, Unidad 3:** llamadas remotas en los Repository (Retrofit y OkHttp) y resto del backend; búsqueda de
+  direcciones (HU02) y mapa de ruta (HU10) con OpenStreetMap; cola con WorkManager (HU11); `database/demo.sql`, `FlujosE2ETest`, pasada con TalkBack y APK release `v1.0.0` en
   GitHub Releases.
 - Lo que no se termina pasa a la etapa siguiente; si no alcanza, se recortan primero las HU de
   prioridad Baja. La IA puede apoyar el desarrollo, pero en la Prueba 2 no se permiten apuntes ni
