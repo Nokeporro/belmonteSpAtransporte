@@ -1,7 +1,7 @@
 # Aplicacion de Belmonte Spa.
 ## Especificaciones del proyecto.
 
-**Ultima modificacion:** 27-10-2026
+**Ultima modificacion:** 25-11-2026
 
 ## Integrantes:
 * Daniel Muñoz
@@ -15,8 +15,8 @@
 - [Modelo de datos](#modelo-de-datos)
 - [Arquitectura](#arquitectura): [Stack y entornos](#stack-y-entornos)
 - [API REST](#api-rest): [Convenciones](#convenciones) · [Recursos y roles](#recursos-y-roles) · [Consultas](#consultas) · [Flujo de una solicitud](#flujo-de-una-solicitud) · [Ubicaciones desde Google Places](#ubicaciones-desde-google-places) · [Acciones de negocio](#acciones-de-negocio) · [Autenticación](#autenticación) · [Contratos JSON](#contratos-json) · [Validaciones](#validaciones) · [Errores](#errores)
-- [Backend](#backend): [Paquetes y capas](#paquetes-y-capas) · [Persistencia y transacciones](#persistencia-y-transacciones) · [Datos iniciales](#datos-iniciales) · [Configuración](#configuración) · [Notificaciones](#notificaciones) · [Pruebas](#pruebas)
-- [Android](#android): [Arquitectura de la app](#arquitectura-de-la-app) · [Tecnologías y código](#tecnologías-y-código) · [Navegación y pantallas](#navegación-y-pantallas) · [Textos y tema](#textos-y-tema) · [Accesibilidad](#accesibilidad) · [Sesión y conectividad](#sesión-y-conectividad) · [Base de datos local](#base-de-datos-local) · [Push y navegación externa](#push-y-navegación-externa) · [Abordaje con código QR](#abordaje-con-código-qr) · [Compilación y distribución](#compilación-y-distribución) · [Build demo](#build-demo) · [Pruebas Android](#pruebas-android)
+- [Backend](#backend): [Paquetes y capas](#paquetes-y-capas) · [Persistencia y transacciones](#persistencia-y-transacciones) · [Datos iniciales](#datos-iniciales) · [Configuración](#configuración) · [Comunicación sin servicios de terceros](#comunicación-sin-servicios-de-terceros) · [Pruebas](#pruebas)
+- [Android](#android): [Arquitectura de la app](#arquitectura-de-la-app) · [Tecnologías y código](#tecnologías-y-código) · [Navegación y pantallas](#navegación-y-pantallas) · [Textos y tema](#textos-y-tema) · [Accesibilidad](#accesibilidad) · [Sesión y conectividad](#sesión-y-conectividad) · [Base de datos local](#base-de-datos-local) · [Navegación externa](#navegación-externa) · [Abordaje con código QR](#abordaje-con-código-qr) · [Compilación y distribución](#compilación-y-distribución) · [Build demo](#build-demo) · [Pruebas Android](#pruebas-android)
 - [Limitaciones aceptadas](#limitaciones-aceptadas)
 - [Proceso de desarrollo](#proceso-de-desarrollo): [Ramas y pull requests](#ramas-y-pull-requests) · [Integración continua](#integración-continua) · [Definición de terminado](#definición-de-terminado) · [Plan de trabajo](#plan-de-trabajo)
 
@@ -30,10 +30,15 @@ en Kotlin con Jetpack Compose.
 ### Cómo leer esta especificación
 
 - **Precedencia:** este README es la fuente de verdad. Los [mockups](mockups/wireframes-belmonte.html)
-  ilustran las 46 pantallas; si discrepan, gana el README. `docs/` guarda el material de origen:
-  el Anexo de Requerimiento.
+  ilustran las pantallas; si discrepan, gana el README (los mockups aún muestran «Notificación
+  push» y «Cambio obligatorio de contraseña», que ya no existen). `docs/` guarda el material de
+  origen: el Anexo de Requerimiento.
 - **Alcance:** lo descrito es obligatorio; lo que no se menciona no se implementa (p. ej. borrar
-  registros, pagos en línea, mapa embebido).
+  registros, pagos en línea, mapa embebido, correos o notificaciones automáticos).
+- **Sin servicios de terceros de mensajería:** la aplicación no envía correos, mensajes ni
+  notificaciones push, ni usa un servicio de correo o de mensajería de terceros. Nada de la gestión
+  de contraseñas se automatiza: el Administrador define la contraseña y la envía desde su correo
+  institucional (CU-13, CU-18); lo mismo vale para avisar una aprobación o un rechazo (CU-17).
 - **Rangos y hora:** "de A a B" incluye ambos extremos. "Ahora" es la hora del servidor en
   `America/Santiago`; las fechas no llevan zona.
 - **Códigos y etiquetas:** la API y la base usan códigos en mayúsculas (`EN_CURSO`); la app
@@ -45,7 +50,7 @@ en Kotlin con Jetpack Compose.
 |---|---|---|
 | ACT-01 | Solicitante (cliente corporativo) | Agenda traslados para pasajeros de su empresa. |
 | ACT-02 | Pasajero | Viaja; puede no ser el Solicitante. Registra su abordaje con el QR del vehículo, sin necesitar cuenta (CU-19). |
-| ACT-03 | Administrador (recepcionista) | Asigna conductor y vehículo; gestiona flota, cuentas y pagos. |
+| ACT-03 | Administrador (recepcionista) | Asigna conductor y vehículo; gestiona flota, cuentas y pagos; define las contraseñas y las envía, junto con los avisos de aprobación, desde su correo institucional. |
 | ACT-04 | Conductor | Ve su agenda del día, inicia y finaliza viajes y abre la ruta en Maps o Waze. |
 | ACT-05 | Google Maps / Waze | Recibe las coordenadas por Intent y traza la ruta. |
 
@@ -70,12 +75,12 @@ necesariamente a la empresa que paga (`PASAJERO` no tiene FK a `EMPRESA`).
 | CU-10 Habilitar conductor para vehículo | ACT-03 | Relación M:N entre conductores y vehículos. | Una relación existente no se duplica; no se eliminan. |
 | CU-11 Registrar pago | ACT-03 | Viaje no `CANCELADO` y sin pago: monto, banco, medio de pago y tipo de recibo → [P1](#pago). | Cancelado o con pago: 409. |
 | CU-12 Cambiar estado del pago | ACT-03 | [P2](#pago) o [P3](#pago); anular cancela el viaje ([V6](#viaje)). | Estado terminal: 409. |
-| CU-13 Recuperar contraseña | ACT-03 | Un Administrador ingresa el correo de un Solicitante o de otro Administrador y recibe una contraseña temporal, que vence a las 24 horas, no reemplaza la actual y obliga a cambiarla al entrar. El Administrador se la envía por su propio correo; el sistema no envía correo. | Correo inexistente o de un Conductor: 404. |
-| CU-14 Iniciar sesión | ACT-01, ACT-03, ACT-04 | Correo, contraseña y token FCM → JWT de 8 horas con el rol ([Autenticación](#autenticación)). | Credenciales inválidas o Conductor inactivo: 401 genérico. Solicitante sin aprobar: 403. |
+| CU-13 Restablecer contraseña | ACT-03 | Un Administrador ingresa el correo de un Solicitante o de otro Administrador y la contraseña nueva, que cumple las reglas de `password`, y la fija con `PUT /usuarios/{correo}`. Luego se la envía desde su correo institucional. El sistema no la genera, no la envía y no ofrece recuperación a quien olvidó la suya; la contraseña nueva sirve de inmediato, no vence y el usuario puede cambiarla en su Perfil. | Correo inexistente o de un Conductor: 404 (la contraseña del Conductor se reemplaza con CU-07). |
+| CU-14 Iniciar sesión | ACT-01, ACT-03, ACT-04 | Correo y contraseña → JWT de 8 horas con el rol ([Autenticación](#autenticación)). | Credenciales inválidas o Conductor inactivo: 401 genérico. Solicitante sin aprobar: 403. |
 | CU-15 Cancelar viaje (Administrador) | ACT-03 | `PENDIENTE` o `ASIGNADO`, con motivo (y monto a reembolsar si está vencido) → [V7](#viaje). | Otro estado: 409. Sin motivo: 400. |
 | CU-16 Rechazar asignación | ACT-04 | `ASIGNADO`, antes de iniciar, con motivo y conexión → [V8](#viaje). | Sin conexión no se ofrece. |
-| CU-17 Aprobar Solicitante | ACT-03 | Aprueba o rechaza las cuentas `PENDIENTE` (registradas con el RUT de una empresa existente). | Cuenta ya revisada: 409. |
-| CU-18 Registrar Administrador | ACT-03 | Nombre, correo, teléfono opcional y contraseña inicial temporal, que vence a las 24 horas. | Correo repetido: 409. |
+| CU-17 Aprobar Solicitante | ACT-03 | Aprueba o rechaza las cuentas `PENDIENTE` (registradas con el RUT de una empresa existente). El sistema no avisa: el Administrador comunica la decisión desde su correo institucional, y el Solicitante la ve al iniciar sesión. | Cuenta ya revisada: 409. |
+| CU-18 Registrar Administrador | ACT-03 | Nombre, correo, teléfono opcional y contraseña inicial, que quien lo registra envía al nuevo Administrador desde su correo institucional. No vence y puede cambiarse en el Perfil. | Correo repetido: 409. |
 | CU-19 Registrar abordaje | ACT-02 | Desde el Login o el Perfil del Solicitante: escanea el QR de la puerta (o ingresa patente y código) y su documento → `fh_abordaje` ([Abordaje](#abordaje)). | QR ajeno: aviso sin enviar. Sin viaje candidato: 404 genérico (RNF08). Sin conexión: no se encola. |
 
 ### Requerimientos funcionales
@@ -88,13 +93,11 @@ necesariamente a la empresa que paga (`PASAJERO` no tiene FK a `EMPRESA`).
 | **RF04** | Administrador | Ver las solicitudes pendientes. |
 | **RF05** | Administrador | Asignar un conductor activo y disponible y un vehículo habilitado, sin otro viaje a menos de 2 horas (V2). |
 | **RF06** | Conductor | Autenticarse con las credenciales que crea el Administrador. |
-| **RF07** | Conductor | Ver en tiempo real sus viajes del día. |
+| **RF07** | Conductor | Ver sus viajes del día, actualizados desde el backend al abrir la pantalla y al deslizar. |
 | **RF08** | Conductor | Ver el detalle de un viaje asignado. |
 | **RF09** | Conductor | Pasar a En curso dentro de ± 1 hora de la hora agendada, y luego a Finalizado (V3, V4). |
 | **RF10** | Sistema | Abrir Maps o Waze por Intent con las coordenadas. |
 | **RF11** | Sistema | Guardar en Room los viajes consultados y encolar los cambios de estado del Conductor sin conexión. |
-| **RF12** | Sistema | Push ante nueva solicitud, asignación, reasignación, rechazo, En curso, Finalizado, cancelación, cambios del pago y cuentas por aprobar. |
-| **RF13** | Sistema | Registrar y actualizar el token FCM de cada usuario. |
 | **RF14** | Administrador | Registrar Conductores, utilizables de inmediato. |
 | **RF15** | Solicitante | Cancelar su solicitud `PENDIENTE` o `ASIGNADO` no vencida, con reembolso del 50 % (V5). |
 | **RF16** | Administrador | Registrar vehículos: patente, capacidad y serial GPS opcional. |
@@ -102,30 +105,35 @@ necesariamente a la empresa que paga (`PASAJERO` no tiene FK a `EMPRESA`).
 | **RF18** | Administrador | Registrar el pago de un viaje no cancelado; nace `PENDIENTE`. |
 | **RF19** | Administrador | Marcar un pago Pagado, Rechazado o Anulado; anular cancela el viaje. |
 | **RF20** | Solicitante | Ver el estado de pago de sus viajes. |
-| **RF21** | Administrador | Restablecer la contraseña de un Solicitante o de otro Administrador con una temporal que vence a las 24 horas; el Administrador la entrega por correo. |
+| **RF21** | Administrador | Restablecer la contraseña de un Solicitante o de otro Administrador: la define en la app y la envía desde su correo institucional; el sistema no la genera ni la envía. |
 | **RF22** | Administrador | Reasignar un viaje `ASIGNADO` con las reglas de RF05. |
 | **RF23** | Administrador | Cancelar un viaje con motivo y reembolso del 100 % (o el monto que fije si está vencido) (V7). |
 | **RF24** | Conductor | Rechazar con motivo un viaje asignado antes de iniciarlo (V8). |
 | **RF25** | Administrador | Desactivar y reactivar conductores y vehículos sin viajes `ASIGNADO` ni `EN_CURSO`. |
 | **RF26** | Administrador | Aprobar o rechazar a los Solicitantes de empresas existentes (CU-17). |
-| **RF27** | Administrador | Registrar otros Administradores con contraseña inicial temporal (CU-18). |
+| **RF27** | Administrador | Registrar otros Administradores con una contraseña inicial que define quien los registra (CU-18). |
 | **RF28** | Pasajero | Registrar su abordaje sin cuenta, con el QR de la puerta (o la patente y el código escritos bajo él) y su documento (CU-19). |
 | **RF29** | Conductor, Administrador | Ver el arqueo de abordaje de un viaje: cuántos pasajeros abordaron y cuáles faltan. |
+
+RF12 y RF13 (push y token FCM) se retiraron; sus números no se reutilizan.
 
 ### Requisitos no funcionales
 
 - **RNF01 Seguridad:** contraseñas con BCrypt; JWT de 8 horas sin renovación; autorización por
-  rol en un único `SecurityFilterChain`. La temporal de RF21 se devuelve una sola vez al Administrador que la genera, quien la entrega por correo.
+  rol en un único `SecurityFilterChain`. La contraseña de un Solicitante o de otro Administrador la
+  define un Administrador (RF21) y se la envía desde su correo institucional; el sistema no la
+  genera, no la envía y ninguna contraseña va al log.
 - **RNF02 Conectividad:** Internet continuo (Anexo §3.3); no es offline-first. Sin conexión se
   consultan los viajes ya sincronizados y se encolan Iniciar/Finalizar del Conductor (RF11).
-- **RNF03 Tiempo de respuesta:** consultas en menos de 2 s con 4G/Wi-Fi; un push llega en segundos.
+- **RNF03 Tiempo de respuesta:** consultas en menos de 2 s con 4G/Wi-Fi.
 - **RNF04 Usabilidad en terreno:** botones grandes y pocos pasos para el Conductor;
   [Accesibilidad](#accesibilidad) WCAG 2.1 AA.
 - **RNF05 Compatibilidad:** Android 8.0 (API 26) o superior; el backend expone solo JSON REST.
 - **RNF06 Mantenibilidad:** `Controller-Service-Repository` en el backend y
   `Model-View-ViewModel` en Android; cada regla se cambia en un solo lugar.
-- **RNF07 Servicios externos:** Google Places, FCM y un correo transaccional por SMTP, dentro de
-  su cuota gratuita.
+- **RNF07 Servicios externos:** solo Google Places, dentro de su cuota gratuita. La aplicación no
+  usa servicios de correo ni de mensajería de terceros (SMTP, FCM u otros): no envía correos,
+  mensajes ni notificaciones, y nada de la gestión de contraseñas se automatiza.
 - **RNF08 Privacidad:** nombres, teléfonos y direcciones no van a logs; solo los ven el
   Solicitante, el Administrador y el Conductor asignado. El documento del pasajero nunca se
   guarda en claro.
@@ -143,32 +151,31 @@ necesariamente a la empresa que paga (`PASAJERO` no tiene FK a `EMPRESA`).
 | HU04 | RF04 | Alta | 3 | Administrador: pendientes | Filtro inicial "Pendientes"; "Asignar" directo si el viaje no está vencido y tiene pasajeros. |
 | HU05 | RF05 | Alta | 5 | Administrador: asignar | Solo conductores activos y disponibles con vehículos habilitados; 409 por solapamiento; el viaje entra a la agenda del Conductor. |
 | HU06 | RF06 | Alta | 2 | Conductor: login con credenciales del Administrador | Sin "crear cuenta"; credenciales inválidas no revelan si el correo existe. |
-| HU07 | RF07 | Alta | 3 | Conductor: viajes del día en tiempo real | Solo los suyos, de hoy (más su `EN_CURSO` de un día anterior), por hora, con pasajero y estado. |
+| HU07 | RF07 | Alta | 3 | Conductor: viajes del día | Solo los suyos, de hoy (más su `EN_CURSO` de un día anterior), por hora, con pasajero y estado; se actualizan al abrir y al deslizar. |
 | HU08 | RF08 | Alta | 3 | Conductor: detalle del viaje | Pasajeros, vuelo, origen y destino; "Navegar" y controles de estado. |
 | HU09 | RF09 | Alta | 3 | Conductor: En Curso y Finalizado | Iniciar solo en `ASIGNADO` dentro de ± 1 hora; Finalizar en `EN_CURSO`; al finalizar, conductor y vehículo quedan Disponibles. |
 | HU10 | RF10 | Alta | 3 | Conductor: ruta en Google Maps o Waze | Origen en `ASIGNADO`, destino en `EN_CURSO`; sin app, aviso. |
 | HU11 | RF11 | Media | 8 | Conductor: uso sin conexión | Lo cargado se consulta sin conexión; Iniciar y Finalizar se encolan como "Pendiente de sincronizar" y se envían al reconectar. |
-| HU12 | RF12 | Media | 5 | Solicitante: push de estado | Push al pasar a `ASIGNADO`, `EN_CURSO` o `FINALIZADO`. |
-| HU13 | RF12 | Alta | 5 | Conductor: push de asignación | Push al asignársele; al abrirlo, el viaje está en su agenda. |
-| HU14 | RF13 | Alta | 3 | Todos: token de notificaciones | El login registra o reemplaza el token FCM, sin duplicar. |
 | HU15 | RF14 | Alta | 3 | Administrador: alta de Conductor | Correo único; contraseña definida por el Administrador; asignable con un vehículo habilitado. |
-| HU16 | RF15 | Alta | 3 | Solicitante: cancelar | Solo `PENDIENTE` o `ASIGNADO` no vencido; avisa al conductor, reembolsa el 50 % de un pago `PAGADO` y anula uno `PENDIENTE`. |
+| HU16 | RF15 | Alta | 3 | Solicitante: cancelar | Solo `PENDIENTE` o `ASIGNADO` no vencido; el viaje sale de la agenda del Conductor, reembolsa el 50 % de un pago `PAGADO` y anula uno `PENDIENTE`. |
 | HU17 | RF16 | Media | 3 | Administrador: alta de vehículo | Patente única; capacidad de 1 a 20; nace Disponible y activo. |
 | HU18 | RF17 | Media | 2 | Administrador: habilitaciones | M:N sin duplicar. |
 | HU19 | RF18 | Media | 5 | Administrador: registrar pago | Viaje no cancelado; banco, medio y tipo de recibo desde catálogos; nace `PENDIENTE`. |
 | HU20 | RF19 | Media | 3 | Administrador: estado del pago | P2 y P3 manuales, P4 y P5 automáticas; anular cancela el viaje (V6). |
 | HU21 | RF20 | Baja | 2 | Solicitante: estado de pago | En el detalle de la solicitud, si tiene pago. |
-| HU22 | RF21 | Media | 3 | Administrador: restablecer la contraseña de un Solicitante o Administrador | Solo esos roles de cuenta; el Administrador recibe la temporal una sola vez y la envía por correo; vence a las 24 horas y obliga a cambiar la contraseña. |
-| HU23 | RF22 | Media | 3 | Administrador: reasignar | Solo `ASIGNADO`, con las reglas de HU05; push al nuevo conductor, al reemplazado y al Solicitante. |
+| HU22 | RF21 | Media | 3 | Administrador: restablecer la contraseña de un Solicitante o Administrador | Solo esos roles de cuenta; el Administrador escribe la contraseña nueva y la envía desde su correo institucional; el sistema no la genera ni la envía, no vence y no obliga a cambiarla. |
+| HU23 | RF22 | Media | 3 | Administrador: reasignar | Solo `ASIGNADO`, con las reglas de HU05; el viaje entra en la agenda del nuevo conductor y sale de la del reemplazado. |
 | HU24 | RF23 | Alta | 3 | Administrador: cancelar un viaje | Motivo obligatorio; reembolso del 100 %, o el monto fijado si está vencido. |
-| HU25 | RF24 | Media | 2 | Conductor: rechazar una asignación | Solo `ASIGNADO`, antes de iniciar y con conexión; vuelve a `PENDIENTE` y avisa. |
+| HU25 | RF24 | Media | 2 | Conductor: rechazar una asignación | Solo `ASIGNADO`, antes de iniciar y con conexión; vuelve a `PENDIENTE`. |
 | HU26 | RF25 | Media | 3 | Administrador: dar de baja | Desactivar o reactivar; 409 con viajes `ASIGNADO` o `EN_CURSO`; un inactivo no se asigna ni inicia sesión. |
-| HU27 | RF26 | Media | 3 | Administrador: aprobar solicitantes | "Cuentas por aprobar"; aprobar o rechazar avisa por correo. |
-| HU28 | RF27 | Baja | 2 | Administrador: registrar otro Administrador | Contraseña inicial temporal, que vence a las 24 horas y debe cambiar al entrar. |
+| HU27 | RF26 | Media | 3 | Administrador: aprobar solicitantes | "Cuentas por aprobar"; aprobar o rechazar no envía nada: el Administrador avisa desde su correo institucional. |
+| HU28 | RF27 | Baja | 2 | Administrador: registrar otro Administrador | Contraseña inicial que define quien lo registra y le envía desde su correo institucional; no vence. |
 | HU29 | RF28 | Alta | 5 | Pasajero: abordar con el código QR | Desde el Login o el Perfil; QR o patente y código; documento; 404 genérico sin viaje candidato; repetir da la misma hora; el documento no se guarda. |
 | HU30 | RF29 | Alta | 3 | Conductor: arqueo de abordaje | En el detalle del Conductor y del Administrador, en `ASIGNADO`, `EN_CURSO` y `FINALIZADO`; la confirmación de "Iniciar viaje" avisa cuántos faltan, sin impedirlo. |
 
-Total: 102 SP.
+Total: 89 SP.
+
+HU12 a HU14 (push y token FCM) se retiraron; sus números no se reutilizan.
 
 El estado de cada historia (hecha, en curso o pendiente) se lleva en [backlog.md](backlog.md).
 
@@ -185,14 +192,14 @@ valida solo el backend.
 
 | ID | Transición | Quién | Precondiciones | Efectos |
 |---|---|---|---|---|
-| V1 | alta → `PENDIENTE` | Solicitante aprobado | `fh_agenda` de 2 horas a 90 días desde ahora (si no, 400). | La base genera el `folio`; push a los Administradores. |
-| V2 | `PENDIENTE`/`ASIGNADO` → `ASIGNADO` | Administrador | No vencido; al menos un pasajero; conductor y vehículo activos, Disponibles y habilitados entre sí; pasajeros ≤ capacidad; ninguno con otro viaje `ASIGNADO` o `EN_CURSO` a menos de 2 horas (`abs(fh_agenda − fh_agenda del otro) < 2 h`). Al reasignar solo se valida lo que cambia. | `fh_asignacion`; no cambia el estado del conductor ni del vehículo. Si cambia el vehículo, los pasajeros vuelven a Por abordar. Push al conductor, al Solicitante y, si cambia el conductor, al reemplazado. |
-| V3 | `ASIGNADO` → `EN_CURSO` | Conductor asignado | `fh_agenda − 1 h ≤ ahora ≤ fh_agenda + 1 h`; conductor y vehículo sin otro viaje `EN_CURSO`. | `fh_inicio`; conductor Ocupado y vehículo En uso; push al Solicitante. |
-| V4 | `EN_CURSO` → `FINALIZADO` | Conductor asignado | — | `fh_fin`; conductor y vehículo Disponibles; push al Solicitante. |
-| V5 | `PENDIENTE`/`ASIGNADO` → `CANCELADO` | Solicitante dueño | No vencido. | Sale de la agenda y push al conductor; pago `PAGADO` → reembolso del 50 %, redondeado hacia abajo (P4); `PENDIENTE` → anulado (P5). |
-| V6 | `PENDIENTE`/`ASIGNADO` → `CANCELADO` | Sistema, al anular el pago (P2 o P3) | — | Como V5, sin reembolso; push al Solicitante. |
-| V7 | `PENDIENTE`/`ASIGNADO` → `CANCELADO` | Administrador | `motivo`. | Como V5; pago `PAGADO` → reembolso del 100 % (vencido: el monto que fije, de 0 al total; con 0 sigue `PAGADO`); `PENDIENTE` → P5; push al Solicitante. |
-| V8 | `ASIGNADO` → `PENDIENTE` | Conductor asignado | `motivo`; con conexión (no se encola). | Quita conductor, vehículo, `fh_asignacion` y las marcas de abordaje; push a los Administradores y al Solicitante. El pago no cambia. |
+| V1 | alta → `PENDIENTE` | Solicitante aprobado | `fh_agenda` de 2 horas a 90 días desde ahora (si no, 400). | La base genera el `folio`. |
+| V2 | `PENDIENTE`/`ASIGNADO` → `ASIGNADO` | Administrador | No vencido; al menos un pasajero; conductor y vehículo activos, Disponibles y habilitados entre sí; pasajeros ≤ capacidad; ninguno con otro viaje `ASIGNADO` o `EN_CURSO` a menos de 2 horas (`abs(fh_agenda − fh_agenda del otro) < 2 h`). Al reasignar solo se valida lo que cambia. | `fh_asignacion`; no cambia el estado del conductor ni del vehículo. Si cambia el vehículo, los pasajeros vuelven a Por abordar. |
+| V3 | `ASIGNADO` → `EN_CURSO` | Conductor asignado | `fh_agenda − 1 h ≤ ahora ≤ fh_agenda + 1 h`; conductor y vehículo sin otro viaje `EN_CURSO`. | `fh_inicio`; conductor Ocupado y vehículo En uso. |
+| V4 | `EN_CURSO` → `FINALIZADO` | Conductor asignado | — | `fh_fin`; conductor y vehículo Disponibles. |
+| V5 | `PENDIENTE`/`ASIGNADO` → `CANCELADO` | Solicitante dueño | No vencido. | Sale de la agenda del conductor; pago `PAGADO` → reembolso del 50 %, redondeado hacia abajo (P4); `PENDIENTE` → anulado (P5). |
+| V6 | `PENDIENTE`/`ASIGNADO` → `CANCELADO` | Sistema, al anular el pago (P2 o P3) | — | Como V5, sin reembolso. |
+| V7 | `PENDIENTE`/`ASIGNADO` → `CANCELADO` | Administrador | `motivo`. | Como V5; pago `PAGADO` → reembolso del 100 % (vencido: el monto que fije, de 0 al total; con 0 sigue `PAGADO`); `PENDIENTE` → P5. |
+| V8 | `ASIGNADO` → `PENDIENTE` | Conductor asignado | `motivo`; con conexión (no se encola). | Quita conductor, vehículo, `fh_asignacion` y las marcas de abordaje. El pago no cambia. |
 
 **Retraso** (se calcula, no es un estado; lo calculan el backend al validar y la app al mostrar,
 también sin conexión). Un viaje `PENDIENTE` o `ASIGNADO` está **Atrasado** si
@@ -228,7 +235,7 @@ Un viaje tiene a lo más un pago.
 | P4 | `PAGADO` → `REEMBOLSADO` | Automático en V5 (50 %) o V7 (100 % o el monto fijado); fija `monto_reembolsado`. |
 | P5 | `PENDIENTE` → `ANULADO` | Automático en V5 o V7. |
 
-- `RECHAZADO`, `ANULADO` y `REEMBOLSADO` son terminales. Todo cambio avisa por push al Solicitante.
+- `RECHAZADO`, `ANULADO` y `REEMBOLSADO` son terminales.
 - Anular por P2 o P3 un viaje `PENDIENTE` o `ASIGNADO` lo cancela (V6).
 - Sin re-cobro: un pago no se reemplaza (`POST /pagos` responde 409 si el viaje ya tiene uno).
 
@@ -247,7 +254,7 @@ MariaDB; el esquema lo crean las migraciones Flyway. Las PK son `BIGINT UNSIGNED
 
 | Tabla | Columnas | Notas |
 |---|---|---|
-| `USUARIO` | `nombre`, `correo` UQ, `telefono?`, `password_hash`, `password_temporal_hash?`, `password_temporal_expira?`, `fecha_registro`, `token_fcm?` UQ | BCrypt. La temporal (RF21 o CU-18) vence a las 24 horas. |
+| `USUARIO` | `nombre`, `correo` UQ, `telefono?`, `password_hash`, `fecha_registro` | BCrypt. La contraseña no vence: la define su dueño al registrarse o un Administrador (RF21, CU-18, CU-07). |
 | `SOLICITANTE`, `ADMINISTRADOR`, `CONDUCTOR` | PK y FK `id_usuario`. Solicitante: `empresa_id_empresa`, `estado_solicitante_id`. Conductor: `estado_conductor_id_estado`, `activo` | Un rol por usuario: `USUARIO_ROL_ACTIVO` (PK `id_usuario`, llenada por triggers) rechaza un segundo rol. |
 | `EMPRESA` | `razon_social`, `rut` UQ | Se crea o reutiliza en el autorregistro. |
 | `MOVIL` | `patente` UQ, `capacidad`, `gps_serial?`, `activo`, `estado_movil_id_estado_mov`, `codigo_abordaje` UQ | `codigo_abordaje`: 16 hexadecimales en mayúsculas (8 bytes de `SecureRandom`); solo lo ve el Administrador. |
@@ -306,19 +313,19 @@ erDiagram
 | Base de datos | MariaDB 11.4 (InnoDB, `utf8mb4_unicode_ci`). |
 | Backend | Spring Boot 4.1, Java 21 y Gradle (Groovy DSL); `Controller → Service → Repository` con Spring Data JPA y Flyway. |
 | Seguridad | Spring Security como resource server con JWT HS256; un `SecurityFilterChain` con `denyAll` por defecto. Sin JWT solo `POST /auth/login`, `POST /solicitantes` y `POST /abordajes`. |
-| Integraciones | Firebase Admin SDK (push) y `spring-boot-starter-mail` ([Notificaciones](#notificaciones)). |
+| Integraciones | Ninguna de correo ni de mensajería: la aplicación no usa servicios de terceros para enviar mensajes ([Comunicación sin servicios de terceros](#comunicación-sin-servicios-de-terceros)). Solo Google Places en Android (RNF07). |
 | Android | Kotlin y Jetpack Compose, Model-View-ViewModel con un Repository simple sobre el DAO ([Android](#android)). |
 
-`database/docker-compose.yaml` levanta `mariadb` (`belmonte-mariadb`, puerto `3307`) y `mailpit`
-(`belmonte-mailpit`, SMTP `1025` y web <http://localhost:8025>), ambos solo en `127.0.0.1`:
+`database/docker-compose.yaml` levanta `mariadb` (`belmonte-mariadb`, puerto `3307`), solo en
+`127.0.0.1`:
 `cp .env.example .env` y `docker compose --env-file .env -f database/docker-compose.yaml up -d`.
 La API lee `DB_URL`, `DB_USER` y `DB_PASSWORD` del entorno, y Flyway migra al iniciar.
 
-| Entorno | Backend y base | Correo | Push | App |
-|---|---|---|---|---|
-| Desarrollo | Compose local y `./gradlew bootRun` | Mailpit | Opcional | Debug contra `10.0.2.2` |
-| Demostración | Compose y backend en un computador anfitrión con IP fija, en una red controlada (solo el `8080` abierto), con `.env.demo` | Proveedor transaccional | Firebase | Release contra la IP del anfitrión |
-| Sin backend | Ninguno: Room con `DatosDemo` ([Build demo](#build-demo)) | — | — | Build `demo` |
+| Entorno | Backend y base | App |
+|---|---|---|
+| Desarrollo | Compose local y `./gradlew bootRun` | Debug contra `10.0.2.2` |
+| Demostración | Compose y backend en un computador anfitrión con IP fija, en una red controlada (solo el `8080` abierto), con `.env.demo` | Release contra la IP del anfitrión |
+| Sin backend | Ninguno: Room con `DatosDemo` ([Build demo](#build-demo)) | Build `demo` |
 
 - **`database/demo.sql`** (no es migración; se recarga antes de cada demostración y de `FlujosE2ETest`):
   vacía las tablas de negocio y carga 2 Administradores, 4 Conductores y 4 vehículos (1 inactivo
@@ -328,7 +335,7 @@ La API lee `DB_URL`, `DB_USER` y `DB_PASSWORD` del entorno, y Flyway migra al in
   `ASIGNADO` a `NOW()` + 30 min con 3 pasajeros, 1 ya abordado. Su comentario inicial da la
   contraseña ficticia común y el Conductor de ese viaje.
 - Antes de cada demostración, un `mariadb-dump` guardado fuera del repositorio.
-- **Secretos** (`JWT_SECRET`, `DNI_SECRET`, SMTP y el JSON de Firebase) solo en el anfitrión:
+- **Secretos** (`JWT_SECRET` y `DNI_SECRET`) solo en el anfitrión:
   `.env.demo` fuera de Git y `.env.demo.example` con las variables sin valores.
 
 ## API REST
@@ -338,8 +345,8 @@ La API lee `DB_URL`, `DB_USER` y `DB_PASSWORD` del entorno, y Flyway migra al in
 - Prefijo `/api/v1/` y JSON. Las rutas usan la clave UNIQUE de negocio, nunca el `id`. Sin paginación.
 - `GET /{recurso}` lista y `GET /{recurso}/{clave}` consulta. `POST` crea con `201`, o `200` si el
   par de una tabla puente o el documento de `POST /pasajeros` ya existían (y en `POST /abordajes`).
-- `PUT` solo en `usuarios` (cuenta propia) y `conductores` (Administrador); reemplaza los campos
-  editables. Sin `DELETE`. `viajes` y `pagos` cambian solo por [Acciones de negocio](#acciones-de-negocio).
+- `PUT` solo en `usuarios` (cuenta propia; un Administrador también fija la contraseña de otra
+  cuenta) y `conductores` (Administrador); reemplaza los campos editables. Sin `DELETE`. `viajes` y `pagos` cambian solo por [Acciones de negocio](#acciones-de-negocio).
 - `GET /api/v1/catalogos` entrega bancos, medios de pago, tipos de recibo, regiones y comunas; los
   catálogos de estado son códigos dentro de las respuestas y `ubicaciones` va dentro de `viajes`.
 - Tablas puente, sin `PUT`: `/api/v1/habilitaciones-movil-conductor/{patente}/{correo}` y
@@ -349,9 +356,9 @@ La API lee `DB_URL`, `DB_USER` y `DB_PASSWORD` del entorno, y Flyway migra al in
 
 | Recurso | Clave | Roles y alcance |
 |---|---|---|
-| `auth` | — | `login` público; `logout`, `token-fcm` y `recuperar-password` (Administrador) con JWT ([Autenticación](#autenticación)). |
+| `auth` | — | Solo `login`, público ([Autenticación](#autenticación)). |
 | `catalogos` | — | Cualquier rol autenticado, solo `GET`. |
-| `usuarios` | `correo` | Cada uno su cuenta: `GET`, y `PUT` salvo el Conductor. Sin `POST`. |
+| `usuarios` | `correo` | Cada uno su cuenta: `GET`, y `PUT` salvo el Conductor. El Administrador también hace `PUT` de la contraseña de un Solicitante o de otro Administrador (RF21). Sin `POST`. |
 | `administradores` | `correo` | Administrador: consulta y alta (CU-18). |
 | `conductores` | `correo` | Administrador: alta, consulta, `PUT` y `activo`. Conductor: su cuenta. |
 | `solicitantes` | `correo` | Público: `POST` (RF01). Solicitante: su cuenta. Administrador: lectura, aprobar y rechazar. Sin `PUT`. |
@@ -424,8 +431,8 @@ Todas son `POST` con el prefijo `/api/v1/`. Las reglas están en [Máquinas de e
 | `pagos/{hash}/estado` | Administrador | `estado`: `PAGADO`, `RECHAZADO` o `ANULADO` | P2 o P3; `ANULADO` dispara V6. |
 | `conductores/{correo}/activo` | Administrador | `activo` | Desactivar o reactivar (RF25). |
 | `moviles/{patente}/activo` | Administrador | `activo` | Desactivar o reactivar (RF25). |
-| `solicitantes/{correo}/aprobar` | Administrador | — | Aprobar la cuenta (CU-17); correo al Solicitante; 409 si ya se revisó. |
-| `solicitantes/{correo}/rechazar` | Administrador | — | Rechazar la cuenta (CU-17); correo al Solicitante; 409 si ya se revisó. |
+| `solicitantes/{correo}/aprobar` | Administrador | — | Aprobar la cuenta (CU-17); 409 si ya se revisó. |
+| `solicitantes/{correo}/rechazar` | Administrador | — | Rechazar la cuenta (CU-17); 409 si ya se revisó. |
 | `abordajes` | Público | `patente`, `codigoAbordaje`, `tipoDocumento`, `dni` | CU-19; responde `200` con `fhAbordaje`. |
 
 ### Autenticación
@@ -433,30 +440,23 @@ Todas son `POST` con el prefijo `/api/v1/`. Las reglas están en [Máquinas de e
 | Ruta | JWT | Acción |
 |---|---|---|
 | `POST /api/v1/auth/login` | No | CU-14. |
-| `POST /api/v1/auth/logout` | Sí | Deja `token_fcm` en NULL; `204`. |
-| `POST /api/v1/auth/token-fcm` | Sí | Reemplaza el token FCM del usuario autenticado (RF13); `200` sin cuerpo. |
-| `POST /api/v1/auth/recuperar-password` | Sí (Administrador) | CU-13; responde `200` con la temporal, una sola vez ([Contratos JSON](#contratos-json)). Correo inexistente o de un Conductor: 404. |
+
+No hay cierre de sesión en el servidor: cerrar sesión borra la sesión de la app.
 
 - **JWT:** HS256 con `JWT_SECRET`; `sub` (correo), `rol` y `exp` (`JWT_EXPIRATION_SECONDS`). Va
   como `Authorization: Bearer <token>`; no se renueva ni se revoca.
-- **Login:** con la contraseña normal, anula una temporal pendiente. Con la temporal vigente,
-  responde `cambioPasswordRequerido: true` y un JWT con `temporal: true` que solo permite `GET` y
-  `PUT /usuarios/{correo}` propios y `POST /auth/logout` (otra ruta: 403 "Debes cambiar la
-  contraseña"). Correo desconocido, contraseña incorrecta, temporal vencida, usuario sin rol o
-  Conductor inactivo: el mismo 401 "Credenciales inválidas". Solicitante no aprobado: 403.
-- **Temporal de recuperación (RF21, solo para Solicitante y Administrador):** la genera un
-  Administrador. 12 caracteres, guardada en `password_temporal_hash`, vence a las 24 horas
-  (`PASSWORD_TEMPORAL_HORAS`). La respuesta la entrega una sola vez; el Administrador la envía por su
-  correo y el sistema no envía ninguno. No reemplaza la actual (ambas sirven hasta usar una); otro
-  pedido la reemplaza y cambiar la contraseña la anula. Quien olvidó su contraseña pide la temporal
-  a un Administrador.
-- **Alta de Administrador (CU-18):** la contraseña inicial ingresada al registrar la cuenta se
-  guarda solo como temporal y vence a las 24 horas (`PASSWORD_TEMPORAL_HORAS`).
-  No hay contraseña permanente hasta completar el cambio obligatorio. El login inicial entrega
-  la misma sesión restringida descrita arriba; una inicial vencida responde el 401 genérico.
-- **Token FCM:** único; al guardarlo se quita de cualquier otro usuario.
-- **Administrador inicial:** `admin@belmontespa.cl`, creado por migración con una contraseña
-  temporal de desarrollo (en el comentario de la migración) que vence a los 30 días.
+- **Login:** correo desconocido, contraseña incorrecta, usuario sin rol o Conductor inactivo: el
+  mismo 401 "Credenciales inválidas". Solicitante no aprobado: 403.
+- **Contraseñas (RF21, CU-07, CU-18):** se guardan con BCrypt y no vencen. El sistema no genera,
+  no envía ni recupera contraseñas: el Administrador define la de un Solicitante o de otro
+  Administrador con `PUT /usuarios/{correo}` (sin `passwordActual`) y la de un Conductor con
+  `PUT /conductores/{correo}`, y la envía desde su correo institucional. La nueva sirve de
+  inmediato, reemplaza a la anterior y no obliga a cambiarla al entrar; el usuario puede
+  cambiarla en su Perfil. Quien olvidó su contraseña la pide a un Administrador.
+- **Alta de Administrador (CU-18):** la contraseña inicial que ingresa quien lo registra es su
+  contraseña normal.
+- **Administrador inicial:** `admin@belmontespa.cl`, creado por migración con una contraseña de
+  desarrollo (en el comentario de la migración).
 
 ### Contratos JSON
 
@@ -471,12 +471,10 @@ Todas son `POST` con el prefijo `/api/v1/`. Las reglas están en [Máquinas de e
 
 | DTO | Ruta | Campos |
 |---|---|---|
-| `LoginDTORequest` | `POST /auth/login` | `correo`, `password`, `tokenFcm?` |
-| `TokenFcmDTORequest` | `POST /auth/token-fcm` | `tokenFcm` |
-| `RecuperarPasswordDTORequest` | `POST /auth/recuperar-password` (Administrador) | `correo` |
+| `LoginDTORequest` | `POST /auth/login` | `correo`, `password` |
 | `SolicitanteDTORequest` | `POST /solicitantes` | `nombre`, `correo`, `telefono?`, `password`, `razonSocial`, `rutEmpresa` |
 | `ConductorDTORequest` | `POST /conductores`, `PUT /conductores/{correo}` | `nombre`, `correo`, `telefono?`, `password` (opcional en `PUT`) |
-| `AdministradorDTORequest` | `POST /administradores` | `nombre`, `correo`, `telefono?`, `password` (inicial y temporal) |
+| `AdministradorDTORequest` | `POST /administradores` | `nombre`, `correo`, `telefono?`, `password` (inicial) |
 | `UsuarioDTORequest` | `PUT /usuarios/{correo}` | `nombre`, `correo`, `telefono?`, `password?`, `passwordActual?` |
 | `MovilDTORequest` | `POST /moviles` | `patente`, `capacidad`, `gpsSerial?` |
 | `DetalleMovilConductorDTORequest` | `POST /habilitaciones-movil-conductor` | `patente`, `correoConductor` |
@@ -492,9 +490,12 @@ Todas son `POST` con el prefijo `/api/v1/`. Las reglas están en [Máquinas de e
 | `AbordajeDTORequest` | `POST /abordajes` | `patente`, `codigoAbordaje`, `tipoDocumento`, `dni` |
 
 - **`PUT`:** el `correo` debe ser el de la ruta (400); `telefono` ausente lo borra; sin `password`
-  se conserva la actual y con ella se reemplaza y se anula la temporal. En `PUT /usuarios`,
-  `password` exige `passwordActual` (la temporal vigente cuenta); si falta o no coincide, 400
-  `passwordActual: No coincide.` En `PUT /conductores` el Administrador no la necesita.
+  se conserva la actual. En `PUT /usuarios`, `password` exige `passwordActual`; si falta o no
+  coincide, 400 `passwordActual: No coincide.` En `PUT /conductores` el Administrador no la
+  necesita. Sobre la cuenta de un Solicitante o de otro Administrador, el Administrador envía en
+  `PUT /usuarios/{correo}` solo `password` (sin `passwordActual`): el resto del cuerpo se ignora,
+  no se aplican las demás reglas del `PUT` y nada más cambia. Sobre la de un Conductor o una
+  cuenta inexistente, 404.
 - La empresa de `POST /pagos` es la del Solicitante del viaje. `dni` se normaliza, se convierte en
   `dni_hash` y se descarta; `tipoDocumento` no se guarda.
 
@@ -502,8 +503,7 @@ Todas son `POST` con el prefijo `/api/v1/`. Las reglas están en [Máquinas de e
 
 | DTO | Campos |
 |---|---|
-| `LoginDTOResponse` | `accessToken`, `tokenType` (`Bearer`), `expiresIn` (segundos), `cambioPasswordRequerido`, `correo`, `rol` |
-| `PasswordTemporalDTOResponse` | `correo`, `passwordTemporal` (en claro, solo en esta respuesta), `expira` (24 horas después) |
+| `LoginDTOResponse` | `accessToken`, `tokenType` (`Bearer`), `expiresIn` (segundos), `correo`, `rol` |
 | `UsuarioDTOResponse`, `AdministradorDTOResponse` | `nombre`, `correo`, `telefono?`, `fechaRegistro` |
 | `ConductorDTOResponse` | Los de usuario, más `activo`, `estadoConductor`, `viajesAsignados` (cantidad en `ASIGNADO`) y `folioEnCurso?` |
 | `SolicitanteDTOResponse` | Los de usuario, más `razonSocial`, `rutEmpresa` y `estadoSolicitante` |
@@ -529,7 +529,7 @@ las repite antes de enviar, sin reemplazar las del backend.
 | `nombre` / `razonSocial` / `direccion` / `motivo` | De 2 a 120 / de 2 a 50 / de 1 a 200 / de 5 a 200 caracteres. | Recortados. |
 | `telefono` | 9 dígitos chilenos, con o sin `+56`; normalizado cumple `^\+56[0-9]{9}$`. | Sin espacios, guiones ni paréntesis: `+56955550101`. |
 | `password` | De 8 a 72 caracteres (máx. 72 bytes UTF-8, por BCrypt), con al menos una letra (`\p{L}`) y un dígito. | Ninguna. |
-| `passwordActual` | Solo al cambiar la contraseña propia; se compara con el hash. | Ninguna. |
+| `passwordActual` | Solo al cambiar la contraseña propia (no cuando un Administrador fija la de otra cuenta); se compara con el hash. | Ninguna. |
 | `rutEmpresa`, `dni` de tipo `RUT` | 7 u 8 dígitos y DV por módulo 11: factores 2, 3, 4, 5, 6, 7, 2… de derecha a izquierda; `11 − suma mod 11`, con 11 → `0` y 10 → `K`. Acepta puntos y guion. | `EMPRESA.rut` sin puntos, con guion y `K` mayúscula (`76543210-3`). |
 | `dni` de tipo `PASAPORTE` | De 5 a 20 letras `A-Z` o dígitos. | Para el hash, todo `dni` va sin puntos, guion ni espacios y en mayúsculas. |
 | `tipoDocumento` / `estado` / `activo` | `RUT` o `PASAPORTE` / uno de los valores de su DTO / booleano obligatorio. | — |
@@ -542,12 +542,11 @@ las repite antes de enviar, sin reemplazar las del backend.
 | `numeroVuelo` | `^[A-Z0-9]{2}[0-9]{1,4}[A-Z]?$` | En mayúsculas, sin espacios: `la 1502` → `LA1502`. |
 | `codSbif`, `medioPago`, `tipoRecibo` | Existen en su catálogo. | `medioPago` y `tipoRecibo` en mayúsculas. |
 | `montoReembolso` | De 0 al `monto` del pago. Obligatorio solo si el Administrador cancela un viaje vencido con pago `PAGADO`; si no, se ignora. | — |
-| `tokenFcm` | Hasta 255 caracteres; obligatorio en `/auth/token-fcm`. | — |
 | `folio`, `hash`, `dniHash` | `^TR-[1-9][0-9]{3,16}$`, `^[0-9a-f]{32}$` y 43 caracteres Base64url. Mal formado: 400 en el cuerpo y 404 en la ruta. | — |
 
 **Orden de evaluación.** La primera regla que falla decide la respuesta:
 
-1. JWT ausente, alterado o vencido: 401. JWT temporal en una ruta no permitida: 403.
+1. JWT ausente, alterado o vencido: 401.
 2. Rol o ruta no autorizados: 403. Método inexistente en una ruta autorizada: 405.
 3. Recurso de la ruta mal formado o inexistente: 404. Recurso fuera del alcance o cuenta
    ajena: 403.
@@ -568,7 +567,7 @@ inyectado. Las reglas horarias usan aritmética civil (`plusHours`, `plusDays`).
 | `400` | Validación, JSON ilegible, filtro mal formado o dato que no existe en un catálogo. | `ApiError` |
 | `401` | Sin token, o con uno alterado o vencido (`WWW-Authenticate: Bearer`). También el login fallido. | Vacío; `ApiError` en el login |
 | `403` | Ruta o método no autorizados para el rol. | Vacío |
-| `403` | Recurso o cuenta ajenos, Solicitante no aprobado o JWT temporal. | `ApiError` |
+| `403` | Recurso o cuenta ajenos, o Solicitante no aprobado. | `ApiError` |
 | `404` | Recurso inexistente; en el abordaje, también la falta de un viaje candidato. | `ApiError` |
 | `405` | Método inexistente en una ruta del rol (p. ej. `PUT /moviles/{patente}`). | `ApiError` |
 | `409` | Correo o patente repetidos, transición inválida, viaje vencido, capacidad superada, solapamiento o rechazo de un trigger ("La operación viola una restricción de datos"). | `ApiError` |
@@ -593,14 +592,13 @@ se crea dentro de `POST /solicitantes`. `{C}` son los 10 catálogos, que tienen 
 
 | Paquete | Contenido |
 |---|---|
-| `client/` | `EmailClient`, `FirebaseClient`, `FcmSender`, `FirebaseFcmSender` y `EnvioDiferido` (envía después del commit y en otro hilo). |
-| `config/` | `SecurityConfig`, `JwtProvider`, `PasswordTemporalFilter` (restringe el JWT temporal), `ClavesDeRutaConfig`, `FirebaseConfig`, `ClockConfig` (`Clock` y Jackson). |
+| `config/` | `SecurityConfig`, `JwtProvider`, `ClavesDeRutaConfig`, `ClockConfig` (`Clock` y Jackson). |
 | `validation/` | `Reglas` (regex de [Validaciones](#validaciones)), `Normalizar`, `Rut`, `Documento` y `Contrasena`. |
 | `controller/` | `CrudController` (CRUD y alcance "solo lo propio"), `AuthController`, `CatalogoController`, `AbordajeController`, `{E}Controller`; las acciones de negocio son métodos propios de `ViajeController`, `PagoController`, `ConductorController`, `MovilController` y `SolicitanteController`. |
 | `dto/request/`, `dto/response/` | `{E}DTORequest`, `{E}DTOResponse` y los DTO de [Contratos JSON](#contratos-json); ningún controlador expone un `Model`. |
 | `exception/` | `ApiExceptionHandler`. |
 | `model/`, `repository/` | `{E}`, `{C}`, `Ubicacion`, `HistorialViaje`, `DetalleMovilConductorId`, `DetalleViajePasajeroId` y sus repositorios. |
-| `service/` | `CrudService`, `AuthService`, `{E}Service`, `UbicacionService` (cotejo de comuna) y `AbordajeService`. `AvisosDeViaje` arma los push de viaje, y `FiltroViajes` y `OrdenViajes` aplican los filtros y el orden de [Consultas](#consultas). `ViajeService` y `PagoService`: asignación, estados, cancelación, rechazo y pagos; `ConductorService` y `MovilService`: `activo` (y `MovilService` genera `codigo_abordaje` con `SecureRandom`); `SolicitanteService`: aprobación; `AdministradorService`: alta con contraseña temporal. |
+| `service/` | `CrudService`, `AuthService`, `{E}Service`, `UbicacionService` (cotejo de comuna) y `AbordajeService`. `FiltroViajes` y `OrdenViajes` aplican los filtros y el orden de [Consultas](#consultas). `ViajeService` y `PagoService`: asignación, estados, cancelación, rechazo y pagos; `ConductorService` y `MovilService`: `activo` (y `MovilService` genera `codigo_abordaje` con `SecureRandom`); `SolicitanteService`: aprobación; `AdministradorService`: alta con contraseña inicial. |
 
 ### Persistencia y transacciones
 
@@ -640,54 +638,22 @@ Todo se configura por variables de entorno; `application.properties` trae los va
 | `DB_TIME_ZONE` | `America/Santiago` | Zona horaria de cada sesión de la base. |
 | `JWT_SECRET` / `JWT_EXPIRATION_SECONDS` | Valor de desarrollo / `28800` | Clave Base64 de al menos 256 bits / vigencia del JWT (8 h). |
 | `DNI_SECRET` | Valor de desarrollo | Clave del HMAC de `dni_hash`. Se fija una sola vez: si cambia, los hashes guardados dejan de servir. |
-| `PASSWORD_TEMPORAL_HORAS` | `24` | Vigencia de la temporal de RF21 y de la inicial de CU-18. |
-| `SPRING_MAIL_HOST`, `SPRING_MAIL_PORT`, `SPRING_MAIL_USERNAME`, `SPRING_MAIL_PASSWORD` | Sin valor, `25`, sin valor, sin valor | SMTP. Sin host no se envía correo. |
-| `MAIL_FROM` | `no-reply@belmontespa.cl` | Remitente. En la demostración, uno verificado en el proveedor. |
-| `MAIL_SMTP_AUTH`, `MAIL_SMTP_STARTTLS` | `true`, `true` | En `false` solo para un relay sin credenciales. |
-| `FIREBASE_CREDENTIALS_FILE` | Sin valor | JSON de la cuenta de servicio. Sin él no hay push; si el archivo no sirve, la aplicación no arranca. |
 | `TEST_DB_URL`, `TEST_DB_USER`, `TEST_DB_PASSWORD` | `jdbc:mariadb://localhost:3307/belmonte_test`, `belmonte`, `belmonte_dev` | Base de las pruebas. |
 
-### Notificaciones
+### Comunicación sin servicios de terceros
 
-- **Envío:** después del commit y en otro hilo. Sin SMTP o sin Firebase, solo se registra en el
-  log que no se envió. Un envío fallido también queda solo en el log.
-- **Privacidad (RNF08):** el push lleva el folio y la fecha, sin nombres ni direcciones. La
-  contraseña temporal nunca va al log.
+El backend no envía correos, mensajes ni notificaciones push, y no usa servicios de correo ni de
+mensajería de terceros (RNF07). Lo que otro sistema avisaría, aquí lo hace una persona o se ve al
+consultar:
 
-**Push** a quien tenga un token registrado ("Administradores" = todos los que tengan uno). `data.tipo`
-decide qué abre la app: `VIAJE` (con `folio`) el detalle del viaje, `AGENDA` "Mis viajes" (al
-conductor reemplazado) y `CUENTAS` "Cuentas por aprobar". `{fecha}` va como `24-09-2026 · 14:30`.
+| Situación | Cómo se comunica |
+|---|---|
+| Contraseña de un Solicitante o de otro Administrador (CU-13, CU-18) | El Administrador la define en la app y la envía desde su correo institucional. El sistema no la genera ni la envía. |
+| Contraseña de un Conductor (CU-07) | El Administrador la define y se la entrega. |
+| Cuenta aprobada o rechazada (CU-17) | El Administrador avisa desde su correo institucional. El Solicitante ve su estado al iniciar sesión: "Tu cuenta espera la aprobación de un Administrador." o "Tu cuenta no fue aprobada. Contacta a Belmonte SpA." |
+| Cambios de un viaje (nueva solicitud, asignación, reasignación, rechazo, inicio, fin, cancelación y pago) | No hay aviso: se ven al abrir la pantalla o al deslizar ([Sesión y conectividad](#sesión-y-conectividad)). |
 
-| Evento | Destinatario | Título | Mensaje |
-|---|---|---|---|
-| V2 | Conductor | Nuevo viaje asignado | Viaje `{folio}` para `{fecha}` |
-| V2 | Solicitante | Viaje asignado | Tu viaje `{folio}` ya tiene conductor y vehículo |
-| V2 con cambio de conductor | Conductor reemplazado | Viaje reasignado | El viaje `{folio}` fue asignado a otro conductor |
-| V3, V4 | Solicitante | Viaje `{folio}` | Estado: En curso / Finalizado |
-| V5, V6, V7 con conductor | Conductor | Viaje cancelado | El viaje `{folio}` fue cancelado |
-| V6, V7 | Solicitante | Viaje cancelado | Tu viaje `{folio}` fue cancelado |
-| V1 | Administradores | Nueva solicitud | Viaje `{folio}` para `{fecha}` |
-| V8 | Administradores | Viaje rechazado | El viaje `{folio}` volvió a pendiente |
-| V8 | Solicitante | Viaje sin conductor | Tu viaje `{folio}` volvió a pendiente; se asignará otro conductor |
-| P2 a P5 | Solicitante | Pago del viaje `{folio}` | Estado: Pagado / Rechazado / Anulado / Reembolsado |
-| Cuenta pendiente (RF01) | Administradores | Cuenta por aprobar | Hay una cuenta nueva por revisar |
-
-HU12 backend: los push de V3 y V4 ya llevan `data.tipo = VIAJE`, el folio y la etiqueta en español.
-HU02 y HU01 backend: V1 avisa a los Administradores con `tipo = VIAJE` y el folio; una cuenta
-pendiente avisa con `tipo = CUENTAS`. Ambos usan la misma difusión a Administradores que V8 y
-se envían después del commit. Android ya integra el registro del token, la recepción en primer plano
-y la navegación por `data.tipo`; falta configurar Firebase y verificar la entrega real.
-
-**Correo.** Va en texto plano, firmado "Belmonte SpA". El sistema solo envía estos dos correos; la contraseña temporal
-no viaja por ellos: la entrega el Administrador con su propio correo.
-
-| Correo | Asunto | Cuerpo |
-|---|---|---|
-| Cuenta aprobada | Belmonte SpA: tu cuenta fue aprobada | "Hola {nombre}: tu cuenta para {razonSocial} fue aprobada. Ya puedes iniciar sesión con tu correo y contraseña." |
-| Cuenta rechazada | Belmonte SpA: tu cuenta fue rechazada | "Hola {nombre}: tu cuenta para {razonSocial} no fue aprobada. Si crees que es un error, contacta a Belmonte SpA." |
-
-Para probar el correo en local, el backend se arranca con `SPRING_MAIL_HOST=localhost`,
-`SPRING_MAIL_PORT=1025` y un usuario y clave cualesquiera; el correo se lee en Mailpit.
+Ninguna contraseña va al log.
 
 ### Pruebas
 
@@ -696,21 +662,20 @@ compose, porque los triggers aplican parte de las reglas:
 - `belmonte_test` se crea una vez como `root` (`CREATE DATABASE` con `utf8mb4_unicode_ci` y
   `GRANT ALL` a `belmonte`). Flyway lo reinicia en cada ejecución (`clean` + `migrate`), con una
   guarda que solo lo permite si el nombre termina en `_test`.
-- Correo a GreenMail y push a `FcmGrabador`. Cada prueba crea sus datos por la API, sin depender
-  del orden; las de horario mueven `fh_agenda` por SQL.
+- Cada prueba crea sus datos por la API, sin depender del orden; las de horario mueven
+  `fh_agenda` por SQL.
 
 | Pruebas | Cubren |
 |---|---|
-| `SeguridadIT` | JWT ausente, alterado, vencido o firmado con otra clave; JWT temporal; roles; rutas no listadas; login y validación. |
-| `CuentasIT` | Autorregistro, altas, edición, recuperación, cuentas ajenas, aprobación y rechazo, alta de Administrador, Conductor inactivo. |
+| `SeguridadIT` | JWT ausente, alterado, vencido o firmado con otra clave; roles; rutas no listadas; login y validación. |
+| `CuentasIT` | Autorregistro, altas, edición, contraseña fijada por el Administrador, cuentas ajenas, aprobación y rechazo, alta de Administrador, Conductor inactivo. |
 | `FlotaIT` | Vehículos, habilitaciones, `activo` (409 con viajes) y `codigoAbordaje` único y oculto a otros roles. |
 | `PasajeroIT` | Hash del documento, pasajeros del viaje, capacidad y contador. |
 | `ViajeIT` | V1–V8 en sus extremos (rango de `fhAgenda`, solapamiento, ventana de ± 1 h, vencido), alcance por rol, historial y orden. |
 | `PagoIT` | P1–P5, reembolsos del 50 %, del 100 % y fijado (con 0 sigue `PAGADO`), y V6. |
 | `AbordajeIT` | Ruta pública, ventana y `EN_CURSO`, el mismo 404 en todos los casos sin viaje, repetición, elección entre dos viajes, limpieza en V2 y V8, `fhAbordaje` en los tres roles. |
-| `NotificacionesIT` | Los 2 correos y el push de cada evento, con su `data`. |
 | `MigracionesIT`, `TransporteApplicationTests` | La cadena completa de migraciones sobre una base vacía, y el contexto. |
-| Unitarias | `JwtProviderTest`, `PasajeroServiceTest`, `EmailClientTest`, `FirebaseClientTest`, `FirebaseConfigTest`, `ReiniciarEsquemaConfigTest`. |
+| Unitarias | `JwtProviderTest`, `PasajeroServiceTest`, `ReiniciarEsquemaConfigTest`. |
 
 ## Android
 
@@ -741,13 +706,13 @@ View (Compose) ⇄ ViewModel ⇄ Repository (clase) ⇄ DAO (Room)
 - `ErrorApp` es uno de `Validacion` (por campo), `SinConexion`, `SesionExpirada`, `SinPermiso`,
   `NoEncontrado`, `Conflicto` (con el `message`) o `Inesperado`, igual con o sin backend.
 - Cada ViewModel expone un `StateFlow<…UiState>` inmutable (datos, carga, errores por campo, error
-  general y `enviando`); avisos y navegación se consumen una vez. La sesión es `SIN_SESION`,
-  `TEMPORAL` o `AUTENTICADA`.
+  general y `enviando`); avisos y navegación se consumen una vez. La sesión es `SIN_SESION`
+  o `AUTENTICADA`.
 
 | Repository | Operaciones |
 |---|---|
-| `AuthRepository` | `observarSesion`, `iniciarSesion`, `registrarSolicitante`, `recuperarPassword`, `actualizarTokenFcm`, `cerrarSesion` |
-| `CuentaRepository` | `obtenerPerfil`, `actualizarCuentaPropia`, `cambiarPassword`, `listarSolicitantesPendientes`, `aprobarSolicitante`, `rechazarSolicitante`, `registrarAdministrador` |
+| `AuthRepository` | `observarSesion`, `iniciarSesion`, `registrarSolicitante`, `cerrarSesion` |
+| `CuentaRepository` | `obtenerPerfil`, `actualizarCuentaPropia`, `cambiarPassword`, `restablecerPassword`, `listarSolicitantesPendientes`, `aprobarSolicitante`, `rechazarSolicitante`, `registrarAdministrador` |
 | `CatalogoRepository` | `obtenerCatalogos` |
 | `ViajeRepository` | `observarViajes`, `observarViaje`, `refrescarViajes`, `refrescarViaje`, `crearSolicitud`, `agregarPasajero`, `asignar`, `cancelar`, `rechazar`, `cambiarEstado` |
 | `FlotaRepository` | `listarConductores`, `obtenerConductor`, `registrarConductor`, `actualizarConductor`, `cambiarActivoConductor`, `listarMoviles`, `obtenerMovil`, `registrarMovil`, `cambiarActivoMovil`, `listarHabilitaciones`, `habilitar` |
@@ -770,13 +735,12 @@ remotas de los Repository (T14): mientras no tengan un `import`, no se declaran.
 | WorkManager (Etapa 2: cola y sincronización) | 2.12.0 |
 | Retrofit / OkHttp (Etapa 2: llamadas remotas de los Repository) | 3.0.0 (`converter-kotlinx-serialization`) / 5.5.0 (`logging-interceptor` solo activo con `BuildConfig.DEBUG`, sin cuerpos) |
 | `kotlinx-serialization-json` / `kotlinx-coroutines` | 1.11.0 / 1.11.0 |
-| Firebase BoM / plugin `google-services` / Places SDK (Etapa 2: push y Google Places) | 35.0.2 (`firebase-messaging`) / 4.5.0 / 6.0.2 |
+| Places SDK (Etapa 2: Google Places) | 6.0.2 |
 | `com.google.android.gms:play-services-code-scanner` | 16.1.0 (`GmsBarcodeScanning`, `GmsBarcodeScannerOptions`) |
 | JUnit / `androidx.test` / MockWebServer (Etapa 2: pruebas JVM del interceptor y de `BelmonteApi`) | 4.13.2 / `runner` 1.7.0, `ext:junit` 1.3.0, `espresso-core` 3.7.0 / `okhttp3:mockwebserver` 5.5.0 |
 
 Plugins: `com.android.application`, `org.jetbrains.kotlin.plugin.compose`,
-`org.jetbrains.kotlin.plugin.serialization`, `com.google.devtools.ksp`;
-`com.google.gms.google-services` llega con Firebase en la Etapa 2. La base se acepta si
+`org.jetbrains.kotlin.plugin.serialization`, `com.google.devtools.ksp`. La base se acepta si
 sincroniza con JDK 21, pasan `lintDebug`, `testDebugUnitTest`, `assembleDebug` y `assembleDemo`,
 abre en API 26 y 36 y `assembleRelease` firma con R8.
 
@@ -795,7 +759,6 @@ android/app/src/main/java/cl/belmontespa/myapplication/
 ├── session/       sesión en DataStore
 ├── navegador/     Intents a Google Maps o Waze
 ├── util/          formatos y validaciones
-├── notification/  (Etapa 2)
 └── sync/          (Etapa 2) SincronizacionWorker
 ```
 
@@ -814,7 +777,7 @@ Conductor, "Mis viajes · Perfil".
 | Rol | Pantallas | Contenido y reglas | API |
 |---|---|---|---|
 | — | Inicio de aplicación | Sesión vigente: inicio del rol sin esperar a la red; si no, Login. | `GET /catalogos` |
-| — | Login, Login en modo demo | Correo y contraseña; "Crear cuenta solicitante", "Recuperar contraseña" (indica que pidan la temporal a un Administrador) y "Abordar viaje". Con la temporal abre "Cambio obligatorio de contraseña". | `POST /auth/login` |
+| — | Login, Login en modo demo | Correo y contraseña; "Crear cuenta solicitante", "Recuperar contraseña" (indica que pidan una contraseña nueva a un Administrador, que se la envía desde su correo institucional; no envía nada) y "Abordar viaje". | `POST /auth/login` |
 | — | Registro de solicitante | Nombre, correo, teléfono, contraseña, razón social y RUT; vuelve al Login con el correo y, si la empresa existía, avisa que espera aprobación. | `POST /solicitantes` |
 | — | Abordar viaje, Escanear código QR, Confirmar abordaje, Abordaje registrado | [Abordaje con código QR](#abordaje-con-código-qr). | `POST /abordajes` |
 | Solicitante | Mis solicitudes | Folio, pasajeros, fecha, origen → destino y estado; "Nueva solicitud". | `GET /viajes` |
@@ -822,7 +785,7 @@ Conductor, "Mis viajes · Perfil".
 | Solicitante | Detalle de solicitud, Solicitud sin pasajeros, Agregar pasajero, Confirmar cancelación, Solicitud cancelada | Viaje, pasajeros, conductor, vehículo y pago. "Agregar pasajero" (hoja inferior) en `PENDIENTE`/`ASIGNADO`; "Cancelar solicitud", con confirmación, si además no está vencido. | `GET /viajes/{folio}`, `GET /pagos/{hash}`, `POST /pasajeros`, `POST /pasajeros-viaje`, `POST /viajes/{folio}/cancelar` |
 | Solicitante | Perfil, Cambiar contraseña | Datos y empresa, "Abordar viaje" y cerrar sesión. Contraseña actual, nueva y confirmación (igual para el Administrador). | `GET /solicitantes/{correo}`, `PUT /usuarios/{correo}` |
 | Administrador | Solicitudes | Filtro inicial "Pendientes" y por estado; enlace a "Cuentas por aprobar" con su cantidad; en las pendientes, "Asignar" abre directo la asignación. | `GET /viajes?estado=…`, `GET /solicitantes?estado=PENDIENTE` |
-| Administrador | Cuentas por aprobar | Aprobar o rechazar. | `POST /solicitantes/{correo}/aprobar`, `POST /solicitantes/{correo}/rechazar` |
+| Administrador | Cuentas por aprobar | Aprobar o rechazar; el aviso al Solicitante lo envía el Administrador desde su correo institucional. | `POST /solicitantes/{correo}/aprobar`, `POST /solicitantes/{correo}/rechazar` |
 | Administrador | Detalle de solicitud, Solicitud sin pasajeros, Cancelar viaje | Viaje, solicitante y empresa, pasajeros, motivo, pago y arqueo (`ASIGNADO`, `EN_CURSO`, `FINALIZADO`). "Asignar"/"Reasignar" solo en `PENDIENTE`/`ASIGNADO` no vencido y con pasajeros (con 0: "Sin pasajeros: no se puede asignar"). "Cancelar viaje" pide motivo y, si está vencido con pago `PAGADO`, el monto (precargado con el total). | `GET /viajes/{folio}`, `POST /viajes/{folio}/cancelar` |
 | Administrador | Asignar conductor y vehículo | Conductores activos con `viajesAsignados` (los `OCUPADO`, deshabilitados con su `folioEnCurso`); del elegido, sus vehículos activos, `DISPONIBLE` y con capacidad suficiente; resumen y confirmación. | `GET /conductores`, `GET /habilitaciones-movil-conductor?correo=`, `POST /viajes/{folio}/asignar` |
 | Administrador | Conductores, Registrar conductor, Detalle de conductor | Lista; alta (nombre, correo, teléfono, contraseña inicial); detalle con estado, vehículos habilitados, edición, reemplazo de contraseña y desactivar o reactivar. | `GET /conductores`, `POST /conductores`, `PUT /conductores/{correo}`, `POST /conductores/{correo}/activo` |
@@ -830,11 +793,11 @@ Conductor, "Mis viajes · Perfil".
 | Administrador | Gestionar habilitaciones | Desde el conductor o el vehículo; filtros combinables por ambos, capacidad y estados visibles; solo agrega entre activos, sin duplicar. | `GET /habilitaciones-movil-conductor?patente=&correo=`, `POST /habilitaciones-movil-conductor` |
 | Administrador | Registrar pago, Detalle de pago | Monto, banco, medio de pago y tipo de recibo; el detalle tiene P2 y P3. Pagos solo desde el viaje. | `POST /pagos`, `GET /pagos/{hash}`, `POST /pagos/{hash}/estado` |
 | Administrador | Perfil, Registrar administrador | Datos, cambiar contraseña, alta de Administrador, "Restablecer contraseña" y cerrar sesión. | `GET /administradores/{correo}`, `POST /administradores` |
-| Administrador | Recuperar contraseña | Desde el Perfil: correo de un Solicitante o Administrador; muestra la temporal una sola vez, con su vencimiento a 24 horas y "Copiar", para enviarla por correo. | `POST /auth/recuperar-password` |
+| Administrador | Restablecer contraseña | Desde el Perfil: correo de un Solicitante o Administrador, contraseña nueva y confirmación (reglas de `password`). Al terminar avisa "Contraseña restablecida. Envíasela desde tu correo institucional." sin mostrarla de nuevo; la app no la envía. | `PUT /usuarios/{correo}` |
 | Conductor | Mis viajes | Agenda por hora, con selector de fecha. | `GET /viajes`, `GET /viajes?fecha=` |
 | Conductor | Detalle de viaje, Antes de la ventana, Confirmar inicio, Sin conexión, Cambio en conflicto, Abrir navegación | Horario, solicitante y su teléfono, pasajeros, vuelo, origen, destino, vehículo, estado y arqueo; botones abajo. | `GET /viajes/{folio}`, `POST /viajes/{folio}/estado`, `POST /viajes/{folio}/rechazar` |
 | Conductor | Perfil | Datos y cerrar sesión (la contraseña la gestiona el Administrador). | `GET /conductores/{correo}` |
-| Todos | Notificación push, Sesión expirada | El push abre el destino de `data.tipo` tras comprobar sesión y rol; un 401 vuelve al Login. | — |
+| Todos | Sesión expirada | Un 401 con sesión vuelve al Login. | — |
 
 - **Detalle del Conductor:** "Navegar" va al origen en `ASIGNADO` y al destino en `EN_CURSO`.
   "Iniciar viaje" y "Finalizar viaje" van juntos a ancho completo en `ASIGNADO` y `EN_CURSO`,
@@ -885,7 +848,7 @@ textos en `strings.xml`; nunca se muestran trazas ni códigos técnicos.
   → En curso, `TARJETA_DEBITO` → Tarjeta de débito); un `activo` falso se muestra Inactivo en
   vez del estado; el Solicitante `PENDIENTE`, Por aprobar. Se calculan en la app Atrasado,
   Vencido, Pendiente de sincronizar, Abordado y Por abordar.
-- **Formatos:** listas `24-09 · 14:30`; detalles y push `24-09-2026 · 14:30`; selectores
+- **Formatos:** listas `24-09 · 14:30`; detalles `24-09-2026 · 14:30`; selectores
   `24-09-2026`; montos `$48.000`; RUT `76.543.210-3`; teléfono `+56 9 5555 0101`; código de
   abordaje `7F3A 9C21 B04E 58D6` (se acepta con o sin espacios).
 
@@ -894,9 +857,9 @@ textos en `strings.xml`; nunca se muestran trazas ni códigos técnicos.
 | Sin conexión | "Sin conexión. Revisa tu red e inténtalo de nuevo."; banner del Conductor: "Sin conexión. Los cambios se enviarán al reconectar." Sin datos guardados: "No hay datos guardados. Conéctate para cargarlos." |
 | Tiempo agotado / 500 | "El servidor no respondió a tiempo. Inténtalo de nuevo." / "Ocurrió un error inesperado. Inténtalo más tarde." |
 | 401 en el login / con sesión | "Correo o contraseña incorrectos." / "Tu sesión terminó. Inicia sesión de nuevo." |
-| 403 | "No tienes permiso para ver esto."; cuenta pendiente: "Tu cuenta espera la aprobación de un Administrador."; rechazada: "Tu cuenta no fue aprobada. Contacta a Belmonte SpA."; temporal: "Debes cambiar la contraseña." |
+| 403 | "No tienes permiso para ver esto."; cuenta pendiente: "Tu cuenta espera la aprobación de un Administrador."; rechazada: "Tu cuenta no fue aprobada. Contacta a Belmonte SpA." |
 | 404 / 409 | "No encontramos este registro." / el `message` del backend, y se recarga. |
-| Autorregistro sin respuesta | "No pudimos confirmar el registro. Tu cuenta puede existir: inicia sesión o recupera tu contraseña." |
+| Autorregistro sin respuesta | "No pudimos confirmar el registro. Tu cuenta puede existir: inicia sesión o pide una contraseña nueva a un Administrador." |
 | Otros fallos | Sincronización sin `message`: "No pudimos sincronizar el cambio." Catálogos: "No pudimos cargar los datos del formulario." con "Reintentar". Room: "No pudimos acceder a los datos locales. Inténtalo de nuevo." Sin app de navegación: "Instala Google Maps o Waze para navegar." |
 | Abordaje | Indicación: "Escanea el código QR de la puerta del vehículo."; variante "Escanear código QR": "Apunta al código QR de la puerta."; QR ajeno: "Este código no es de un vehículo Belmonte."; 404: "No encontramos un viaje para tu documento en este vehículo. Consulta al conductor."; lector no disponible: "No se pudo abrir el lector. Usa Ingresar código."; éxito: "Abordaje registrado a las {hora}. ¡Buen viaje!" con "Volver al inicio". |
 | Arqueo | "Abordaron {x} de {n}. Faltan: {nombres}."; con todos a bordo, "Todos los pasajeros abordaron." |
@@ -924,18 +887,18 @@ WCAG 2.1 AA, revisada con una pasada de TalkBack antes de cada entrega:
   y sin reintentos. Un interceptor agrega `Authorization: Bearer` salvo en el login, el
   autorregistro y `/abordajes`. `ErrorMapper` traduce HTTP y red a `ErrorApp`.
 - **Sesión:** Preferences DataStore (`sesion.preferences_pb`) con `token`, `correo`, `rol`,
-  `expiraEn` (ms, desde `expiresIn`) y `ultimaCuenta`; nunca contraseñas. La temporal vive solo
-  en memoria y el archivo queda fuera de los respaldos. Un 401 con sesión la borra y abre el
+  `expiraEn` (ms, desde `expiresIn`) y `ultimaCuenta`; nunca contraseñas. El archivo queda
+  fuera de los respaldos. Un 401 con sesión la borra y abre el
   Login; los pendientes se envían al volver con la misma cuenta.
 - **Catálogos:** `GET /catalogos` al iniciar sesión o abrir con sesión; quedan en memoria y los
   formularios esperan a tenerlos.
-- **Cerrar sesión:** si el Conductor tiene pendientes, puede sincronizarlos o descartarlos; con
-  conexión llama a `POST /auth/logout` (si falla, sigue); borra DataStore y, en la remota, los
+- **Cerrar sesión:** si el Conductor tiene pendientes, puede sincronizarlos o descartarlos; no
+  llama al servidor; borra DataStore y, en la remota, los
   viajes y la cola (en `demo` Room se conserva); abre el Login sin historial. Entrar con una
   cuenta distinta de `ultimaCuenta` borra los viajes guardados, y con pendientes pide confirmar:
   "Hay cambios sin enviar de otra cuenta. Si continúas, se descartarán."
-- **Refresco (RF07):** listas y detalles muestran Room y consultan al abrirse y al deslizar; un
-  push con la app abierta recarga la pantalla de ese viaje; sin sondeo. Un 403 o 404 en
+- **Refresco (RF07):** listas y detalles muestran Room y consultan al abrirse y al deslizar; sin
+  sondeo ni notificaciones. Un 403 o 404 en
   `GET /viajes/{folio}` borra el viaje de Room y vuelve a la lista. Conductores, vehículos,
   habilitaciones, pagos, cuentas y perfil viven solo en la memoria de su pantalla.
 - **Sin conexión:** se muestra lo guardado. Solo "Iniciar viaje" y "Finalizar viaje" se encolan
@@ -963,7 +926,7 @@ en ms.
 
 | Tabla | Campos | Claves |
 |---|---|---|
-| `usuarios` | `correo`, `nombre`, `telefono?`, `rol`, `activo`, `estado_conductor?`, `estado_solicitante?`, `razon_social?`, `rut_empresa?`, `fecha_registro`, `password_sha256?`, `password_temporal_sha256?`, `password_temporal_expira?` (credenciales ficticias solo en `demo`) | PK `correo`; migración 1 → 2 conserva las filas |
+| `usuarios` | `correo`, `nombre`, `telefono?`, `rol`, `activo`, `estado_conductor?`, `estado_solicitante?`, `razon_social?`, `rut_empresa?`, `fecha_registro`, `password_sha256?` (credenciales ficticias solo en `demo`) | PK `correo`; migración 1 → 2 conserva las filas |
 | `moviles` | `patente`, `capacidad`, `gps_serial?`, `activo`, `estado_movil`, `codigo_abordaje` | PK `patente`; UQ `codigo_abordaje` |
 | `habilitaciones` | `patente`, `correo_conductor` | PK compuesta; FK a `moviles` y `usuarios` |
 | `viajes` | Los de `ViajeDTOResponse` salvo `pasajeros` (`origen_*` y `destino_*` aplanados), `folio_correlativo`, `descargado_en` | PK `folio` |
@@ -980,29 +943,10 @@ en ms.
   documento normalizado. La base queda fuera de los respaldos y no usa
   `fallbackToDestructiveMigration`.
 
-### Push y navegación externa
+### Navegación externa
 
-- **Push:** canal `avisos` ("Avisos de viajes"), importancia alta. `POST_NOTIFICATIONS` se pide
-  tras el primer login (no en `demo`) y, si se niega, no se vuelve a pedir. El token va en el
-  login; si cambia (`onNewToken`), con `POST /auth/token-fcm`, o se guarda para el próximo login.
-  HU14 Android integra ese registro: el token y la marca de permiso solicitado se guardan en
-  `notificaciones.xml`, fuera de los respaldos. `TokenFcmWorker` registra el token con conexión y
-  sesión normal, reintenta fallos transitorios y conserva el token para el siguiente login si no hay
-  sesión o es temporal. No se registra ni se pide permiso si Firebase no está configurado.
-  Se mantiene el token de registro FCM que usa el backend; la modalidad FID del SDK queda desactivada.
-  `BelmonteFirebaseService.onMessageReceived` presenta el aviso en primer plano con un icono propio;
-  en segundo plano, FCM presenta el mensaje y entrega `tipo`/`folio` a `MainActivity` al tocarlo.
-  Se conserva el contrato de mensajes `notification` + `data` del backend (AndroidConfig v1).
-  Cada viaje tiene su propio `PendingIntent` inmutable; otro estado del mismo viaje actualiza su aviso.
-  Sin permiso, se omite la presentación y la app sigue funcionando.
-  `AvisoPush` acepta solo `VIAJE` con folio válido, `AGENDA` y `CUENTAS`: abre el detalle según el rol,
-  la agenda solo al Conductor y las cuentas solo al Administrador. Ignora rutas y roles del payload.
-  Al abrir sin sesión espera al login, incluso tras recrear la actividad; una sesión temporal mantiene
-  el cambio obligatorio de contraseña. Una vez consumido, el aviso no se vuelve a abrir al recrear.
-  Volver desde el detalle lleva al inicio del rol. Los detalles del Solicitante y del Administrador
-  consultan el servidor antes de mostrar el viaje; los errores de acceso ocultan el contenido anterior
-  y permiten reintentar. Un nuevo toque recarga el detalle, incluso si ya estaba abierto.
-  La configuración Firebase y la entrega real siguen pendientes.
+- **Sin notificaciones:** la app no declara `POST_NOTIFICATIONS`, no tiene canales ni servicios de
+  mensajería y no registra tokens; solo muestra lo que consulta al abrir o al deslizar.
 - **Navegar (CU-03):** `ACTION_VIEW` a Google Maps (`google.navigation:q={lat},{lng}`, paquete
   `com.google.android.apps.maps`) o Waze (`https://waze.com/ul?ll={lat},{lng}&navigate=yes`,
   `com.waze`), declarados en `<queries>`. La hoja "Abrir con" lista solo las instaladas (con una,
@@ -1042,25 +986,14 @@ en ms.
   y el anfitrión (este se agrega con el APK release, T19).
   `debug` permite además `localhost` y `127.0.0.1` para los servidores simulados de las pruebas;
   la configuración de `release` conserva la restricción anterior.
-- Con Firebase y Google Places (Etapa 2), `google-services.json` (en `app/`) y `PLACES_API_KEY`
-  (en `local.properties`) quedan fuera de Git; las credenciales del backend nunca van en el APK.
-- **Activar Firebase:** crear el proyecto en Firebase, registrar la app Android con el paquete
-  `cl.belmontespa.myapplication` y guardar su archivo en `android/app/google-services.json`.
-  El plugin `google-services` se aplica solo cuando ese archivo existe; en ese caso
-  `FIREBASE_CONFIGURADO` es `true` en `debug` y `release`. Sin el archivo, esas variantes compilan
-  y funcionan con el backend, con Firebase desactivado. Todavía hace falta configurar el proyecto
-  real y verificar la entrega de un aviso; las pruebas locales no sustituyen esa verificación.
-  El emisor del backend requiere además `FIREBASE_CREDENTIALS_FILE` con una cuenta de servicio del
-  mismo proyecto (ver [Configuración](#configuración)); ese archivo privado queda fuera de Git y del APK.
+- Con Google Places (Etapa 2), `PLACES_API_KEY` (en `local.properties`) queda fuera de Git; las
+  credenciales del backend nunca van en el APK.
 - `versionCode` sube con cada APK y `versionName` sigue `MAYOR.MENOR.PARCHE`;
   `belmonte-<versionName>.apk` y su SHA-256 se publican en GitHub Releases (RNF10).
 
 ### Build `demo`
 
 App completa sin backend, para la Prueba 2 (no reemplaza a `FlujosE2ETest`):
-- `FIREBASE_CONFIGURADO` es siempre `false`; su manifest quita el proveedor de inicio, el receptor
-  y los servicios de Firebase Messaging. No registra tokens ni solicita el permiso de avisos,
-  incluso si existe la configuración de Firebase para las otras variantes.
 - Los Repository (`AuthRepository`, `ViajeRepository`,
   `AbordajeRepository`, etc.) aplican en una `@Transaction` V1–V8, P1–P5, el
   [Abordaje](#abordaje), las [Validaciones](#validaciones) y el alcance por rol, con el `Clock`
@@ -1077,7 +1010,7 @@ App completa sin backend, para la Prueba 2 (no reemplaza a `FlujosE2ETest`):
   una instalación anterior con la base vacía también necesita ese `pm clear`. `debug` y `demo` comparten
   `applicationId` y `belmonte_local.db`: al pasar de una a otra, el mismo `pm clear` evita que la semilla de
   `demo` quede en la caché de `debug`.
-- Sin push, sin correo ("Recuperar contraseña" genera y muestra la temporal, sin enviarla) y sin cola. Sin Google Places, el
+- Sin cola. "Restablecer contraseña" fija la clave en Room y no envía nada a nadie. Sin Google Places, el
   origen y el destino de "Nueva solicitud" se eligen de una lista de lugares ficticios
   (`DatosDemo.lugares`); Places llega en la Etapa 2. El QR se ve como Administrador y se escanea
   desde otro teléfono, una impresión o "Ingresar código"; el arqueo se ve como el Conductor en el
@@ -1100,13 +1033,10 @@ Las pruebas fijan el `Clock` y usan solo datos ficticios. Las instrumentadas fue
 | `ErrorMapperTest` (Etapa 2) | JVM | Cada código HTTP y fallo de red; 400 de varias líneas. |
 | `DtosTest` (Etapa 2) | JVM | JSON de cada contrato a modelo y entidades: fechas con fracciones, `null`, enums y coordenadas a 6 decimales. |
 | `AuthInterceptorTest`, `BelmonteApiTest` (Etapa 2) | JVM con MockWebServer | Bearer por ruta, 401 con y sin sesión, y ruta, método y cuerpo de las llamadas con reglas especiales. |
-| `RegistroTokenFcmTest`, `AvisoPushTest` | JVM | Registro/reintento del token, permiso y destinos permitidos por sesión, rol y formato del payload. |
 | `*ViewModelTest` | JVM con dobles del Repository | Estados de pantalla, envío sin duplicados, botones según estado y abordaje con 404. |
 | `*RepositoryTest` | Instrumentada (Room en memoria) | Reglas de la build `demo`: V1–V8, P1–P5, capacidad, solapamiento, alcance, login local y abordaje. |
 | `DaosTest` | Instrumentada | PK, FK en cascada, `Flow` y transacciones. |
-| `NavegacionTest` | Instrumentada | Flujos por rol, cambio obligatorio de contraseña, historial y abordaje desde el Login y el Perfil. |
-| `HU14TokenTest` | Instrumentada con MockWebServer | Token en el login, renovación con el JWT actual, conservación tras logout y marca de permiso persistida. |
-| `HU12AvisosTest` | Instrumentada, sin Firebase real | Publicación en el canal, dos viajes con acciones independientes, apertura por rol, login pendiente, sesión temporal, recreación y retorno al inicio. |
+| `NavegacionTest` | Instrumentada | Flujos por rol, restablecimiento de contraseña por el Administrador, historial y abordaje desde el Login y el Perfil. |
 | `SincronizacionWorkerTest` (Etapa 2) | Instrumentada (`work-testing`) | Cada fila de la tabla de la cola y "Descartar cambio". |
 | `FlujosE2ETest` (Etapa 2) | Instrumentada contra el backend con `database/demo.sql` recién cargado | Flujos principales de los 4 actores, incluido el Conductor sin conexión; antes de cada entrega, no en CI. |
 
@@ -1115,15 +1045,16 @@ Las pruebas fijan el `Clock` y usan solo datos ficticios. Las instrumentadas fue
 Simplificaciones del MVP académico; cambiar una requiere primero un PR `docs/`.
 - **Sesión:** el JWT dura 8 h y no se renueva ni se revoca: tras un logout, un cambio de
   contraseña o una desactivación sigue válido hasta su `exp`. En el teléfono se guarda sin cifrar.
-- **Intentos:** login, recuperación, autorregistro y abordaje no limitan intentos (adivinar un
+- **Contraseñas:** el Administrador conoce la que define y la envía por su correo institucional;
+  no se obliga a cambiarla al entrar ni vence.
+- **Intentos:** login, autorregistro y abordaje no limitan intentos (adivinar un
   `codigoAbordaje` de 16 hexadecimales es inviable).
 - **Envíos repetidos:** sin idempotencia, repetir a mano un envío sin respuesta puede aplicarlo
   dos veces; por eso la app bloquea el botón y no reintenta sola.
 - **Concurrencia:** dos peticiones incompatibles simultáneas pueden confirmarse ambas en casos
   raros ([Persistencia y transacciones](#persistencia-y-transacciones)).
 - **Otras:** una agenda en una hora inexistente o repetida por el cambio de hora se acepta tal
-  cual; un solo token FCM por usuario, que cualquier logout borra; HTTP dentro de la red de la
-  demostración; el código QR impreso no caduca.
+  cual; HTTP dentro de la red de la demostración; el código QR impreso no caduca.
 
 ## Proceso de desarrollo
 
@@ -1146,7 +1077,7 @@ Simplificaciones del MVP académico; cambiar una requiere primero un PR `docs/`.
 | Job | Entorno | Pasos |
 |---|---|---|
 | `backend` (Etapa 2, con T15) | `ubuntu-latest`, Temurin 21 con caché de Gradle; servicio `mariadb:11.4` en `3307:3306` con `MARIADB_DATABASE=belmonte_test`, `MARIADB_USER=belmonte`, `MARIADB_PASSWORD=belmonte_dev`, `MARIADB_ROOT_PASSWORD=root_dev` | `./gradlew test`; si falla, sube `build/reports/tests`. |
-| `android` | `ubuntu-latest`, Temurin 21 con caché de Gradle | Corre `./gradlew lintDebug testDebugUnitTest assembleDebug assembleDemo` y sube lint y APK (7 días). Con Firebase y Places (Etapa 2) escribe antes `google-services.json` desde el secreto `GOOGLE_SERVICES_JSON` (Base64) y `PLACES_API_KEY` en `local.properties`. |
+| `android` | `ubuntu-latest`, Temurin 21 con caché de Gradle | Corre `./gradlew lintDebug testDebugUnitTest assembleDebug assembleDemo` y sube lint y APK (7 días). Con Places (Etapa 2) escribe antes `PLACES_API_KEY` en `local.properties`. |
 
 Fuera de CI: las instrumentadas, las E2E y el APK release (el keystore no sale de los
 computadores de los integrantes).
@@ -1166,8 +1097,8 @@ código Android en la evaluación.
 
 | Integrante | Funcionalidades | HU | SP |
 |---|---|---|---|
-| A | Cuentas y sesión, Solicitante, pagos y flota; base común: tema, navegación y sesión | HU01, HU02, HU03, HU06, HU12, HU14, HU15, HU16, HU17, HU18, HU19, HU20, HU21, HU22, HU26, HU27, HU28 | 53 |
-| B | Solicitudes y asignación, Conductor, cola sin conexión y abordaje QR; base común: Room y `DatosDemo` | HU04, HU05, HU07, HU08, HU09, HU10, HU11, HU13, HU23, HU24, HU25, HU29, HU30 | 49 |
+| A | Cuentas y sesión, Solicitante, pagos y flota; base común: tema, navegación y sesión | HU01, HU02, HU03, HU06, HU15, HU16, HU17, HU18, HU19, HU20, HU21, HU22, HU26, HU27, HU28 | 45 |
+| B | Solicitudes y asignación, Conductor, cola sin conexión y abordaje QR; base común: Room y `DatosDemo` | HU04, HU05, HU07, HU08, HU09, HU10, HU11, HU23, HU24, HU25, HU29, HU30 | 44 |
 
 Quién es A y quién B se acuerda al empezar. Un issue por HU en GitHub Projects (Por hacer, En
 curso, En revisión, Terminado), con prioridad y SP como etiquetas.
@@ -1177,7 +1108,7 @@ curso, En revisión, Terminado), con prioridad y SP como etiquetas.
   de la Etapa 2, con datos de ejemplo) y el origen y el destino desde lugares ficticios; al menos el 75 % de las rutas del backend con sus pruebas; video de hasta
   7 minutos sin audio.
 - **Etapa 2, Unidad 3:** llamadas remotas en los Repository (Retrofit y OkHttp) y resto del backend; Google Places
-  (HU02); push con Firebase (HU12, HU13, HU14) y cola con WorkManager (HU11); `database/demo.sql`, `FlujosE2ETest`, pasada con TalkBack y APK release `v1.0.0` en
+  (HU02); cola con WorkManager (HU11); `database/demo.sql`, `FlujosE2ETest`, pasada con TalkBack y APK release `v1.0.0` en
   GitHub Releases.
 - Lo que no se termina pasa a la etapa siguiente; si no alcanza, se recortan primero las HU de
   prioridad Baja. La IA puede apoyar el desarrollo, pero en la Prueba 2 no se permiten apuntes ni
