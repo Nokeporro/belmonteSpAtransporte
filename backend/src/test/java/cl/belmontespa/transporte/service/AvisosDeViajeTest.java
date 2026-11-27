@@ -1,3 +1,8 @@
+/*
+ * Comprueba el texto y los destinatarios de los avisos de viaje.
+ * Cada @Test es un caso independiente. Primero prepara datos, luego ejecuta una acción y finalmente
+ * comprueba el resultado.
+ */
 package cl.belmontespa.transporte.service;
 
 import static org.assertj.core.api.Assertions.assertThat;
@@ -14,6 +19,7 @@ class AvisosDeViajeTest {
 	void nuevaSolicitudAvisaConFolioFechaYTipoViaje() {
 		Aviso aviso = AvisosDeViaje.nuevaSolicitud("TR-1042", LocalDateTime.of(2026, 9, 24, 14, 30));
 
+		// Compara el resultado real con lo esperado; cualquier diferencia hace fallar la prueba.
 		assertThat(aviso.titulo()).isEqualTo("Nueva solicitud");
 		assertThat(aviso.mensaje()).isEqualTo("Viaje TR-1042 para 24-09-2026 · 14:30");
 		assertThat(aviso.datos()).containsOnlyKeys("tipo", "folio")

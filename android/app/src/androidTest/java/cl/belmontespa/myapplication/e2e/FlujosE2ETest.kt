@@ -1,3 +1,9 @@
+/*
+ * Comprueba recorridos completos entre la aplicación y un servidor de pruebas real.
+ * Se ejecuta en un teléfono o emulador: puede usar Android, Room y la interfaz real.
+ * Cada @Test es un caso independiente. Primero prepara datos, luego ejecuta una acción y finalmente
+ * comprueba el resultado.
+ */
 package cl.belmontespa.myapplication.e2e
 
 import androidx.annotation.StringRes
@@ -42,6 +48,7 @@ class FlujosE2ETest {
     val entorno = EntornoE2E()
 
     @get:Rule(order = 1)
+    // Esta regla abre la actividad y permite buscar controles y simular acciones en su interfaz Compose.
     val compose = createAndroidComposeRule<MainActivity>()
 
     private val api get() = entorno.api
@@ -58,6 +65,7 @@ class FlujosE2ETest {
 
         entrar("crios@andesconsult.cl")
         esperarTexto(texto(R.string.accion_nueva_solicitud))
+        // Simula un toque del usuario; las comprobaciones posteriores revisan qué cambió en la pantalla o los datos.
         compose.onNodeWithText(texto(R.string.accion_nueva_solicitud)).performClick()
         esperarTexto(texto(R.string.campo_origen))
         compose.onNodeWithText(texto(R.string.campo_origen)).performScrollTo().performClick()
@@ -72,6 +80,7 @@ class FlujosE2ETest {
         compose.onNodeWithText(texto(R.string.accion_guardar)).performScrollTo().performClick()
 
         esperarTexto(texto(R.string.accion_cancelar_solicitud))
+        // Estas comprobaciones comparan el resultado con lo esperado y detienen la prueba si no coincide.
         assertEquals("PENDIENTE", viajeConPasajero(nombre).getString("estado"))
 
         compose.onNodeWithText(texto(R.string.accion_cancelar_solicitud)).performScrollTo().performClick()
@@ -130,6 +139,7 @@ class FlujosE2ETest {
         compose.onNodeWithText(texto(R.string.tipo_documento_pasaporte)).performClick()
         compose.onNodeWithText(texto(R.string.campo_documento)).performTextReplacement("P4471023")
         compose.onNode(hasText(texto(R.string.abordaje_confirmar)) and hasClickAction()).performScrollTo().performClick()
+        // La interfaz se actualiza de forma asíncrona: se espera esta condición antes de seguir tocando la pantalla.
         compose.waitUntil(30_000) { compose.onAllNodes(hasText("Abordaje registrado", substring = true)).fetchSemanticsNodes().isNotEmpty() }
         assertEquals(2, abordados(api.viaje("TR-1005")))
         compose.onNodeWithText(texto(R.string.abordaje_volver_inicio)).performClick()

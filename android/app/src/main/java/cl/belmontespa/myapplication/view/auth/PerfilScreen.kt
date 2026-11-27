@@ -25,6 +25,7 @@ import cl.belmontespa.myapplication.view.components.TipoBoton
 import cl.belmontespa.myapplication.view.components.texto
 import cl.belmontespa.myapplication.viewmodel.auth.PerfilViewModel
 
+// Muestra los datos del perfil y las acciones disponibles para su rol, incluido el cierre con cambios pendientes.
 @Composable
 fun PerfilScreen(
     pantalla: PantallaDemo,
@@ -33,8 +34,11 @@ fun PerfilScreen(
     onCerrarSesion: () -> Unit,
     viewModel: PerfilViewModel = viewModel(),
 ) {
+    // Observa el estado mientras la pantalla está activa; Compose vuelve a dibujar lo que cambió.
     val estado by viewModel.estado.collectAsStateWithLifecycle()
+    // Carga al entrar o cambiar de registro, sin repetir la consulta por cada redibujado.
     LaunchedEffect(Unit) { viewModel.cargar() }
+    // Atiende el resultado como una acción de navegación, fuera del dibujo de los componentes.
     LaunchedEffect(estado.cerrar) {
         if (estado.cerrar) {
             viewModel.consumirCierre()
@@ -62,6 +66,7 @@ fun PerfilScreen(
             if (cuenta.rol == Rol.SOLICITANTE) {
                 Accion(R.string.login_abordar_viaje, { onNavegar(PantallaDemo.ABORDAR, "") }, TipoBoton.SECUNDARIO)
             }
+            // El perfil reúne aquí las herramientas exclusivas de administración de cuentas.
             if (cuenta.rol == Rol.ADMINISTRADOR) {
                 Accion(R.string.t06_registrar_admin, { onNavegar(PantallaDemo.REGISTRAR_ADMIN, "") }, TipoBoton.SECUNDARIO)
                 Accion(R.string.accion_restablecer_password, { onNavegar(PantallaDemo.RECUPERAR, "") }, TipoBoton.SECUNDARIO)
@@ -73,6 +78,7 @@ fun PerfilScreen(
         }
         Accion(R.string.accion_cerrar_sesion, viewModel::pedirCerrarSesion, TipoBoton.SECUNDARIO)
     }
+    // Ofrece sincronizar, continuar sin enviar o cancelar el cierre cuando hay cambios pendientes.
     if (estado.confirmandoCierre) {
         AlertDialog(
             onDismissRequest = viewModel::cancelarCierre,

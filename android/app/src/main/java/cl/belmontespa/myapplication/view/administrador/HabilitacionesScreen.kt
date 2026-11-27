@@ -16,13 +16,16 @@ import cl.belmontespa.myapplication.view.components.SelectorOpciones
 import cl.belmontespa.myapplication.view.components.deCampo
 import cl.belmontespa.myapplication.viewmodel.administrador.HabilitacionesViewModel
 
+// Permite relacionar un conductor activo con un vehículo activo y filtrar las relaciones ya registradas.
 @Composable
 fun HabilitacionesScreen(
     referencia: String,
     onVolver: () -> Unit,
     viewModel: HabilitacionesViewModel = viewModel(),
 ) {
+    // Observa el estado mientras la pantalla está activa; Compose vuelve a dibujar lo que cambió.
     val estado by viewModel.estado.collectAsStateWithLifecycle()
+    // Carga al entrar o cambiar de registro, sin repetir la consulta por cada redibujado.
     LaunchedEffect(referencia) { viewModel.cargar(referencia, forzar = true) }
     ContenedorPantalla(
         titulo = stringResource(PantallaDemo.HABILITACIONES.titulo),
@@ -38,6 +41,7 @@ fun HabilitacionesScreen(
         val conductores = estado.conductores.map { Opcion(it.correo, "${it.nombre} (${it.correo})") }
         val todos = Opcion("", stringResource(R.string.filtro_todos))
         Text(stringResource(R.string.habilitaciones_ayuda))
+        // Los primeros selectores crean la habilitación; los posteriores solo filtran las relaciones visibles.
         SelectorOpciones(
             estado.conductor, R.string.campo_conductor, estado.conductores.filter { it.activo }
                 .map { Opcion(it.correo, "${it.nombre} (${it.correo})") },

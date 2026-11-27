@@ -18,6 +18,7 @@ import cl.belmontespa.myapplication.view.components.estiloChip
 import cl.belmontespa.myapplication.view.components.etiqueta
 import cl.belmontespa.myapplication.viewmodel.administrador.DetalleVehiculoViewModel
 
+// Muestra vehículo, código de abordaje y conductores habilitados, con la acción de activar o desactivar.
 @Composable
 fun DetalleVehiculoScreen(
     patente: String,
@@ -25,7 +26,9 @@ fun DetalleVehiculoScreen(
     onVolver: () -> Unit,
     viewModel: DetalleVehiculoViewModel = viewModel(),
 ) {
+    // Observa el estado mientras la pantalla está activa; Compose vuelve a dibujar lo que cambió.
     val estado by viewModel.estado.collectAsStateWithLifecycle()
+    // Carga al entrar o cambiar de registro, sin repetir la consulta por cada redibujado.
     LaunchedEffect(patente) { viewModel.cargar(patente, forzar = true) }
     ContenedorPantalla(
         titulo = stringResource(PantallaDemo.DETALLE_VEHICULO.titulo),

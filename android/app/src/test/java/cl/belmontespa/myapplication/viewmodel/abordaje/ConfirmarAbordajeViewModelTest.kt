@@ -1,3 +1,9 @@
+/*
+ * Comprueba el ingreso del documento y la confirmación de que el pasajero abordó.
+ * Se ejecuta en la JVM, sin arrancar un teléfono; los colaboradores se simulan cuando hace falta.
+ * Cada @Test es un caso independiente. Primero prepara datos, luego ejecuta una acción y finalmente
+ * comprueba el resultado.
+ */
 package cl.belmontespa.myapplication.viewmodel.abordaje
 
 import cl.belmontespa.myapplication.model.CodigoAbordaje
@@ -28,10 +34,14 @@ class ConfirmarAbordajeViewModelTest {
     private val repositorio = RepositorioAbordajeFalso()
     private val marca = LocalDateTime.of(2026, 10, 28, 14, 5, 9)
 
+    // Antes de cada caso prepara los objetos y ajustes que necesita esta prueba.
     @Before
+    // El hilo principal se sustituye por uno controlado: la prueba decide cuándo avanza el trabajo pendiente.
     fun prepararHilo() = Dispatchers.setMain(UnconfinedTestDispatcher())
 
+    // Después de cada caso restaura los ajustes y libera los recursos para no afectar al siguiente.
     @After
+    // Se devuelve el hilo principal a su estado anterior para no afectar las pruebas siguientes.
     fun soltarHilo() = Dispatchers.resetMain()
 
     private fun crear(argumento: String = "KXJR42:7F3A9C21B04E58D6") = ConfirmarAbordajeViewModel(aplicacionFalsa(), repositorio).also { it.cargar(argumento) }
@@ -40,6 +50,7 @@ class ConfirmarAbordajeViewModelTest {
     fun cargaElVehiculoDeLaRutaConRutComoTipoInicial() {
         val estado = crear().estado.value
 
+        // Estas comprobaciones comparan el resultado con lo esperado y detienen la prueba si no coincide.
         assertEquals(CodigoAbordaje("KXJR42", "7F3A9C21B04E58D6"), estado.codigo)
         assertEquals(TipoDocumento.RUT, estado.tipoDocumento)
         assertEquals("", estado.documento)
@@ -177,6 +188,7 @@ class ConfirmarAbordajeViewModelTest {
     fun unSegundoToqueMientrasSeEnviaNoLlamaOtraVez() {
         val vm = crear()
         vm.escribirDocumento("15.234.567-4")
+        // Esta señal permite detener y liberar una respuesta para comprobar qué ocurre durante un envío lento.
         val pendiente = CompletableDeferred<Resultado<LocalDateTime>>()
         repositorio.pendiente = pendiente
 

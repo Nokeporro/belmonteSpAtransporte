@@ -6,6 +6,7 @@ import cl.belmontespa.myapplication.R
 import cl.belmontespa.myapplication.model.Pago
 import cl.belmontespa.myapplication.util.Formatos
 
+// Presenta el estado del pago, su monto y el monto devuelto si existe un reembolso.
 @Composable
 fun ResumenPago(pago: Pago) {
     Bloque(stringResource(R.string.campo_pago)) {

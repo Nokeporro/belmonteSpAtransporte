@@ -1,3 +1,9 @@
+/*
+ * Comprueba la lectura del QR y el ingreso manual de los datos de abordaje.
+ * Se ejecuta en un teléfono o emulador: puede usar Android, Room y la interfaz real.
+ * Cada @Test es un caso independiente. Primero prepara datos, luego ejecuta una acción y finalmente
+ * comprueba el resultado.
+ */
 package cl.belmontespa.myapplication.view.abordaje
 
 import androidx.compose.ui.test.assertCountEquals
@@ -21,6 +27,7 @@ import org.junit.Test
 class AbordarScreenTest {
 
     @get:Rule
+    // Esta regla monta una interfaz Compose de prueba sin necesitar el recorrido completo de navegación.
     val compose = createComposeRule()
 
     private val textos = InstrumentationRegistry.getInstrumentation().targetContext
@@ -54,6 +61,7 @@ class AbordarScreenTest {
         compose.onNodeWithText(texto(R.string.abordaje_escanear)).assertIsEnabled()
         compose.onNodeWithText(texto(R.string.abordaje_ingresar_codigo)).assertIsEnabled()
         compose.onNodeWithTag("pantalla_aviso_abordaje").assertDoesNotExist()
+        // Estas comprobaciones comparan el resultado con lo esperado y detienen la prueba si no coincide.
         assertEquals(emptyList<String>(), llamadas)
     }
 
@@ -71,6 +79,7 @@ class AbordarScreenTest {
     fun losBotonesAvisanALaPantalla() {
         mostrar()
 
+        // Simula un toque del usuario; las comprobaciones posteriores revisan qué cambió en la pantalla o los datos.
         compose.onNodeWithText(texto(R.string.abordaje_escanear)).performClick()
         compose.onNodeWithText(texto(R.string.abordaje_ingresar_codigo)).performClick()
 

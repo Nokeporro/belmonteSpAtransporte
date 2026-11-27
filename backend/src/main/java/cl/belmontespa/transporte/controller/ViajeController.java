@@ -24,25 +24,32 @@ import org.springframework.web.server.ResponseStatusException;
 
 @RestController
 @RequestMapping("/api/v1/viajes")
+/**
+ * Recibe acciones sobre viajes y elige el flujo según el rol autenticado. Las reglas concretas viven en ViajeService.
+ */
 public class ViajeController extends CrudController<ViajeDTORequest, ViajeDTOResponse> {
 
 	private final ViajeService viajeService;
 
+	// Recibe las dependencias que necesita esta clase; el código que las usa queda en los métodos siguientes.
 	public ViajeController(ViajeService viajeService) {
 		this.viajeService = viajeService;
 	}
 
 	@Override
+	// Conecta las rutas heredadas con el servicio que contiene las reglas de este recurso.
 	protected CrudService<?, String, ViajeDTORequest, ViajeDTOResponse> service() {
 		return viajeService;
 	}
 
 	@Override
+	// Rechaza claves con formato inválido como 404 antes de buscarlas en la base.
 	protected void validarClave(String folio) {
 		exigirFormato(Reglas.esFolio(folio));
 	}
 
 	@Override
+	// Elige viajes propios, agenda del conductor o listado administrativo según el rol.
 	protected List<ViajeDTOResponse> listarPara(Authentication auth, Map<String, String> filtros) {
 		FiltroViajes filtro = FiltroViajes.de(filtros);
 		if (tieneRol(auth, SOL)) {
@@ -56,11 +63,13 @@ public class ViajeController extends CrudController<ViajeDTORequest, ViajeDTORes
 	}
 
 	@Override
+	// Oculta los campos de pago en las respuestas dirigidas al conductor.
 	protected ViajeDTOResponse paraRol(ViajeDTOResponse viaje, Authentication auth) {
 		return tieneRol(auth, CON) ? viaje.sinPago() : viaje;
 	}
 
 	@Override
+	// Comprueba que el solicitante sea dueño o que el conductor sea el asignado al viaje.
 	protected void exigirAcceso(String folio, ViajeDTOResponse viaje, Authentication auth) {
 		if (tieneRol(auth, SOL)) {
 			exigirPropio(viaje.correoSolicitante(), auth);
@@ -70,28 +79,33 @@ public class ViajeController extends CrudController<ViajeDTORequest, ViajeDTORes
 	}
 
 	@Override
+	// Vincula el nuevo viaje al correo de la sesión para que el cliente no elija otro dueño.
 	protected ViajeDTOResponse crearPara(ViajeDTORequest request, Authentication auth) {
 		return viajeService.crear(request, auth.getName());
 	}
 
 	@PostMapping("/{folio}/asignar")
+	// Recibe conductor y vehículo; el servicio valida que puedan realizar el viaje.
 	public ViajeDTOResponse asignar(@PathVariable String folio, @Valid @RequestBody AsignarViajeDTORequest request) {
 		return viajeService.asignar(folio, request);
 	}
 
 	@PostMapping("/{folio}/estado")
+	// Pasa la identidad real del conductor y devuelve el viaje sin datos de pago.
 	public ViajeDTOResponse cambiarEstado(@PathVariable String folio,
 			@Valid @RequestBody CambiarEstadoViajeDTORequest request, Authentication auth) {
 		return paraRol(viajeService.cambiarEstado(folio, request, auth.getName()), auth);
 	}
 
 	@PostMapping("/{folio}/rechazar")
+	// Pasa el motivo y el conductor autenticado para devolver la asignación a pendientes.
 	public ViajeDTOResponse rechazar(@PathVariable String folio,
 			@Valid @RequestBody RechazarViajeDTORequest request, Authentication auth) {
 		return paraRol(viajeService.rechazar(folio, request, auth.getName()), auth);
 	}
 
 	@PostMapping("/{folio}/cancelar")
+	// Distingue cancelación del dueño de la administrativa, que debe traer un motivo.
 	public ViajeDTOResponse cancelar(@PathVariable String folio,
 			@Valid @RequestBody(required = false) CancelarViajeDTORequest request, Authentication auth) {
 		if (!tieneRol(auth, ADM)) {

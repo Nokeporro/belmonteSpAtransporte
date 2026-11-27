@@ -1,3 +1,9 @@
+/*
+ * Comprueba la confirmación de inicio y el aviso de pasajeros que faltan por abordar.
+ * Se ejecuta en un teléfono o emulador: puede usar Android, Room y la interfaz real.
+ * Cada @Test es un caso independiente. Primero prepara datos, luego ejecuta una acción y finalmente
+ * comprueba el resultado.
+ */
 package cl.belmontespa.myapplication.view.conductor
 
 import androidx.compose.ui.test.assertIsEnabled
@@ -24,6 +30,7 @@ import org.junit.Test
 class ConfirmarInicioScreenTest {
 
     @get:Rule
+    // Esta regla monta una interfaz Compose de prueba sin necesitar el recorrido completo de navegación.
     val compose = createComposeRule()
 
     private val textos = InstrumentationRegistry.getInstrumentation().targetContext
@@ -98,8 +105,10 @@ class ConfirmarInicioScreenTest {
     fun dentroDeLaVentanaIniciarEstaHabilitadoYAvisa() {
         mostrar(estado())
 
+        // Simula un toque del usuario; las comprobaciones posteriores revisan qué cambió en la pantalla o los datos.
         compose.onNodeWithText(textos.getString(R.string.accion_iniciar)).assertIsEnabled().performClick()
 
+        // Estas comprobaciones comparan el resultado con lo esperado y detienen la prueba si no coincide.
         assertEquals(listOf("iniciar"), llamadas)
     }
 

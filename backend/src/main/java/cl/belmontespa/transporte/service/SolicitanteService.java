@@ -21,6 +21,9 @@ import org.springframework.transaction.annotation.Transactional;
 import org.springframework.web.server.ResponseStatusException;
 
 @Service
+/**
+ * Registra clientes y revisa las nuevas cuentas de empresas existentes antes de permitirles entrar.
+ */
 public class SolicitanteService
 		extends CrudService<Solicitante, String, SolicitanteDTORequest, SolicitanteDTOResponse> {
 
@@ -35,6 +38,7 @@ public class SolicitanteService
 	private final FirebaseClient firebaseClient;
 	private final AdministradorRepository administradorRepository;
 
+	// Spring entrega las dependencias compartidas al crear el servicio durante el inicio del backend.
 	public SolicitanteService(SolicitanteRepository solicitanteRepository,
 			EstadoSolicitanteRepository estadoSolicitanteRepository, UsuarioService usuarioService,
 			EmpresaService empresaService, UsuarioRepository usuarioRepository, EmailClient emailClient,
@@ -51,6 +55,7 @@ public class SolicitanteService
 
 	@Override
 	@Transactional
+	// Guarda la cuenta y avisa a administración si requiere revisión.
 	public SolicitanteDTOResponse crear(SolicitanteDTORequest request) {
 		Solicitante solicitante = solicitanteRepository.saveAndFlush(nuevaEntidad(request));
 		if ("PENDIENTE".equals(solicitante.getEstadoSolicitante().getEstado())) {
@@ -61,23 +66,28 @@ public class SolicitanteService
 	}
 
 	@Override
+	// Indica qué acceso a la base debe usar el flujo compartido de CrudService.
 	protected JpaRepository<Solicitante, Long> repositorio() {
 		return solicitanteRepository;
 	}
 
 	@Override
+	// Define el orden de lectura para que la lista se presente de forma estable.
 	protected Sort orden() {
 		return Sort.by("usuario.nombre", "usuario.correo");
 	}
 
 	@Override
+	// Traduce la clave pública de la API a una búsqueda; Optional expresa que puede no existir.
 	protected Optional<Solicitante> buscar(String correo) {
 		return solicitanteRepository.findByUsuarioCorreoIgnoreCase(correo);
 	}
 
 	@Override
+	// Una empresa existente deja la cuenta pendiente; la primera cuenta de una empresa nueva queda aprobada.
 	protected Solicitante nuevaEntidad(SolicitanteDTORequest request) {
 		Solicitante solicitante = new Solicitante();
+		// Recuerda si la empresa existía antes de crear o reutilizar su registro.
 		boolean existente = empresaService.existe(request.rutEmpresa());
 		solicitante.setUsuario(usuarioService.nuevo(
 				request.nombre(), request.correo(), request.telefono(), request.password()));
@@ -87,11 +97,13 @@ public class SolicitanteService
 	}
 
 	@Override
+	// Convierte el registro guardado al paquete de datos que se puede devolver a la app.
 	protected SolicitanteDTOResponse aResponse(Solicitante solicitante) {
 		return SolicitanteDTOResponse.from(solicitante);
 	}
 
 	@Transactional(readOnly = true)
+	// Valida el filtro de aprobación y devuelve las cuentas correspondientes en orden estable.
 	public List<SolicitanteDTOResponse> listarConEstado(String filtro) {
 		if (filtro == null || filtro.isBlank()) return listar();
 		String nombre = filtro.strip();
@@ -102,6 +114,7 @@ public class SolicitanteService
 	}
 
 	@Transactional
+	// Aprueba o rechaza solo cuentas pendientes y programa el correo con el resultado.
 	public SolicitanteDTOResponse revisar(String correo, boolean aprobado) {
 		var usuario = usuarioRepository.bloquearPorCorreo(correo)
 				.orElseThrow(() -> new ResponseStatusException(HttpStatus.NOT_FOUND));
@@ -115,6 +128,7 @@ public class SolicitanteService
 		return aResponse(solicitante);
 	}
 
+	// Busca el estado del catálogo; si falta, los datos iniciales de la base están incompletos.
 	private EstadoSolicitante estado(String nombre) {
 		return estadoSolicitanteRepository.findByEstado(nombre)
 				.orElseThrow(() -> new IllegalStateException("Falta el estado de solicitante " + nombre));

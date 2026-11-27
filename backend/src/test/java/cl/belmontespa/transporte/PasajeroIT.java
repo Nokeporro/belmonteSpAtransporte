@@ -1,3 +1,9 @@
+/*
+ * Comprueba el registro de pasajeros, la protección del documento y la capacidad del vehículo.
+ * IT significa prueba de integración: recorre varias capas y usa la base de datos de pruebas.
+ * Cada @Test es un caso independiente. Primero prepara datos, luego ejecuta una acción y finalmente
+ * comprueba el resultado.
+ */
 package cl.belmontespa.transporte;
 
 import static org.assertj.core.api.Assertions.assertThat;
@@ -27,6 +33,7 @@ class PasajeroIT extends IntegrationTest {
 		Resp a = Api.exigir(api.pasajero(solicitante.token(), conFormato, "Pasajero"), "crear pasajero", 200, 201);
 		Resp b = Api.exigir(api.pasajero(solicitante.token(), dni + "-" + dv, "Pasajero"), "mismo DNI sin formato", 200,
 				201);
+		// Compara el resultado real con lo esperado; cualquier diferencia hace fallar la prueba.
 		assertThat(a.texto("$.dniHash")).hasSize(43).doesNotContain(dni);
 		assertThat(b.texto("$.dniHash")).isEqualTo(a.texto("$.dniHash"));
 	}

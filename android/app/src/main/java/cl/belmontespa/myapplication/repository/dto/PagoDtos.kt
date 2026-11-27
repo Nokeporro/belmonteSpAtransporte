@@ -1,3 +1,4 @@
+// Contratos JSON de pagos y catálogos y sus conversiones a modelos de la app.
 package cl.belmontespa.myapplication.repository.dto
 
 import cl.belmontespa.myapplication.model.Banco
@@ -11,6 +12,7 @@ import java.time.LocalDateTime
 import kotlinx.serialization.Serializable
 
 @Serializable
+// El pago se vincula por folio y usa el código del banco, no su nombre escrito a mano.
 data class PagoRequest(val folio: String, val monto: Int, val codSbif: Int, val medioPago: String, val tipoRecibo: String)
 
 @Serializable
@@ -27,6 +29,7 @@ data class PagoResponse(
     val rutEmpresa: String,
     val medioPago: String,
     val tipoRecibo: String,
+    // La fecha es opcional porque un pago pendiente todavía no tiene fecha de cobro.
     @Serializable(with = SerializadorFecha::class) val fechaPago: LocalDateTime?,
     val montoReembolsado: Int?,
 )
@@ -38,6 +41,7 @@ data class BancoDto(val nombre: String, val codSbif: Int)
 data class RegionDto(val nombre: String, val comunas: List<String>)
 
 @Serializable
+// El servidor envía los nombres de medios y recibos como códigos de texto.
 data class CatalogosResponse(
     val bancos: List<BancoDto>,
     val mediosPago: List<String>,
@@ -45,6 +49,7 @@ data class CatalogosResponse(
     val regiones: List<RegionDto>,
 )
 
+// Convierte estados y opciones del servidor; en los catálogos omite opciones desconocidas por esta versión.
 fun PagoResponse.aModelo() = Pago(
     hash,
     folio,
@@ -59,6 +64,7 @@ fun PagoResponse.aModelo() = Pago(
     montoReembolsado,
 )
 
+// Convierte estados y opciones del servidor; en los catálogos omite opciones desconocidas por esta versión.
 fun CatalogosResponse.aModelo() = Catalogos(
     bancos = bancos.map { Banco(it.nombre, it.codSbif) },
     mediosPago = mediosPago.mapNotNull { nombre -> MedioPago.entries.find { it.name == nombre } },

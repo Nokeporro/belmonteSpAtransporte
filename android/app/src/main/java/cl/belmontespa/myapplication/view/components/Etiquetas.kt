@@ -15,6 +15,7 @@ import cl.belmontespa.myapplication.model.TipoDocumento
 import cl.belmontespa.myapplication.model.TipoRecibo
 
 
+// Traduce cada estado del viaje al texto del catálogo de Android.
 @get:StringRes
 val EstadoViaje.etiqueta: Int
     get() = when (this) {
@@ -25,6 +26,7 @@ val EstadoViaje.etiqueta: Int
         EstadoViaje.CANCELADO -> R.string.estado_viaje_cancelado
     }
 
+// Asigna el estilo visual de cada estado sin mezclarlo con las reglas del viaje.
 val EstadoViaje.estiloChip: EstiloChip
     get() = when (this) {
         EstadoViaje.PENDIENTE -> EstiloChip.NEUTRO
@@ -34,6 +36,7 @@ val EstadoViaje.estiloChip: EstiloChip
         EstadoViaje.CANCELADO -> EstiloChip.PELIGRO
     }
 
+// Textos visibles para los estados del pago.
 @get:StringRes
 val EstadoPago.etiqueta: Int
     get() = when (this) {
@@ -44,6 +47,7 @@ val EstadoPago.etiqueta: Int
         EstadoPago.REEMBOLSADO -> R.string.estado_pago_reembolsado
     }
 
+// Colores de las etiquetas de pago, incluidos anulación y reembolso.
 val EstadoPago.estiloChip: EstiloChip
     get() = when (this) {
         EstadoPago.PENDIENTE -> EstiloChip.NEUTRO
@@ -53,6 +57,7 @@ val EstadoPago.estiloChip: EstiloChip
         EstadoPago.REEMBOLSADO -> EstiloChip.AVISO
     }
 
+// Textos de disponibilidad del conductor.
 @get:StringRes
 val EstadoConductor.etiqueta: Int
     get() = when (this) {
@@ -66,6 +71,7 @@ val EstadoConductor.estiloChip: EstiloChip
         EstadoConductor.OCUPADO -> EstiloChip.LLENO
     }
 
+// Textos de disponibilidad del vehículo.
 @get:StringRes
 val EstadoMovil.etiqueta: Int
     get() = when (this) {
@@ -79,6 +85,7 @@ val EstadoMovil.estiloChip: EstiloChip
         EstadoMovil.EN_USO -> EstiloChip.LLENO
     }
 
+// Textos del resultado de revisión de una cuenta de solicitante.
 @get:StringRes
 val EstadoSolicitante.etiqueta: Int
     get() = when (this) {
@@ -94,6 +101,7 @@ val EstadoSolicitante.estiloChip: EstiloChip
         EstadoSolicitante.RECHAZADO -> EstiloChip.PELIGRO
     }
 
+// Nombres legibles de los medios de pago, en lugar de mostrar los códigos internos.
 @get:StringRes
 val MedioPago.etiqueta: Int
     get() = when (this) {
@@ -103,6 +111,7 @@ val MedioPago.etiqueta: Int
         MedioPago.EFECTIVO -> R.string.medio_pago_efectivo
     }
 
+// Nombres visibles de boleta y factura.
 @get:StringRes
 val TipoRecibo.etiqueta: Int
     get() = when (this) {
@@ -110,6 +119,7 @@ val TipoRecibo.etiqueta: Int
         TipoRecibo.FACTURA -> R.string.tipo_recibo_factura
     }
 
+// Nombres visibles de los documentos admitidos.
 @get:StringRes
 val TipoDocumento.etiqueta: Int
     get() = when (this) {
@@ -117,6 +127,7 @@ val TipoDocumento.etiqueta: Int
         TipoDocumento.PASAPORTE -> R.string.tipo_documento_pasaporte
     }
 
+// Nombres visibles de los tipos de usuario.
 @get:StringRes
 val Rol.etiqueta: Int
     get() = when (this) {
@@ -125,20 +136,25 @@ val Rol.etiqueta: Int
         Rol.CONDUCTOR -> R.string.rol_conductor
     }
 
+// Si el conductor está desactivado, la etiqueta Inactivo tiene prioridad sobre su disponibilidad.
 @StringRes
 fun EstadoConductor.etiqueta(activo: Boolean): Int =
     if (activo) etiqueta else EtiquetaCalculada.INACTIVO.etiqueta
 
+// Aplica también el estilo de inactivo cuando corresponde.
 fun EstadoConductor.estiloChip(activo: Boolean): EstiloChip =
     if (activo) estiloChip else EtiquetaCalculada.INACTIVO.estiloChip
 
+// Si el vehículo está desactivado, la etiqueta Inactivo tiene prioridad sobre su disponibilidad.
 @StringRes
 fun EstadoMovil.etiqueta(activo: Boolean): Int =
     if (activo) etiqueta else EtiquetaCalculada.INACTIVO.etiqueta
 
+// Usa el estilo de inactivo para un vehículo desactivado.
 fun EstadoMovil.estiloChip(activo: Boolean): EstiloChip =
     if (activo) estiloChip else EtiquetaCalculada.INACTIVO.estiloChip
 
+// Avisos calculados para la pantalla; no son estados nuevos guardados del viaje.
 enum class EtiquetaCalculada(
     @param:StringRes
     @get:StringRes
@@ -158,11 +174,13 @@ enum class EtiquetaCalculada(
     INACTIVO(R.string.etiqueta_inactivo, EstiloChip.TENUE),
 }
 
+// Convierte el retraso calculado en la advertencia correspondiente.
 val Retraso.etiquetaCalculada: EtiquetaCalculada
     get() = when (this) {
         Retraso.ATRASADO -> EtiquetaCalculada.ATRASADO
         Retraso.VENCIDO -> EtiquetaCalculada.VENCIDO
     }
 
+// Distingue un cambio que espera conexión de uno que el servidor rechazó por conflicto.
 val CambioPendiente.etiquetaCalculada: EtiquetaCalculada
     get() = if (enConflicto) EtiquetaCalculada.CAMBIO_EN_CONFLICTO else EtiquetaCalculada.PENDIENTE_SINCRONIZAR

@@ -23,6 +23,7 @@ import kotlinx.coroutines.flow.collectLatest
 import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
 
+// Datos que la pantalla observa: valores del formulario, carga, resultado y avisos.
 data class RegistrarPagoUiState(
     val viaje: Viaje? = null,
     val catalogos: Catalogos? = null,
@@ -39,6 +40,9 @@ data class RegistrarPagoUiState(
     val viajeAdmitePago: Boolean get() = viaje?.let { it.estado != EstadoViaje.CANCELADO && it.hashPago == null } == true
 }
 
+/** Reúne monto, banco, medio de pago y recibo para registrar el pago de un viaje.
+ * El ViewModel conserva estos datos cuando se redibuja la pantalla; la vista solo muestra el estado y envía acciones.
+ */
 class RegistrarPagoViewModel @JvmOverloads constructor(
     application: Application,
     private val viajes: ViajeRepository = ViajeRepository(application),
@@ -46,12 +50,14 @@ class RegistrarPagoViewModel @JvmOverloads constructor(
     private val pagos: PagoRepository = PagoRepository(application),
 ) : AndroidViewModel(application) {
 
+    // Solo esta clase cambia _estado; la pantalla recibe una versión de solo lectura y se actualiza al cambiar.
     private val _estado = MutableStateFlow(RegistrarPagoUiState())
     val estado: StateFlow<RegistrarPagoUiState> = _estado.asStateFlow()
 
     private var folio: String? = null
     private var consulta: Job? = null
 
+    // Obtiene los catálogos y observa el viaje para detectar si todavía admite un pago.
     fun cargar(folio: String, forzar: Boolean = false) {
         if (folio == this.folio && !forzar) return
         this.folio = folio
@@ -72,18 +78,22 @@ class RegistrarPagoViewModel @JvmOverloads constructor(
         }
     }
 
+    // Repite la carga del registro actual aunque su identificador no haya cambiado.
     fun reintentar() {
         folio?.let { cargar(it, forzar = true) }
     }
 
+    // Aplica un cambio del formulario, marca que hay datos sin guardar y limpia los avisos anteriores.
     private fun editar(cambio: RegistrarPagoUiState.() -> RegistrarPagoUiState) =
         _estado.update { it.cambio().copy(modificado = true, error = null) }
 
+    // Los cambios de estos campos solo actualizan el formulario; se guardan cuando se confirma la acción.
     fun escribirMonto(texto: String) = editar { copy(monto = texto) }
     fun elegirBanco(codigo: String) = editar { copy(banco = codigo) }
     fun elegirMedioPago(medio: String) = editar { copy(medioPago = medio) }
     fun elegirTipoRecibo(tipo: String) = editar { copy(tipoRecibo = tipo) }
 
+    // Comprueba que el viaje no tenga pago ni esté cancelado y valida cada opción contra los catálogos.
     fun guardar() {
         val folio = folio ?: return
         if (_estado.value.enviando) return
@@ -115,5 +125,6 @@ class RegistrarPagoViewModel @JvmOverloads constructor(
         }
     }
 
+    // Limpia el identificador de éxito después de que la pantalla lo usó para navegar.
     fun consumirRegistrado() = _estado.update { it.copy(registrado = null) }
 }

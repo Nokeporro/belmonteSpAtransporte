@@ -15,13 +15,16 @@ import cl.belmontespa.myapplication.view.components.CampoFormulario
 import cl.belmontespa.myapplication.view.components.ContenedorPantalla
 import cl.belmontespa.myapplication.viewmodel.administrador.RegistrarVehiculoViewModel
 
+// Muestra el alta del vehículo y abre su detalle usando la patente confirmada por el registro.
 @Composable
 fun RegistrarVehiculoScreen(
     onNavegar: (PantallaDemo, String) -> Unit,
     onVolver: () -> Unit,
     viewModel: RegistrarVehiculoViewModel = viewModel(),
 ) {
+    // Observa el estado mientras la pantalla está activa; Compose vuelve a dibujar lo que cambió.
     val estado by viewModel.estado.collectAsStateWithLifecycle()
+    // Atiende el resultado como una acción de navegación, fuera del dibujo de los componentes.
     LaunchedEffect(estado.registrado) {
         estado.registrado?.let { patente -> viewModel.consumirRegistrado(); onNavegar(PantallaDemo.DETALLE_VEHICULO, patente) }
     }

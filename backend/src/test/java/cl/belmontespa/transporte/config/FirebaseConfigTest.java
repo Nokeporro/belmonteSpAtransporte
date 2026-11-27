@@ -1,3 +1,8 @@
+/*
+ * Comprueba la activación de Firebase cuando existe una cuenta de servicio válida.
+ * Cada @Test es un caso independiente. Primero prepara datos, luego ejecuta una acción y finalmente
+ * comprueba el resultado.
+ */
 package cl.belmontespa.transporte.config;
 
 import static org.assertj.core.api.Assertions.assertThat;
@@ -28,6 +33,7 @@ class FirebaseConfigTest {
 			.withInitializer(new ConfigDataApplicationContextInitializer())
 			.withUserConfiguration(FirebaseConfig.class);
 
+	// Se ejecuta al terminar cada caso para cerrar recursos y restaurar los ajustes que se sustituyeron.
 	@AfterEach
 	void liberarFirebase() {
 		FirebaseApp.getApps().forEach(FirebaseApp::delete);
@@ -52,6 +58,7 @@ class FirebaseConfigTest {
 	@DisplayName("sin la variable no hay envío por Firebase y la app arranca igual")
 	void sinVariable() {
 		runner.run(contexto -> {
+			// Compara el resultado real con lo esperado; cualquier diferencia hace fallar la prueba.
 			assertThat(contexto).hasNotFailed();
 			assertThat(contexto).doesNotHaveBean(FcmSender.class);
 		});

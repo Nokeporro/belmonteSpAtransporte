@@ -12,6 +12,9 @@ import org.springframework.stereotype.Service;
 import org.springframework.beans.factory.annotation.Value;
 
 @Service
+/**
+ * Crea administradores con una contraseña temporal que deben cambiar al entrar.
+ */
 public class AdministradorService
 		extends CrudService<Administrador, String, AdministradorDTORequest, AdministradorDTOResponse> {
 
@@ -20,6 +23,7 @@ public class AdministradorService
 	private final long horasTemporal;
 	private final EntityManager entityManager;
 
+	// Spring entrega las dependencias compartidas al crear el servicio durante el inicio del backend.
 	public AdministradorService(AdministradorRepository administradorRepository, UsuarioService usuarioService,
 			@Value("${app.password-temporal.horas:24}") long horasTemporal, EntityManager entityManager) {
 		if (horasTemporal < 1) throw new IllegalArgumentException("PASSWORD_TEMPORAL_HORAS debe ser mayor que cero.");
@@ -30,21 +34,25 @@ public class AdministradorService
 	}
 
 	@Override
+	// Indica qué acceso a la base debe usar el flujo compartido de CrudService.
 	protected JpaRepository<Administrador, Long> repositorio() {
 		return administradorRepository;
 	}
 
 	@Override
+	// Define el orden de lectura para que la lista se presente de forma estable.
 	protected Sort orden() {
 		return Sort.by("usuario.nombre", "usuario.correo");
 	}
 
 	@Override
+	// Traduce la clave pública de la API a una búsqueda; Optional expresa que puede no existir.
 	protected Optional<Administrador> buscar(String correo) {
 		return administradorRepository.findByUsuarioCorreoIgnoreCase(correo);
 	}
 
 	@Override
+	// Crea la cuenta con clave temporal y relee los datos completados por la base.
 	protected Administrador nuevaEntidad(AdministradorDTORequest request) {
 		Administrador administrador = new Administrador();
 		administrador.setUsuario(usuarioService.nuevoConTemporal(
@@ -54,6 +62,7 @@ public class AdministradorService
 	}
 
 	@Override
+	// Convierte el registro guardado al paquete de datos que se puede devolver a la app.
 	protected AdministradorDTOResponse aResponse(Administrador administrador) {
 		return AdministradorDTOResponse.from(administrador);
 	}

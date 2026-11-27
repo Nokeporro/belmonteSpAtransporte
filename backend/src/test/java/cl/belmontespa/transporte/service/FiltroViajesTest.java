@@ -1,3 +1,8 @@
+/*
+ * Comprueba los filtros de fecha y estado usados al buscar viajes.
+ * Cada @Test es un caso independiente. Primero prepara datos, luego ejecuta una acción y finalmente
+ * comprueba el resultado.
+ */
 package cl.belmontespa.transporte.service;
 
 import static org.assertj.core.api.Assertions.assertThat;
@@ -16,6 +21,7 @@ class FiltroViajesTest {
 	private static void assert400(Map<String, String> parametros, String mensaje) {
 		assertThatThrownBy(() -> FiltroViajes.de(parametros))
 				.isInstanceOfSatisfying(ResponseStatusException.class, e -> {
+					// Compara el resultado real con lo esperado; cualquier diferencia hace fallar la prueba.
 					assertThat(e.getStatusCode()).isEqualTo(HttpStatus.BAD_REQUEST);
 					assertThat(e.getReason()).isEqualTo(mensaje);
 				});

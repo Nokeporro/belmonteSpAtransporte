@@ -1,3 +1,9 @@
+/*
+ * Comprueba los cambios de estado del pago y sus efectos sobre el viaje.
+ * Se ejecuta en un teléfono o emulador: puede usar Android, Room y la interfaz real.
+ * Cada @Test es un caso independiente. Primero prepara datos, luego ejecuta una acción y finalmente
+ * comprueba el resultado.
+ */
 package cl.belmontespa.myapplication.view.administrador
 
 import androidx.activity.compose.setContent
@@ -22,12 +28,15 @@ import org.junit.Assert.*
 
 class HU20ScreenTest {
     @get:Rule(order = 0) val entorno = EntornoPruebas()
+    // Esta regla abre la actividad y permite buscar controles y simular acciones en su interfaz Compose.
     @get:Rule(order = 1) val compose = createAndroidComposeRule<MainActivity>()
     private val sesiones get() = entorno.sesiones
     private val local get() = entorno.local
     private val hash = "20202020202020202020202020202020"
     private val folio = "TR-2020"
+    // Antes de cada caso prepara los objetos y ajustes que necesita esta prueba.
     @Before fun preparar() {
+        // Espera aquí a que termine la operación suspendida; así la preparación o la comprobación queda completa.
         runBlocking {
             sesiones.guardar(Sesion("prueba", "recepcion@belmontespa.cl", Rol.ADMINISTRADOR, System.currentTimeMillis() + 3_600_000))
             local.db.viajeDao().guardar(local.viaje("TR-1051").copy(folio = folio, hashPago = hash, estadoPago = "PENDIENTE"))
@@ -39,14 +48,17 @@ class HU20ScreenTest {
     private fun abrir(escala: Float = 1f) {
         compose.activity.runOnUiThread {
             compose.activity.setContent {
+                // Cambia la escala del texto para comprobar que los campos y botones sigan siendo alcanzables.
                 CompositionLocalProvider(LocalDensity provides Density(LocalDensity.current.density, escala)) {
                     BelmonteTheme { DestinoPantalla(PantallaDemo.DETALLE_PAGO, hash, { _, _ -> }, {}, {}) }
                 }
             }
         }
+        // La interfaz se actualiza de forma asíncrona: se espera esta condición antes de seguir tocando la pantalla.
         compose.waitUntil(15_000) { compose.onAllNodesWithText(folio).fetchSemanticsNodes().isNotEmpty() }
     }
     private fun accion(id: Int) = compose.onNode(hasText(texto(id)) and hasClickAction())
+    // Simula un toque del usuario; las comprobaciones posteriores revisan qué cambió en la pantalla o los datos.
     private fun confirmar() = compose.onNode(hasText(texto(R.string.accion_confirmar)) and hasAnyAncestor(isDialog())).performClick()
     private fun esperarGuardado() = compose.waitUntil(15_000) {
         compose.onAllNodesWithText(texto(R.string.pago_estado_guardado)).fetchSemanticsNodes().isNotEmpty()
@@ -61,6 +73,7 @@ class HU20ScreenTest {
         accion(R.string.accion_anular).performScrollTo().performClick()
         compose.onNodeWithText(texto(R.string.pago_confirmar_anulado)).assertIsDisplayed()
         compose.onNode(hasText(texto(R.string.accion_cancelar)) and hasAnyAncestor(isDialog())).performClick()
+        // Estas comprobaciones comparan el resultado con lo esperado y detienen la prueba si no coincide.
         assertEquals("PENDIENTE", runBlocking { local.db.pagoDao().obtener(hash)!!.estadoPago })
         accion(R.string.accion_anular).performScrollTo().performClick(); confirmar(); esperarGuardado()
         sinAcciones()

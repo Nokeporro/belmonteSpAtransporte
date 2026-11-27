@@ -39,6 +39,7 @@ import cl.belmontespa.myapplication.view.components.texto
 import cl.belmontespa.myapplication.viewmodel.abordaje.ConfirmarAbordajeUiState
 import cl.belmontespa.myapplication.viewmodel.abordaje.ConfirmarAbordajeViewModel
 
+// Carga el código recibido y abre el resultado únicamente cuando el ViewModel informa la hora registrada.
 @Composable
 fun ConfirmarAbordajeScreen(
     argumento: String,
@@ -46,8 +47,11 @@ fun ConfirmarAbordajeScreen(
     onVolver: () -> Unit,
     viewModel: ConfirmarAbordajeViewModel = viewModel(),
 ) {
+    // Observa el estado mientras la pantalla está activa; Compose vuelve a dibujar lo que cambió.
     val estado by viewModel.estado.collectAsStateWithLifecycle()
+    // Carga al entrar o cambiar de registro, sin repetir la consulta por cada redibujado.
     LaunchedEffect(argumento) { viewModel.cargar(argumento) }
+    // Atiende el resultado como una acción de navegación, fuera del dibujo de los componentes.
     LaunchedEffect(estado.registradoA) {
         estado.registradoA?.let { onNavegar(PantallaDemo.ABORDADO, it.toString()) }
     }
@@ -60,6 +64,7 @@ fun ConfirmarAbordajeScreen(
     )
 }
 
+// Pide tipo y número de documento, muestra la patente y conserva el formulario ante un error.
 @Composable
 fun ConfirmarAbordajeContenido(
     estado: ConfirmarAbordajeUiState,

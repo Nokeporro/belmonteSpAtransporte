@@ -1,3 +1,5 @@
+// Define la base Room del teléfono y entrega los accesos a sus tablas.
+// La misma instancia se comparte entre pantallas, repositorios y trabajos en segundo plano.
 package cl.belmontespa.myapplication.database
 
 import android.content.Context
@@ -39,13 +41,21 @@ import cl.belmontespa.myapplication.model.ViajePasajeroEntity
     version = 2,
 )
 abstract class AppDatabase : RoomDatabase() {
+    // Entrega las operaciones de cuentas locales.
     abstract fun usuarioDao(): UsuarioDao
+    // Entrega las operaciones de vehículos locales.
     abstract fun movilDao(): MovilDao
+    // Entrega las autorizaciones conductor/vehículo.
     abstract fun habilitacionDao(): HabilitacionDao
+    // Entrega los viajes y las consultas con sus pasajeros.
     abstract fun viajeDao(): ViajeDao
+    // Entrega las personas identificadas por su huella de documento.
     abstract fun pasajeroDao(): PasajeroDao
+    // Entrega las asociaciones y marcas de abordaje.
     abstract fun viajePasajeroDao(): ViajePasajeroDao
+    // Entrega los registros de pago de la demo.
     abstract fun pagoDao(): PagoDao
+    // Entrega la cola de cambios aún sin confirmar por el servidor.
     abstract fun operacionPendienteDao(): OperacionPendienteDao
 
     companion object {
@@ -54,11 +64,13 @@ abstract class AppDatabase : RoomDatabase() {
         @Volatile
         private var instancia: AppDatabase? = null
 
+        // Crea la base una sola vez; la sincronización evita dos instancias al iniciar tareas al mismo tiempo.
         fun getDatabase(context: Context): AppDatabase =
             instancia ?: synchronized(this) {
                 instancia ?: crear(context.applicationContext).also { instancia = it }
             }
 
+        // Registra las migraciones y carga datos ficticios únicamente si la variante activa la semilla.
         private fun crear(context: Context): AppDatabase {
             val constructor = Room.databaseBuilder(context, AppDatabase::class.java, NOMBRE)
                 .addMigrations(MIGRACION_1_2)
@@ -67,11 +79,14 @@ abstract class AppDatabase : RoomDatabase() {
         }
 
         @VisibleForTesting
+        // Permite sustituir la base compartida por una base temporal de prueba.
         fun reemplazarParaPruebas(db: AppDatabase?) {
             instancia = db
         }
 
+        // Cambio de estructura desde la versión 1 a la 2; no elimina ni recrea las tablas.
         val MIGRACION_1_2 = object : Migration(1, 2) {
+            // Agrega las columnas de clave temporal conservando los usuarios existentes.
             override fun migrate(db: SupportSQLiteDatabase) {
                 db.execSQL("ALTER TABLE usuarios ADD COLUMN password_temporal_sha256 TEXT")
                 db.execSQL("ALTER TABLE usuarios ADD COLUMN password_temporal_expira INTEGER")

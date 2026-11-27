@@ -1,3 +1,9 @@
+/*
+ * Comprueba los filtros y el listado de solicitudes para el administrador.
+ * Se ejecuta en la JVM, sin arrancar un teléfono; los colaboradores se simulan cuando hace falta.
+ * Cada @Test es un caso independiente. Primero prepara datos, luego ejecuta una acción y finalmente
+ * comprueba el resultado.
+ */
 package cl.belmontespa.myapplication.viewmodel.administrador
 
 import androidx.lifecycle.SavedStateHandle
@@ -48,10 +54,14 @@ class SolicitudesViewModelTest {
     private val viajes = ViajesFalso()
     private val cuentas = CuentasFalso()
 
+    // Antes de cada caso prepara los objetos y ajustes que necesita esta prueba.
     @Before
+    // El hilo principal se sustituye por uno controlado: la prueba decide cuándo avanza el trabajo pendiente.
     fun prepararHilo() = Dispatchers.setMain(UnconfinedTestDispatcher())
 
+    // Después de cada caso restaura los ajustes y libera los recursos para no afectar al siguiente.
     @After
+    // Se devuelve el hilo principal a su estado anterior para no afectar las pruebas siguientes.
     fun soltarHilo() = Dispatchers.resetMain()
 
     private fun crear(guardado: SavedStateHandle = SavedStateHandle()) =
@@ -69,6 +79,7 @@ class SolicitudesViewModelTest {
     fun empiezaEnPendientesYPideSoloLasPendientes() {
         val vm = crear()
 
+        // Estas comprobaciones comparan el resultado con lo esperado y detienen la prueba si no coincide.
         assertEquals(FiltroSolicitudes.PENDIENTES, vm.estado.value.filtro)
         assertEquals(FiltroViajes(estado = EstadoViaje.PENDIENTE), viajes.observados.last())
         assertEquals(listOf(FiltroViajes(estado = EstadoViaje.PENDIENTE)), viajes.refrescados)

@@ -1,3 +1,8 @@
+/*
+ * Comprueba los correos de aprobación y rechazo y el manejo de fallos del servidor de correo.
+ * Cada @Test es un caso independiente. Primero prepara datos, luego ejecuta una acción y finalmente
+ * comprueba el resultado.
+ */
 package cl.belmontespa.transporte.client;
 
 import static org.assertj.core.api.Assertions.assertThat;
@@ -28,6 +33,7 @@ class EmailClientTest {
 
 	private ListAppender<ILoggingEvent> logs;
 
+	// Se ejecuta antes de cada caso para preparar los objetos o datos compartidos de esta clase.
 	@BeforeEach
 	void capturarLogs() {
 		Logger raiz = (Logger) LoggerFactory.getLogger(Logger.ROOT_LOGGER_NAME);
@@ -36,6 +42,7 @@ class EmailClientTest {
 		raiz.addAppender(logs);
 	}
 
+	// Se ejecuta al terminar cada caso para cerrar recursos y restaurar los ajustes que se sustituyeron.
 	@AfterEach
 	void soltarLogs() {
 		((Logger) LoggerFactory.getLogger(Logger.ROOT_LOGGER_NAME)).detachAppender(logs);
@@ -64,6 +71,7 @@ class EmailClientTest {
 	void enviaAprobacionConTextoDelContrato() throws Exception {
 		cliente(servidor(greenMail.getSmtp().getPort())).enviarCuentaRevisada("ana@test.cl", "Ana", "Álamo SpA", true);
 		var mensaje = greenMail.getReceivedMessages()[0];
+		// Compara el resultado real con lo esperado; cualquier diferencia hace fallar la prueba.
 		assertThat(mensaje.getAllRecipients()[0].toString()).isEqualTo("ana@test.cl");
 		assertThat(mensaje.getFrom()[0].toString()).isEqualTo("no-reply@belmontespa.cl");
 		assertThat(mensaje.getSubject()).isEqualTo("Belmonte SpA: tu cuenta fue aprobada");

@@ -1,3 +1,5 @@
+// Describe las tablas que Room guarda en el teléfono. Entity indica una tabla y PrimaryKey su identificador.
+// ColumnInfo relaciona un nombre Kotlin con una columna; ForeignKey exige que exista el registro relacionado.
 package cl.belmontespa.myapplication.model
 
 import androidx.room.ColumnInfo
@@ -8,6 +10,7 @@ import androidx.room.PrimaryKey
 
 
 @Entity(tableName = "usuarios")
+// Cuenta local usada por la demo; las contraseñas se representan por su huella SHA-256.
 data class UsuarioEntity(
     @PrimaryKey val correo: String,
     val nombre: String,
@@ -28,6 +31,7 @@ data class UsuarioEntity(
     tableName = "moviles",
     indices = [Index(value = ["codigo_abordaje"], unique = true)],
 )
+// Vehículo identificado por patente; el código de abordaje es único entre vehículos.
 data class MovilEntity(
     @PrimaryKey val patente: String,
     val capacidad: Int,
@@ -46,12 +50,14 @@ data class MovilEntity(
     ],
     indices = [Index("correo_conductor")],
 )
+// La combinación patente/correo identifica una autorización y evita repetir la misma pareja.
 data class HabilitacionEntity(
     val patente: String,
     @ColumnInfo(name = "correo_conductor") val correoConductor: String,
 )
 
 @Entity(tableName = "viajes")
+// Copia plana del viaje: guarda direcciones y fechas para poder mostrarlo sin red.
 data class ViajeEntity(
     @PrimaryKey val folio: String,
     val estado: String,
@@ -82,11 +88,13 @@ data class ViajeEntity(
     @ColumnInfo(name = "hash_pago") val hashPago: String?,
     @ColumnInfo(name = "estado_pago") val estadoPago: String?,
     val motivo: String?,
+    // La parte numérica del folio permite ordenar TR-10000 después de TR-9999 correctamente.
     @ColumnInfo(name = "folio_correlativo") val folioCorrelativo: Long,
     @ColumnInfo(name = "descargado_en") val descargadoEn: Long,
 )
 
 @Entity(tableName = "pasajeros")
+// Se identifica a la persona con una huella del documento, sin guardar el documento original.
 data class PasajeroEntity(
     @PrimaryKey @ColumnInfo(name = "dni_hash") val dniHash: String,
     val nombre: String,
@@ -106,6 +114,8 @@ data class PasajeroEntity(
     ],
     indices = [Index("dni_hash")],
 )
+// Vincula pasajero y viaje; la hora null significa que todavía no registró su abordaje.
+// Al borrar el viaje, Room elimina sus relaciones de pasajeros por la regla CASCADE.
 data class ViajePasajeroEntity(
     val folio: String,
     @ColumnInfo(name = "dni_hash") val dniHash: String,
@@ -116,6 +126,7 @@ data class ViajePasajeroEntity(
     tableName = "pagos",
     indices = [Index(value = ["folio"], unique = true)],
 )
+// Un índice único en folio impide tener dos pagos para el mismo viaje.
 data class PagoEntity(
     @PrimaryKey val hash: String,
     val folio: String,
@@ -135,6 +146,7 @@ data class PagoEntity(
     foreignKeys = [ForeignKey(entity = ViajeEntity::class, parentColumns = ["folio"], childColumns = ["folio"])],
     indices = [Index("folio")],
 )
+// Conserva el cambio solicitado, su cuenta dueña y cualquier conflicto hasta que se envíe o descarte.
 data class OperacionPendienteEntity(
     @PrimaryKey val id: String,
     val cuenta: String,

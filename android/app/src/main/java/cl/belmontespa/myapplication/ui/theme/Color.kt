@@ -4,6 +4,7 @@ import androidx.compose.material3.darkColorScheme
 import androidx.compose.material3.lightColorScheme
 import androidx.compose.ui.graphics.Color
 
+// Paleta del modo claro. Los nombres con on indican el color del texto que va sobre ese fondo.
 val EsquemaClaro = lightColorScheme(
     primary = Color(0xFF2F6F5E),
     onPrimary = Color(0xFFFFFFFF),
@@ -42,6 +43,7 @@ val EsquemaClaro = lightColorScheme(
     onErrorContainer = Color(0xFFA3402F),
 )
 
+// Paleta del modo oscuro con la misma función para cada color, de modo que los componentes no cambien.
 val EsquemaOscuro = darkColorScheme(
     primary = Color(0xFF4FAE95),
     onPrimary = Color(0xFF08201B),
@@ -80,16 +82,19 @@ val EsquemaOscuro = darkColorScheme(
     onErrorContainer = Color(0xFFE08A78),
 )
 
+// Colores adicionales usados por los avisos de advertencia.
 data class ColoresExtendidos(
     val aviso: Color,
     val contenedorAviso: Color,
 )
 
+// Advertencias sobre fondos claros.
 val ExtendidosClaro = ColoresExtendidos(
     aviso = Color(0xFF8A6514),
     contenedorAviso = Color(0xFFF6ECD2),
 )
 
+// Advertencias sobre fondos oscuros.
 val ExtendidosOscuro = ColoresExtendidos(
     aviso = Color(0xFFD9B45A),
     contenedorAviso = Color(0xFF352C17),

@@ -1,3 +1,9 @@
+/*
+ * Comprueba el monto y los catálogos que exige el registro de un pago.
+ * Se ejecuta en la JVM, sin arrancar un teléfono; los colaboradores se simulan cuando hace falta.
+ * Cada @Test es un caso independiente. Primero prepara datos, luego ejecuta una acción y finalmente
+ * comprueba el resultado.
+ */
 package cl.belmontespa.myapplication.viewmodel.administrador
 
 import cl.belmontespa.myapplication.model.Banco
@@ -30,11 +36,14 @@ import org.junit.Test
 
 @OptIn(ExperimentalCoroutinesApi::class)
 class RegistrarPagoViewModelTest {
+    // Este ejecutor usa el reloj de pruebas: las tareas avanzan cuando el caso lo indica.
     private val dispatcher = StandardTestDispatcher()
     private lateinit var repos: ReposP1Falsos
     private lateinit var vm: RegistrarPagoViewModel
 
+    // Antes de cada caso prepara los objetos y ajustes que necesita esta prueba.
     @Before fun preparar() {
+        // El hilo principal se sustituye por uno controlado: la prueba decide cuándo avanza el trabajo pendiente.
         Dispatchers.setMain(dispatcher)
         repos = ReposP1Falsos()
         repos.viajeActual.value = viajeDePrueba(LocalDateTime.of(2026, 10, 26, 12, 0)).copy(hashPago = null, estadoPago = null)
@@ -42,6 +51,8 @@ class RegistrarPagoViewModelTest {
         vm = RegistrarPagoViewModel(aplicacionFalsa(), repos.viajes, repos.catalogos, repos.pagos)
     }
 
+    // Se devuelve el hilo principal a su estado anterior para no afectar las pruebas siguientes.
+    // Después de cada caso restaura los ajustes y libera los recursos para no afectar al siguiente.
     @After fun cerrar() { Dispatchers.resetMain() }
 
     private fun datos() {
@@ -49,8 +60,11 @@ class RegistrarPagoViewModelTest {
         vm.elegirMedioPago("EFECTIVO"); vm.elegirTipoRecibo("FACTURA")
     }
 
+    // El caso usa corrutinas y un reloj de pruebas para controlar las esperas sin bloquear tiempo real.
     @Test fun cargaLosCatalogosYElViajeDelRegistro() = runTest(dispatcher) {
+        // Ejecuta las tareas pendientes de este instante del reloj de prueba, para poder revisar el resultado.
         vm.cargar("TR-1051"); runCurrent()
+        // Estas comprobaciones comparan el resultado con lo esperado y detienen la prueba si no coincide.
         assertEquals(repos.catalogosPago, vm.estado.value.catalogos)
         assertEquals(repos.viajeActual.value, vm.estado.value.viaje)
         assertTrue(vm.estado.value.viajeAdmitePago); assertNull(vm.estado.value.error)
@@ -78,6 +92,7 @@ class RegistrarPagoViewModelTest {
     }
 
     @Test fun dobleToqueSoloEnviaUnaVezYNavegaAlPagoPendiente() = runTest(dispatcher) {
+        // Esta señal permite detener y liberar una respuesta para comprobar qué ocurre durante un envío lento.
         vm.cargar("TR-1051"); runCurrent(); datos(); repos.espera = CompletableDeferred()
         vm.guardar(); vm.guardar(); runCurrent()
         assertEquals(1, repos.enviosPago); assertTrue(vm.estado.value.enviando)

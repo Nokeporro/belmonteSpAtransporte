@@ -1,3 +1,9 @@
+/*
+ * Comprueba los textos visibles de fechas, montos y etiquetas.
+ * Se ejecuta en la JVM, sin arrancar un teléfono; los colaboradores se simulan cuando hace falta.
+ * Cada @Test es un caso independiente. Primero prepara datos, luego ejecuta una acción y finalmente
+ * comprueba el resultado.
+ */
 package cl.belmontespa.myapplication.util
 
 import cl.belmontespa.myapplication.model.EstadoConductor
@@ -22,6 +28,7 @@ class FormatosTest {
 
     @Test
     fun fechaYHoraEnListas() {
+        // Estas comprobaciones comparan el resultado con lo esperado y detienen la prueba si no coincide.
         assertEquals("24-09 · 14:30", Formatos.fechaHoraLista(LocalDateTime.of(2026, 9, 24, 14, 30)))
         assertEquals("01-01 · 00:05", Formatos.fechaHoraLista(LocalDateTime.of(2027, 1, 1, 0, 5)))
     }

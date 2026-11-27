@@ -20,6 +20,7 @@ import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
 
+// Datos que la pantalla observa: valores del formulario, carga, resultado y avisos.
 data class HabilitacionesUiState(
     val conductores: List<Conductor> = emptyList(),
     val moviles: List<Movil> = emptyList(),
@@ -35,17 +36,22 @@ data class HabilitacionesUiState(
     val aviso: Int? = null,
 )
 
+/** Gestiona qué conductores pueden usar cada vehículo y permite filtrar esas relaciones.
+ * El ViewModel conserva estos datos cuando se redibuja la pantalla; la vista solo muestra el estado y envía acciones.
+ */
 class HabilitacionesViewModel @JvmOverloads constructor(
     application: Application,
     private val flota: FlotaRepository = FlotaRepository(application),
 ) : AndroidViewModel(application) {
 
+    // Solo esta clase cambia _estado; la pantalla recibe una versión de solo lectura y se actualiza al cambiar.
     private val _estado = MutableStateFlow(HabilitacionesUiState())
     val estado: StateFlow<HabilitacionesUiState> = _estado.asStateFlow()
 
     private var origen: String? = null
     private var consulta: Job? = null
 
+    // Carga flota y habilitaciones; en la primera entrada usa la referencia para preseleccionar vehículo o conductor.
     fun cargar(referencia: String, forzar: Boolean = false) {
         if (referencia == origen && !forzar) return
         val primera = origen == null
@@ -75,25 +81,30 @@ class HabilitacionesViewModel @JvmOverloads constructor(
         }
     }
 
+    // Consulta las relaciones aplicando los filtros actuales; un campo vacío significa sin filtro.
     private suspend fun leerHabilitaciones(): List<Habilitacion> = flota.listarHabilitaciones(
         patente = _estado.value.filtroVehiculo.ifBlank { null },
         correo = _estado.value.filtroConductor.ifBlank { null },
     ).valor()
 
+    // Repite la carga del registro actual aunque su identificador no haya cambiado.
     fun reintentar() {
         origen?.let { cargar(it, forzar = true) }
     }
 
+    // Actualiza el filtro por patente y vuelve a consultar las relaciones.
     fun filtrarPorVehiculo(patente: String) {
         _estado.update { it.copy(filtroVehiculo = patente) }
         releer()
     }
 
+    // Actualiza el filtro por correo y vuelve a consultar las relaciones.
     fun filtrarPorConductor(correo: String) {
         _estado.update { it.copy(filtroConductor = correo) }
         releer()
     }
 
+    // Refresca únicamente las habilitaciones, conservando las listas de vehículos y conductores.
     private fun releer() {
         viewModelScope.launch {
             var lista = emptyList<Habilitacion>()
@@ -108,6 +119,7 @@ class HabilitacionesViewModel @JvmOverloads constructor(
     fun elegirConductor(correo: String) =
         _estado.update { it.copy(conductor = correo, modificado = true, error = null, aviso = null) }
 
+    // Exige un vehículo y un conductor activos, guarda su relación y vuelve a leer las habilitaciones.
     fun habilitar() {
         if (_estado.value.enviando) return
         _estado.update { it.copy(enviando = true, error = null, aviso = null) }

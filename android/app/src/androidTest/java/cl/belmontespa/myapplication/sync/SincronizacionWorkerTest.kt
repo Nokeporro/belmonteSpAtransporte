@@ -1,3 +1,9 @@
+/*
+ * Comprueba el trabajo en segundo plano que envía los cambios pendientes.
+ * Se ejecuta en un teléfono o emulador: puede usar Android, Room y la interfaz real.
+ * Cada @Test es un caso independiente. Primero prepara datos, luego ejecuta una acción y finalmente
+ * comprueba el resultado.
+ */
 package cl.belmontespa.myapplication.sync
 
 import android.content.Context
@@ -29,17 +35,21 @@ class SincronizacionWorkerTest {
     @get:Rule
     val entorno = EntornoPruebas()
 
+    // Este servidor local devuelve respuestas elegidas por la prueba, sin llamar al backend real.
     private val servidor = MockWebServer()
     private val contexto: Context = ApplicationProvider.getApplicationContext()
     private val cola get() = entorno.db.operacionPendienteDao()
 
+    // Antes de cada caso prepara los objetos y ajustes que necesita esta prueba.
     @Before
     fun preparar() {
         servidor.start()
+        // Espera aquí a que termine la operación suspendida; así la preparación o la comprobación queda completa.
         runBlocking { entorno.sesiones.guardar(sesionDeConductor()) }
         apuntarA(entorno.sesiones, servidor.url("/").toString())
     }
 
+    // Después de cada caso restaura los ajustes y libera los recursos para no afectar al siguiente.
     @After
     fun cerrar() {
         ApiClient.reemplazarParaPruebas(entorno.sesiones, null)
@@ -57,9 +67,11 @@ class SincronizacionWorkerTest {
 
         val resultado = ejecutar()
 
+        // Estas comprobaciones comparan el resultado con lo esperado y detienen la prueba si no coincide.
         assertEquals(ListenableWorker.Result.success(), resultado)
         assertTrue(operaciones().isEmpty())
         assertEquals("EN_CURSO", entorno.local.viaje("TR-1042").estado)
+        // Lee la petición recibida por el servidor simulado para comprobar ruta, cabeceras o contenido enviado.
         val pedido = servidor.takeRequest()
         assertEquals("POST", pedido.method)
         assertEquals("/api/v1/viajes/TR-1042/estado", pedido.path)

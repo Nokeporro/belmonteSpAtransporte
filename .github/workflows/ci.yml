@@ -1,14 +1,18 @@
+# GitHub ejecuta estas comprobaciones automáticamente y guarda sus informes y APK.
 name: CI
 
+# Se revisa cada propuesta de cambio y cada actualización de la rama principal.
 on:
   pull_request:
   push:
     branches: [main]
 
+# El proceso necesita leer el repositorio para descargar el código.
 permissions:
   contents: read
 
 jobs:
+  # Compila la aplicación, revisa problemas de Android y ejecuta sus pruebas rápidas.
   android:
     runs-on: ubuntu-latest
     defaults:
@@ -24,6 +28,7 @@ jobs:
 
       - uses: gradle/actions/setup-gradle@v6
 
+      # Lint analiza recursos y código; las otras tareas prueban y construyen debug y demo.
       - name: Lint, pruebas y APK
         run: ./gradlew lintDebug testDebugUnitTest assembleDebug assembleDemo
 
@@ -44,6 +49,7 @@ jobs:
             android/app/build/outputs/apk/demo/*.apk
           retention-days: 7
 
+  # Ejecuta las pruebas del servidor con Java y una base MariaDB separada para pruebas.
   backend:
     runs-on: ubuntu-latest
     # El runner está en UTC; con esa zona fallan 4 pruebas que comparan fechas de Chile con la hora de la JVM.
@@ -52,6 +58,7 @@ jobs:
     defaults:
       run:
         working-directory: backend
+    # Esta base existe solo durante el trabajo de CI y escucha en el puerto 3307 del runner.
     services:
       mariadb:
         image: mariadb:11.4
@@ -80,6 +87,7 @@ jobs:
       - name: Pruebas
         run: ./gradlew test
 
+      # Si falla una prueba, conserva su informe para investigar la causa.
       - name: Subir reporte de pruebas
         if: failure()
         uses: actions/upload-artifact@v7

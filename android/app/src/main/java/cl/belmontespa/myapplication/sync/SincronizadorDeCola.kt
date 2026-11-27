@@ -1,3 +1,5 @@
+// Envía los cambios pendientes de la cuenta conectada, conservando el orden de creación.
+// Un conflicto detiene ese viaje, pero permite continuar los otros viajes de la cuenta.
 package cl.belmontespa.myapplication.sync
 
 import androidx.room.withTransaction
@@ -18,6 +20,7 @@ enum class ResultadoSync { LISTO, REINTENTAR, ESPERAR_SESION }
 
 internal enum class SalidaDeEnvio { REINTENTAR, ESPERAR_SESION, VERIFICAR, CONFLICTO }
 
+// Separa fallos temporales, sesión vencida y conflictos; un 409 exige consultar si el cambio ya se aplicó.
 internal fun clasificar(error: Throwable): SalidaDeEnvio = when {
     error is HttpException -> when (error.code()) {
         401 -> SalidaDeEnvio.ESPERAR_SESION
@@ -34,8 +37,10 @@ class SincronizadorDeCola(private val local: SoporteLocal) {
     private val cache = CacheViajes(local)
     private val cola get() = local.db.operacionPendienteDao()
 
+    // Solo usa una sesión completa y evita tocar operaciones que pertenecen a otras cuentas.
     suspend fun enviar(): ResultadoSync {
         val sesion = (local.sesiones.estado.first() as? EstadoSesion.Autenticada)?.sesion ?: return ResultadoSync.ESPERAR_SESION
+        // Los viajes que ya tenían un conflicto siguen bloqueados hasta que se resuelva o descarte.
         val detenidos = cola.foliosEnConflicto(sesion.correo).toMutableSet()
         for (operacion in cola.pendientesDeLaCuenta(sesion.correo)) {
             if (operacion.folio in detenidos) continue
@@ -51,6 +56,7 @@ class SincronizadorDeCola(private val local: SoporteLocal) {
 
     private enum class Paso { SEGUIR, DETENER_VIAJE, REINTENTAR, ESPERAR_SESION }
 
+    // Intenta un cambio; la cancelación de la tarea se propaga sin marcar un falso conflicto.
     private suspend fun enviarUna(operacion: OperacionPendienteEntity): Paso {
         val viaje = try {
             api.cambiarEstadoViaje(operacion.folio, EstadoViajeRequest(operacion.estadoDestino))
@@ -63,6 +69,7 @@ class SincronizadorDeCola(private val local: SoporteLocal) {
         return Paso.SEGUIR
     }
 
+    // Lee el mensaje del servidor y decide si esperar, verificar, reintentar o pedir revisión.
     private suspend fun alFallar(operacion: OperacionPendienteEntity, error: Exception): Paso {
         val mensaje = (error as? HttpException)?.let { ErrorMapper.mensajeDe(it.response()?.errorBody()?.string()) }
         return when (clasificar(error)) {
@@ -73,6 +80,7 @@ class SincronizadorDeCola(private val local: SoporteLocal) {
         }
     }
 
+    // Después de un 409 consulta el estado real: si ya es el solicitado, considera confirmado el envío.
     private suspend fun verificar(operacion: OperacionPendienteEntity, mensaje: String?): Paso {
         val actual = try {
             api.viaje(operacion.folio)
@@ -89,10 +97,12 @@ class SincronizadorDeCola(private val local: SoporteLocal) {
             aplicar(operacion, actual)
             return Paso.SEGUIR
         }
+        // Si el servidor tiene otro estado, lo muestra junto al conflicto para no ocultar la situación real.
         cache.guardar(listOf(actual))
         return conflicto(operacion, mensaje)
     }
 
+    // Actualiza la copia del viaje y elimina su operación en una sola transacción.
     private suspend fun aplicar(operacion: OperacionPendienteEntity, viaje: ViajeResponse) {
         local.db.withTransaction {
             cache.guardar(listOf(viaje))
@@ -100,6 +110,7 @@ class SincronizadorDeCola(private val local: SoporteLocal) {
         }
     }
 
+    // Conserva el cambio con su error y detiene los posteriores de ese mismo viaje.
     private suspend fun conflicto(operacion: OperacionPendienteEntity, mensaje: String?): Paso {
         cola.marcarConflicto(operacion.id, mensaje)
         return Paso.DETENER_VIAJE

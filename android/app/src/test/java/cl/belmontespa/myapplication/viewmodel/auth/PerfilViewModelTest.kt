@@ -1,3 +1,9 @@
+/*
+ * Comprueba los datos y las acciones disponibles para la cuenta actual.
+ * Se ejecuta en la JVM, sin arrancar un teléfono; los colaboradores se simulan cuando hace falta.
+ * Cada @Test es un caso independiente. Primero prepara datos, luego ejecuta una acción y finalmente
+ * comprueba el resultado.
+ */
 package cl.belmontespa.myapplication.viewmodel.auth
 
 import cl.belmontespa.myapplication.model.ErrorApp
@@ -25,10 +31,14 @@ class PerfilViewModelTest {
 
     private val viajes = ColaFalsa()
 
+    // Antes de cada caso prepara los objetos y ajustes que necesita esta prueba.
     @Before
+    // El hilo principal se sustituye por uno controlado: la prueba decide cuándo avanza el trabajo pendiente.
     fun prepararHilo() = Dispatchers.setMain(UnconfinedTestDispatcher())
 
+    // Después de cada caso restaura los ajustes y libera los recursos para no afectar al siguiente.
     @After
+    // Se devuelve el hilo principal a su estado anterior para no afectar las pruebas siguientes.
     fun soltarHilo() = Dispatchers.resetMain()
 
     private fun crear() = PerfilViewModel(aplicacionFalsa(), CuentaRepository(soporteVacio()), viajes)
@@ -39,6 +49,7 @@ class PerfilViewModelTest {
 
         vm.pedirCerrarSesion()
 
+        // Estas comprobaciones comparan el resultado con lo esperado y detienen la prueba si no coincide.
         assertTrue(vm.estado.value.cerrar)
         assertFalse(vm.estado.value.confirmandoCierre)
     }
@@ -134,6 +145,7 @@ class PerfilViewModelTest {
     @Test
     fun mientrasSincronizaNoAceptaOtraAccion() {
         viajes.pendientes = 1
+        // Esta señal permite detener y liberar una respuesta para comprobar qué ocurre durante un envío lento.
         val espera = CompletableDeferred<Unit>()
         viajes.espera = espera
         val vm = crear()

@@ -1,3 +1,5 @@
+// Gestiona el perfil, las contraseñas y la revisión de cuentas solicitantes.
+// La demo hace estas operaciones en Room; las otras variantes usan las rutas del servidor.
 package cl.belmontespa.myapplication.repository
 
 import android.app.Application
@@ -20,11 +22,13 @@ open class CuentaRepository(private val local: SoporteLocal) {
 
     private val remoto by lazy { CuentaRemoto(local) }
 
+    // Permite leer el perfil incluso durante el cambio obligatorio de contraseña.
     open suspend fun obtenerPerfil(): Resultado<Cuenta> = if (!local.modoLocal) remoto.obtenerPerfil() else local.ejecutar {
         val sesion = local.sesion(permitirTemporal = true).obtener { return@ejecutar it }
         val usuario = local.buscarUsuario(sesion.correo) ?: return@ejecutar noEncontrado
         Resultado.Exito(aCuenta(usuario))
     }
+    // Actualiza los datos de la persona conectada, conservando su identidad y rol.
     open suspend fun actualizarCuentaPropia(nombre: String, telefono: String?): Resultado<Cuenta> = if (!local.modoLocal) remoto.actualizarCuentaPropia(nombre, telefono) else local.ejecutar {
         if (nombre.isBlank()) return@ejecutar conflicto("Ingresa el nombre.")
         val sesion = local.sesion().obtener { return@ejecutar it }
@@ -32,6 +36,7 @@ open class CuentaRepository(private val local: SoporteLocal) {
         local.db.usuarioDao().guardar(u)
         Resultado.Exito(aCuenta(u))
     }
+    // Acepta la clave habitual o una temporal vigente; al cambiarla elimina la temporal y habilita la sesión.
     open suspend fun cambiarPassword(passwordActual: String, passwordNueva: String): Resultado<Unit> {
         if (!local.modoLocal) return remoto.cambiarPassword(passwordActual, passwordNueva)
         val s = local.sesion(permitirTemporal = true).obtener { return it }
@@ -51,6 +56,7 @@ open class CuentaRepository(private val local: SoporteLocal) {
         if (resultado is Resultado.Exito) local.sesiones.guardar(s)
         return resultado
     }
+    // Ordena las cuentas para revisión según el alfabeto chileno, sin separar por tildes.
     open suspend fun listarSolicitantesPendientes(): Resultado<List<Solicitante>> = if (!local.modoLocal) remoto.listarSolicitantesPendientes() else local.ejecutar {
         local.sesion(Rol.ADMINISTRADOR).obtener { return@ejecutar it }
         val orden = Collator.getInstance(Locale.forLanguageTag("es-CL"))
@@ -61,6 +67,7 @@ open class CuentaRepository(private val local: SoporteLocal) {
             }.map(::aSolicitante),
         )
     }
+    // Centraliza aprobación y rechazo; una cuenta ya revisada no se puede revisar otra vez.
     private suspend fun aprobar(correo: String, estado: EstadoSolicitante): Resultado<Solicitante> = local.ejecutar {
         local.sesion(Rol.ADMINISTRADOR).obtener { return@ejecutar it }
         val u = local.buscarUsuario(Validaciones.correo(correo)) ?: return@ejecutar noEncontrado
@@ -70,8 +77,11 @@ open class CuentaRepository(private val local: SoporteLocal) {
         local.db.usuarioDao().guardar(nueva)
         Resultado.Exito(aSolicitante(nueva))
     }
+    // Marca la cuenta pendiente como aprobada en el origen de datos activo.
     open suspend fun aprobarSolicitante(correo: String) = if (!local.modoLocal) remoto.aprobarSolicitante(correo) else aprobar(correo, EstadoSolicitante.APROBADO)
+    // Marca la cuenta pendiente como rechazada en el origen de datos activo.
     open suspend fun rechazarSolicitante(correo: String) = if (!local.modoLocal) remoto.rechazarSolicitante(correo) else aprobar(correo, EstadoSolicitante.RECHAZADO)
+    // Crea la cuenta con una contraseña inicial temporal que deberá reemplazarse al entrar.
     open suspend fun registrarAdministrador(cuenta: NuevaCuenta): Resultado<Cuenta> = if (!local.modoLocal) remoto.registrarAdministrador(cuenta) else local.ejecutar {
         local.sesion(Rol.ADMINISTRADOR).obtener { return@ejecutar it }
         val errores = Validaciones.administrador(cuenta)

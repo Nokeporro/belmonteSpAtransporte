@@ -1,3 +1,8 @@
+/*
+ * Comprueba el envío de avisos y la espera hasta que se confirme la operación en la base.
+ * Cada @Test es un caso independiente. Primero prepara datos, luego ejecuta una acción y finalmente
+ * comprueba el resultado.
+ */
 package cl.belmontespa.transporte.client;
 
 import static org.assertj.core.api.Assertions.assertThat;
@@ -19,11 +24,13 @@ class FirebaseClientTest {
 
 	private FcmGrabador grabador;
 
+	// Se ejecuta antes de cada caso para preparar los objetos o datos compartidos de esta clase.
 	@BeforeEach
 	void preparar() {
 		grabador = new FcmGrabador();
 	}
 
+	// Se ejecuta al terminar cada caso para cerrar recursos y restaurar los ajustes que se sustituyeron.
 	@AfterEach
 	void limpiarTransaccion() {
 		if (TransactionSynchronizationManager.isSynchronizationActive()) {
@@ -40,6 +47,7 @@ class FirebaseClientTest {
 	void envia() {
 		cliente(grabador).notificar("token-1", "Viaje asignado", "Tu viaje VJ123 ya tiene conductor", DATOS);
 
+		// Compara el resultado real con lo esperado; cualquier diferencia hace fallar la prueba.
 		assertThat(grabador.envios()).singleElement().satisfies(envio -> {
 			assertThat(envio.token()).isEqualTo("token-1");
 			assertThat(envio.titulo()).isEqualTo("Viaje asignado");

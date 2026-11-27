@@ -5,6 +5,7 @@ import androidx.annotation.StringRes
 import cl.belmontespa.myapplication.R
 import cl.belmontespa.myapplication.model.Rol
 
+// Catálogo de pantallas: cada entrada reúne título, rol permitido y formato de su ruta.
 enum class PantallaDemo(@param:StringRes val titulo: Int, val rol: Rol?, val ruta: String) {
     INICIO(R.string.t06_inicio, null, "inicio"),
     LOGIN(R.string.t06_login, null, "login?id={id}"),
@@ -53,22 +54,28 @@ enum class PantallaDemo(@param:StringRes val titulo: Int, val rol: Rol?, val rut
     NAVEGAR(R.string.t06_navegar, Rol.CONDUCTOR, "navegar?id={id}"),
     PERFIL_CONDUCTOR(R.string.t06_perfil_conductor, Rol.CONDUCTOR, "perfil_conductor");
 
+    // Las rutas de acceso y abordaje son públicas; recuperación y cambio obligatorio tienen su propia restricción.
     val publica: Boolean get() = ordinal <= ABORDADO.ordinal && this != CAMBIO_OBLIGATORIO && this != RECUPERAR
 
+    // Detecta si esta ruta admite un identificador y obtiene su nombre sin la plantilla del parámetro.
     val conId: Boolean get() = ruta.endsWith(SUFIJO_ID)
 
     val base: String get() = ruta.removeSuffix(SUFIJO_ID)
 
+    // Construye una ruta y codifica el identificador para que sus caracteres no rompan la dirección.
     fun hacia(id: String = ""): String = if (conId && id.isNotEmpty()) "$base?id=${Uri.encode(id)}" else base
 
     companion object {
         const val ARGUMENTO_ID = "id"
         private const val SUFIJO_ID = "?id={id}"
 
+        // Busca la pantalla correspondiente al formato de ruta registrado en el navegador.
         fun deRuta(ruta: String?): PantallaDemo? = entries.firstOrNull { it.ruta == ruta }
     }
 }
 
+// Une una pantalla con el dato que necesita, por ejemplo un folio, correo o patente.
 data class Destino(val pantalla: PantallaDemo, val id: String = "") {
+    // Convierte el destino en la dirección que entiende el navegador.
     fun ruta(): String = pantalla.hacia(id)
 }

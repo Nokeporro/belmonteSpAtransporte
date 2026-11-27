@@ -1,3 +1,9 @@
+/*
+ * Comprueba la entrada con credenciales y el acceso permitido para cada rol.
+ * IT significa prueba de integración: recorre varias capas y usa la base de datos de pruebas.
+ * Cada @Test es un caso independiente. Primero prepara datos, luego ejecuta una acción y finalmente
+ * comprueba el resultado.
+ */
 package cl.belmontespa.transporte;
 
 import static org.assertj.core.api.Assertions.assertThat;
@@ -38,6 +44,7 @@ class SeguridadIT extends IntegrationTest {
 	@Test
 	@DisplayName("sin token, un recurso protegido responde 401")
 	void sinTokenResponde401() {
+		// Compara el resultado real con lo esperado; cualquier diferencia hace fallar la prueba.
 		assertThat(api.get("/viajes", null).status()).isEqualTo(401);
 		assertThat(api.get("/usuarios", null).status()).isEqualTo(401);
 		assertThat(api.post("/viajes", null, "{}").status()).isEqualTo(401);
@@ -126,6 +133,7 @@ class SeguridadIT extends IntegrationTest {
 	@DisplayName("un usuario sin rol no puede iniciar sesión")
 	void usuarioSinRolNoInicia() {
 		String correo = "sinrol-" + System.nanoTime() + "@test.cl";
+		// Modifica la base directamente para preparar una situación que la prueba necesita reproducir.
 		jdbc.update("INSERT INTO usuario (nombre, correo, password_hash) VALUES (?, ?, ?)",
 				"Sin rol", correo, passwordEncoder.encode(Api.CLAVE));
 		assertThat(api.iniciarSesion(correo, Api.CLAVE).status()).isEqualTo(401);

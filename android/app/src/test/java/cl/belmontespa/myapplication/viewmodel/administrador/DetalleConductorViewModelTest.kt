@@ -1,3 +1,9 @@
+/*
+ * Comprueba la edición y la activación de un conductor.
+ * Se ejecuta en la JVM, sin arrancar un teléfono; los colaboradores se simulan cuando hace falta.
+ * Cada @Test es un caso independiente. Primero prepara datos, luego ejecuta una acción y finalmente
+ * comprueba el resultado.
+ */
 package cl.belmontespa.myapplication.viewmodel.administrador
 
 import cl.belmontespa.myapplication.R
@@ -24,23 +30,31 @@ import org.junit.Test
 
 @OptIn(ExperimentalCoroutinesApi::class)
 class DetalleConductorViewModelTest {
+    // Este ejecutor usa el reloj de pruebas: las tareas avanzan cuando el caso lo indica.
     private val dispatcher = StandardTestDispatcher()
     private lateinit var repos: ReposP1Falsos
     private lateinit var vm: DetalleConductorViewModel
 
+    // Antes de cada caso prepara los objetos y ajustes que necesita esta prueba.
     @Before fun preparar() {
+        // El hilo principal se sustituye por uno controlado: la prueba decide cuándo avanza el trabajo pendiente.
         Dispatchers.setMain(dispatcher)
         repos = ReposP1Falsos()
         repos.perfil = repos.perfil.copy(rol = Rol.ADMINISTRADOR)
         vm = DetalleConductorViewModel(aplicacionFalsa(), repos.flota, repos.cuentas)
     }
 
+    // Se devuelve el hilo principal a su estado anterior para no afectar las pruebas siguientes.
+    // Después de cada caso restaura los ajustes y libera los recursos para no afectar al siguiente.
     @After fun cerrar() { Dispatchers.resetMain() }
 
+    // El caso usa corrutinas y un reloj de pruebas para controlar las esperas sin bloquear tiempo real.
     @Test fun editarSinClaveConservaLaActualYActualizaElDetalle() = runTest(dispatcher) {
+        // Ejecuta las tareas pendientes de este instante del reloj de prueba, para poder revisar el resultado.
         vm.cargar(repos.conductor.correo); runCurrent()
         vm.escribirNombre("  Nombre Editado  ")
         vm.guardar(); runCurrent()
+        // Estas comprobaciones comparan el resultado con lo esperado y detienen la prueba si no coincide.
         assertNull(repos.passwordConductor)
         assertEquals("Nombre Editado", vm.estado.value.conductor?.nombre)
         assertEquals("Nombre Editado", vm.estado.value.nombre)
@@ -62,6 +76,7 @@ class DetalleConductorViewModelTest {
     @Test fun desactivaYReactivaConRespuestaConfirmadaSinPerderLaEdicion() = runTest(dispatcher) {
         vm.cargar(repos.conductor.correo); runCurrent()
         vm.escribirNombre("Edición pendiente")
+        // Esta señal permite detener y liberar una respuesta para comprobar qué ocurre durante un envío lento.
         repos.espera = CompletableDeferred()
         vm.cambiarActivo(); vm.cambiarActivo(); runCurrent()
         assertTrue(vm.estado.value.conductor!!.activo); assertEquals(1, repos.cambiosActivo)

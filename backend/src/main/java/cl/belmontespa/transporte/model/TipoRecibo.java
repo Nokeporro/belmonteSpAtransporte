@@ -10,14 +10,20 @@ import lombok.Setter;
 @NoArgsConstructor
 @Entity
 @Table(name = "tipo_recibo")
+/**
+ * Catálogo de comprobantes que se pueden asociar a un pago.
+ * Las marcas @Entity y @Column conectan estos datos con sus tablas y columnas.
+ */
 public class TipoRecibo {
 
 	@Id
 	@GeneratedValue(strategy = GenerationType.IDENTITY)
 	@Column(name = "id", nullable = false)
+	// Número interno que la base de datos asigna al crear la fila.
 	private Long id;
 
 	@Column(name = "nombre", length = 20, nullable = false, unique = true)
+	// Nombre que se muestra al consultar este registro.
 	private String nombre;
 
 }

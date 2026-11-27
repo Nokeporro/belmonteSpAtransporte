@@ -1,3 +1,5 @@
+// Construye datos ficticios para recorrer los casos de la app sin servidor.
+// Las fechas dependen del primer arranque y cubren viajes pendientes, asignados, en curso y terminados.
 package cl.belmontespa.myapplication.database
 
 import cl.belmontespa.myapplication.model.Banco
@@ -23,8 +25,10 @@ import cl.belmontespa.myapplication.util.Hashes
 import java.time.LocalDateTime
 
 object DatosDemo {
+    // Contraseña común de las cuentas ficticias; solo se usa en la variante de demostración.
     const val PASSWORD = "Belmonte2026"
 
+    // Opciones locales para probar el formulario de pago sin consultar catálogos remotos.
     val bancos = listOf(
         Banco("Banco de Chile", 1),
         Banco("Banco Internacional", 9),
@@ -42,6 +46,7 @@ object DatosDemo {
         Banco("Banco BTG Pactual Chile", 59),
     )
 
+    // Catálogo acotado de comunas y regiones usado al elegir direcciones de demostración.
     val regiones = listOf(
         Region(
             "Metropolitana de Santiago",
@@ -82,6 +87,7 @@ object DatosDemo {
     private val VINA_DEL_MAR = Ubicacion("Av. San Martín 199", "Viña del Mar", "Valparaíso", -33.019800, -71.552100)
     private val VALPARAISO = Ubicacion("Muelle Prat", "Valparaíso", "Valparaíso", -33.037900, -71.627600)
 
+    // Reemplaza la búsqueda de Places por ubicaciones ya preparadas en la demo.
     val lugares: List<Ubicacion> = listOf(
         AEROPUERTO, APOQUINDO, ISIDORA_GOYENECHEA, VITACURA_2939, EL_BOSQUE_NORTE, VITACURA, NUNOA, PROVIDENCIA,
         VINA_DEL_MAR, VALPARAISO,
@@ -92,6 +98,7 @@ object DatosDemo {
     private val ANDES = Empresa("Andes Consultores SpA", "76543210-3")
     private val PACIFICO = Empresa("Pacífico Servicios Ltda.", "77123456-9")
 
+    // El documento ficticio solo sirve para generar su huella y probar el abordaje.
     internal data class PasajeroDemo(val nombre: String, val documento: String) {
         val dniHash = Hashes.documento(documento)
     }
@@ -111,6 +118,7 @@ object DatosDemo {
         DIEGO_FUENTES, FELIPE_MORA, JAVIERA_NUNEZ,
     )
 
+    // Agrupa todos los registros que se insertarán al crear la base por primera vez.
     data class Semilla(
         val usuarios: List<UsuarioEntity>,
         val moviles: List<MovilEntity>,
@@ -121,6 +129,7 @@ object DatosDemo {
         val pagos: List<PagoEntity>,
     )
 
+    // Arma todos los grupos de registros con las mismas cuentas, pagos y hora de referencia.
     fun crear(ahora: LocalDateTime, descargadoEn: Long = 0): Semilla {
         val cuentas = Cuentas(registro = FechaIso.texto(ahora.minusDays(90)), passwordSha256 = Hashes.password(PASSWORD))
         val pagos = pagos(ahora)
@@ -137,6 +146,7 @@ object DatosDemo {
     }
 
     private class Cuentas(private val registro: String, private val passwordSha256: String) {
+        // Completa los campos compartidos para que los ejemplos usen los mismos formatos.
         private fun cuenta(
             correo: String,
             nombre: String,
@@ -160,6 +170,7 @@ object DatosDemo {
             passwordSha256 = passwordSha256,
         )
 
+        // Estos correos permiten entrar con distintos roles y probar sus permisos.
         val andrea = cuenta("recepcion@belmontespa.cl", "Andrea Castro", null, Rol.ADMINISTRADOR)
         val camila = cuenta("cherrera@belmontespa.cl", "Camila Herrera", "+56955550505", Rol.ADMINISTRADOR)
         val ivan = cuenta("ireyes@belmontespa.cl", "Iván Reyes", "+56955550303", Rol.CONDUCTOR, estadoConductor = EstadoConductor.DISPONIBLE)
@@ -173,6 +184,7 @@ object DatosDemo {
         val todas = listOf(andrea, camila, ivan, paula, jorge, marta, constanza, rodrigo, matias)
     }
 
+    // Incluye vehículos disponibles, uno en uso y otro inactivo, con códigos de abordaje conocidos.
     private fun moviles() = listOf(
         MovilEntity("KXJR42", 4, 50231, true, EstadoMovil.DISPONIBLE.name, "7F3A9C21B04E58D6"),
         MovilEntity("LPHT17", 6, null, true, EstadoMovil.DISPONIBLE.name, "2B8E41D07C95A316"),
@@ -180,6 +192,7 @@ object DatosDemo {
         MovilEntity("HJKL21", 4, null, false, EstadoMovil.DISPONIBLE.name, "5C1A8F3E0B6D2947"),
     )
 
+    // Relaciona las cuentas conductoras con los vehículos que pueden usar.
     private fun habilitaciones(cuentas: Cuentas) = listOf(
         HabilitacionEntity("KXJR42", cuentas.ivan.correo),
         HabilitacionEntity("LPHT17", cuentas.ivan.correo),
@@ -188,6 +201,7 @@ object DatosDemo {
         HabilitacionEntity("HJKL21", cuentas.marta.correo),
     )
 
+    // Crea un pago coherente con su banco, empresa y folio.
     private fun pago(
         hash: String,
         folio: Int,
@@ -213,6 +227,7 @@ object DatosDemo {
         montoReembolsado = montoReembolsado,
     )
 
+    // Incluye ejemplos de cada estado relevante para comprobar las pantallas de pago.
     private fun pagos(ahora: LocalDateTime) = listOf(
         pago("9a4c2e7b1d5f3086c2a9e4b7d1f5c3e2", 1033, 40000, EstadoPago.REEMBOLSADO, 12, MedioPago.TRANSFERENCIA, TipoRecibo.FACTURA, ANDES, ahora.minusDays(4), 20000),
         pago("5d3b1f8e2a7c4096d1e5b3a8c7f2e014", 1036, 35000, EstadoPago.ANULADO, 1, MedioPago.TARJETA_CREDITO, TipoRecibo.BOLETA, PACIFICO),
@@ -224,11 +239,13 @@ object DatosDemo {
 
     private class ViajeDemo(val viaje: ViajeEntity, val pasajeros: List<ViajePasajeroEntity>)
 
+    // Evita repetir el armado de todas las columnas cuando cambia solo el escenario de un viaje.
     private class FabricaViaje(
         private val ahora: LocalDateTime,
         private val descargadoEn: Long,
         private val pagos: List<PagoEntity>,
     ) {
+        // Construye el viaje y sus asociaciones con pasajeros, respetando las fechas y el pago del ejemplo.
         fun viaje(
             folio: Int,
             estado: EstadoViaje,
@@ -286,6 +303,7 @@ object DatosDemo {
         }
     }
 
+    // Prepara escenarios distintos, incluido un viaje sin pasajeros y uno en ventana de inicio.
     private fun viajes(cuentas: Cuentas, pagos: List<PagoEntity>, ahora: LocalDateTime, descargadoEn: Long): List<ViajeDemo> {
         val fabrica = FabricaViaje(ahora, descargadoEn, pagos)
         return listOf(

@@ -1,3 +1,9 @@
+/*
+ * Comprueba los formatos, campos obligatorios y límites que se aceptan al recibir datos.
+ * IT significa prueba de integración: recorre varias capas y usa la base de datos de pruebas.
+ * Cada @Test es un caso independiente. Primero prepara datos, luego ejecuta una acción y finalmente
+ * comprueba el resultado.
+ */
 package cl.belmontespa.transporte;
 
 import static org.assertj.core.api.Assertions.assertThat;
@@ -27,6 +33,7 @@ class ValidacionesIT extends IntegrationTest {
 		void unaLineaPorCampo() {
 			Resp resp = api.post("/moviles", api.admin(), """
 					{"patente":"x","capacidad":0,"gpsSerial":-5}""");
+			// Compara el resultado real con lo esperado; cualquier diferencia hace fallar la prueba.
 			assertThat(resp.status()).isEqualTo(400);
 			assertThat(resp.texto("$.message")).isEqualTo("""
 					capacidad: Debe ser mayor o igual que 1.

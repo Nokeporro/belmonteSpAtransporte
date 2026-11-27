@@ -21,6 +21,9 @@ import org.springframework.transaction.annotation.Transactional;
 import org.springframework.web.server.ResponseStatusException;
 
 @Service
+/**
+ * Comprueba credenciales y emite el pase de acceso JWT con el rol que corresponde a la cuenta.
+ */
 public class AuthService {
 
 	private static final String ALFABETO = "ABCDEFGHJKLMNPQRSTUVWXYZabcdefghijkmnopqrstuvwxyz23456789";
@@ -36,6 +39,7 @@ public class AuthService {
 	private final long horasPasswordTemporal;
 	private final SecureRandom random = new SecureRandom();
 
+	// Spring entrega las dependencias compartidas al crear el servicio durante el inicio del backend.
 	public AuthService(UsuarioRepository usuarioRepository, AdministradorRepository administradorRepository,
 			ConductorRepository conductorRepository, SolicitanteRepository solicitanteRepository,
 			PasswordEncoder passwordEncoder, JwtProvider jwtProvider, Clock clock,
@@ -51,11 +55,13 @@ public class AuthService {
 	}
 
 	@Transactional
+	// Valida contraseña, rol, actividad y aprobación, y devuelve un JWT con permisos y duración limitada.
 	public LoginDTOResponse login(LoginDTORequest request) {
 		Usuario usuario = usuarioRepository.bloquearPorCorreo(request.correo())
 				.filter(u -> contrasenaValida(request.password(), u))
 				.orElseThrow(AuthService::credencialesInvalidas);
 		String rol = rol(usuario.getIdUsuario());
+		// Si no coincide con la habitual, la validación previa ya comprobó una temporal vigente.
 		boolean temporal = !passwordEncoder.matches(request.password(), usuario.getPasswordHash());
 		if ("CONDUCTOR".equals(rol) && (temporal || !conductorRepository.findById(usuario.getIdUsuario()).orElseThrow().isActivo())) {
 			throw credencialesInvalidas();
@@ -68,6 +74,7 @@ public class AuthService {
 						: "Tu cuenta no fue aprobada. Contacta a Belmonte SpA.");
 			}
 		}
+		// Entrar con la habitual deja de aceptar cualquier contraseña temporal anterior.
 		if (!temporal) {
 			usuario.setPasswordTemporalHash(null);
 			usuario.setPasswordTemporalExpira(null);
@@ -80,34 +87,40 @@ public class AuthService {
 	}
 
 	@Transactional
+	// Actualiza el destino de avisos del usuario autenticado dentro de una operación protegida.
 	public void registrarTokenFcm(String correo, String tokenFcm) {
 		Usuario usuario = usuarioRepository.bloquearPorCorreo(correo)
 				.orElseThrow(AuthService::credencialesInvalidas);
 		asignarTokenFcm(usuario, tokenFcm);
 	}
 
+	// Quita el token de otras cuentas antes de guardarlo para evitar avisos cruzados en un mismo dispositivo.
 	private void asignarTokenFcm(Usuario usuario, String tokenFcm) {
 		usuarioRepository.quitarTokenFcm(tokenFcm, usuario.getIdUsuario());
 		usuario.setTokenFcm(tokenFcm);
 	}
 
 	@Transactional
+	// Retira el destino de avisos; el JWT sigue siendo válido hasta que vence.
 	public void logout(String correo) {
 		usuarioRepository.findByCorreoIgnoreCase(correo).ifPresent(u -> u.setTokenFcm(null));
 	}
 
 	@Transactional
+	// Genera una temporal solo para solicitantes o administradores y entrega su texto para comunicarlo.
 	public PasswordTemporalDTOResponse recuperarPassword(RecuperarPasswordDTORequest request) {
 		Usuario usuario = usuarioRepository.bloquearPorCorreo(request.correo())
 				.filter(u -> solicitanteRepository.existsById(u.getIdUsuario())
 						|| administradorRepository.existsById(u.getIdUsuario()))
 				.orElseThrow(() -> new ResponseStatusException(HttpStatus.NOT_FOUND));
 		String passwordTemporal = passwordTemporal();
+		// La base recibe solo la huella; el texto se entrega al administrador para que lo comunique.
 		usuario.setPasswordTemporalHash(passwordEncoder.encode(passwordTemporal));
 		usuario.setPasswordTemporalExpira(LocalDateTime.now(clock).plusHours(horasPasswordTemporal).withNano(0));
 		return new PasswordTemporalDTOResponse(usuario.getCorreo(), passwordTemporal, usuario.getPasswordTemporalExpira());
 	}
 
+	// Acepta la contraseña habitual o una temporal cuya fecha aún no haya vencido.
 	private boolean contrasenaValida(String password, Usuario usuario) {
 		if (passwordEncoder.matches(password, usuario.getPasswordHash())) {
 			return true;
@@ -118,6 +131,7 @@ public class AuthService {
 				&& passwordEncoder.matches(password, usuario.getPasswordTemporalHash());
 	}
 
+	// Obtiene permisos de las tablas del servidor; una cuenta sin rol válido no puede entrar.
 	private String rol(Long idUsuario) {
 		if (administradorRepository.existsById(idUsuario)) {
 			return "ADMINISTRADOR";
@@ -131,6 +145,7 @@ public class AuthService {
 		throw credencialesInvalidas();
 	}
 
+	// Elige doce caracteres con un generador seguro y evita caracteres parecidos que se puedan confundir.
 	private String passwordTemporal() {
 		StringBuilder password = new StringBuilder(LARGO_PASSWORD_TEMPORAL);
 		for (int i = 0; i < LARGO_PASSWORD_TEMPORAL; i++) {
@@ -139,6 +154,7 @@ public class AuthService {
 		return password.toString();
 	}
 
+	// Usa el mismo 401 para cuenta inexistente, contraseña incorrecta o conductor no habilitado.
 	private static ResponseStatusException credencialesInvalidas() {
 		return new ResponseStatusException(HttpStatus.UNAUTHORIZED, "Credenciales inválidas");
 	}

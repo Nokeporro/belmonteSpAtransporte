@@ -19,12 +19,15 @@ import cl.belmontespa.myapplication.view.components.estiloChip
 import cl.belmontespa.myapplication.view.components.etiqueta
 import cl.belmontespa.myapplication.viewmodel.administrador.ConductoresViewModel
 
+// Muestra los conductores, su actividad y agenda, con accesos al detalle y al registro de uno nuevo.
 @Composable
 fun ConductoresScreen(
     onNavegar: (PantallaDemo, String) -> Unit,
     viewModel: ConductoresViewModel = viewModel(),
 ) {
+    // Observa el estado mientras la pantalla está activa; Compose vuelve a dibujar lo que cambió.
     val estado by viewModel.estado.collectAsStateWithLifecycle()
+    // Carga al entrar o cambiar de registro, sin repetir la consulta por cada redibujado.
     LaunchedEffect(Unit) { viewModel.cargar() }
     ContenedorPantalla(
         titulo = stringResource(PantallaDemo.CONDUCTORES.titulo),

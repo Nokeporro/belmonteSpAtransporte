@@ -1,3 +1,4 @@
+<!-- Capa frontal del icono que aparece al instalar la app. Los trazos vectoriales se escalan sin perder nitidez. -->
 <vector xmlns:android="http://schemas.android.com/apk/res/android"
     xmlns:aapt="http://schemas.android.com/aapt"
     android:width="108dp"

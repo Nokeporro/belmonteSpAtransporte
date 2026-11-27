@@ -1,3 +1,9 @@
+/*
+ * Comprueba la interpretación de un aviso y el destino permitido según la sesión.
+ * Se ejecuta en la JVM, sin arrancar un teléfono; los colaboradores se simulan cuando hace falta.
+ * Cada @Test es un caso independiente. Primero prepara datos, luego ejecuta una acción y finalmente
+ * comprueba el resultado.
+ */
 package cl.belmontespa.myapplication.notificaciones
 
 import cl.belmontespa.myapplication.model.EstadoSesion
@@ -14,6 +20,7 @@ class AvisoPushTest {
     fun leeElTipoYElFolioDelPushDeAsignacion() {
         val aviso = AvisoPush.desde("VIAJE", "TR-1009", "Nuevo viaje asignado", "Viaje TR-1009 para 24-09-2026 · 14:30")
 
+        // Estas comprobaciones comparan el resultado con lo esperado y detienen la prueba si no coincide.
         assertEquals(TipoAviso.VIAJE, aviso.tipo)
         assertEquals("TR-1009", aviso.folio)
         assertEquals("Nuevo viaje asignado", aviso.titulo)

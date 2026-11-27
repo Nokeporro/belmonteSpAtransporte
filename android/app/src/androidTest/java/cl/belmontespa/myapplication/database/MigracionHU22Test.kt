@@ -1,3 +1,9 @@
+/*
+ * Comprueba la actualización de la base local sin perder los datos de la versión anterior.
+ * Se ejecuta en un teléfono o emulador: puede usar Android, Room y la interfaz real.
+ * Cada @Test es un caso independiente. Primero prepara datos, luego ejecuta una acción y finalmente
+ * comprueba el resultado.
+ */
 package cl.belmontespa.myapplication.database
 
 import androidx.room.Room
@@ -15,6 +21,7 @@ import org.junit.runner.RunWith
 
 @RunWith(AndroidJUnit4::class)
 class MigracionHU22Test {
+    // Espera aquí a que termine la operación suspendida; así la preparación o la comprobación queda completa.
     @Test fun versionUnoMigraSinBorrarLaCuentaNiSuContrasena() = runBlocking {
         val instrumentacion = InstrumentationRegistry.getInstrumentation()
         val contexto = instrumentacion.targetContext
@@ -45,6 +52,7 @@ class MigracionHU22Test {
                 .addMigrations(AppDatabase.MIGRACION_1_2).build()
             try {
                 val usuario = nueva.usuarioDao().obtener("migracion@test.cl")!!
+                // Estas comprobaciones comparan el resultado con lo esperado y detienen la prueba si no coincide.
                 assertEquals("Cuenta conservada", usuario.nombre); assertEquals("hash-anterior", usuario.passwordSha256)
                 assertNull(usuario.passwordTemporalSha256); assertNull(usuario.passwordTemporalExpira)
                 assertEquals(2, nueva.openHelper.readableDatabase.version)

@@ -1,3 +1,9 @@
+/*
+ * Comprueba las cuentas, sus permisos y la revisión de solicitantes.
+ * IT significa prueba de integración: recorre varias capas y usa la base de datos de pruebas.
+ * Cada @Test es un caso independiente. Primero prepara datos, luego ejecuta una acción y finalmente
+ * comprueba el resultado.
+ */
 package cl.belmontespa.transporte;
 
 import static org.assertj.core.api.Assertions.assertThat;
@@ -28,6 +34,7 @@ class CuentasIT extends IntegrationTest {
 	private PasswordEncoder passwordEncoder;
 
 	private void dejarTemporal(String correo, String clave, LocalDateTime vence) {
+		// Modifica la base directamente para preparar una situación que la prueba necesita reproducir.
 		jdbc.update("UPDATE usuario SET password_temporal_hash = ?, password_temporal_expira = ? WHERE correo = ?",
 				passwordEncoder.encode(clave), vence, correo);
 	}
@@ -60,6 +67,7 @@ class CuentasIT extends IntegrationTest {
 			Cuenta cuenta = api.solicitante();
 			Resp resp = Api.exigir(api.get("/solicitantes/" + cuenta.correo(), api.admin()), "consultar solicitante",
 					200);
+			// Compara el resultado real con lo esperado; cualquier diferencia hace fallar la prueba.
 			assertThat(resp.texto("$.correo")).isEqualTo(cuenta.correo());
 			assertThat(resp.texto("$.razonSocial")).startsWith("Empresa");
 		}

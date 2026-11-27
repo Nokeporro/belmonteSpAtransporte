@@ -26,12 +26,15 @@ import cl.belmontespa.myapplication.viewmodel.solicitante.MisSolicitudesViewMode
 
 private const val TODOS = "TODOS"
 
+// Muestra el historial filtrable y abre el detalle de cada folio o el formulario de una nueva solicitud.
 @Composable
 fun MisSolicitudesScreen(
     onNavegar: (PantallaDemo, String) -> Unit,
     viewModel: MisSolicitudesViewModel = viewModel(),
 ) {
+    // Observa el estado mientras la pantalla está activa; Compose vuelve a dibujar lo que cambió.
     val estado by viewModel.estado.collectAsStateWithLifecycle()
+    // Carga al entrar o cambiar de registro, sin repetir la consulta por cada redibujado.
     LaunchedEffect(Unit) { viewModel.cargar() }
     ContenedorPantalla(
         titulo = stringResource(PantallaDemo.MIS_SOLICITUDES.titulo),

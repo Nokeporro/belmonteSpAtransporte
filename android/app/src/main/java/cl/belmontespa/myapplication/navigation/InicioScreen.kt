@@ -6,6 +6,7 @@ import androidx.compose.ui.res.stringResource
 import cl.belmontespa.myapplication.R
 import cl.belmontespa.myapplication.view.components.ContenedorPantalla
 
+// Muestra la espera inicial mientras la app comprueba si hay una sesión guardada.
 @Composable
 fun InicioScreen() {
     ContenedorPantalla(

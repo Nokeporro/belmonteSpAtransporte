@@ -1,3 +1,4 @@
+// Gradle prepara el servidor: compila Java, reúne las bibliotecas y permite arrancar Spring Boot.
 plugins {
 	id 'java'
 	id 'org.springframework.boot' version '4.1.1'
@@ -7,28 +8,36 @@ plugins {
 group = 'cl.belmontespa'
 version = '0.0.1-SNAPSHOT'
 
+// El código del servidor se compila con Java 21, aunque haya otras versiones instaladas.
 java {
 	toolchain {
 		languageVersion = JavaLanguageVersion.of(21)
 	}
 }
 
+// Aquí se buscan y descargan las bibliotecas declaradas más abajo.
 repositories {
 	mavenCentral()
 }
 
+// implementation se incluye en el servidor; testImplementation se usa solo en las pruebas.
 dependencies {
+	// JPA lee y guarda entidades; Flyway crea y actualiza las tablas mediante las migraciones SQL.
 	implementation 'org.springframework.boot:spring-boot-starter-data-jpa'
 	implementation 'org.springframework.boot:spring-boot-starter-flyway'
+	// Validación revisa las entradas y Web MVC recibe las peticiones HTTP de la app.
 	implementation 'org.springframework.boot:spring-boot-starter-validation'
 	implementation 'org.springframework.boot:spring-boot-starter-webmvc'
 	implementation 'org.flywaydb:flyway-mysql'
+	// Seguridad valida la sesión; Mail y Firebase permiten enviar correos y avisos al teléfono.
 	implementation 'org.springframework.boot:spring-boot-starter-security-oauth2-resource-server'
 	implementation 'org.springframework.boot:spring-boot-starter-mail'
 	implementation 'com.google.firebase:firebase-admin:9.11.0'
+	// Lombok genera métodos repetitivos al compilar; el controlador MariaDB conecta con la base.
 	compileOnly 'org.projectlombok:lombok'
 	runtimeOnly 'org.mariadb.jdbc:mariadb-java-client'
 	annotationProcessor 'org.projectlombok:lombok'
+	// Estas herramientas levantan componentes de prueba; GreenMail simula un servidor de correo.
 	testImplementation 'org.springframework.boot:spring-boot-starter-data-jpa-test'
 	testImplementation 'org.springframework.boot:spring-boot-starter-flyway-test'
 	testImplementation 'org.springframework.boot:spring-boot-starter-validation-test'
@@ -39,6 +48,7 @@ dependencies {
 	testAnnotationProcessor 'org.projectlombok:lombok'
 }
 
+// JUnit descubre los casos de prueba y genera el informe de resultados.
 tasks.named('test') {
 	useJUnitPlatform()
 }

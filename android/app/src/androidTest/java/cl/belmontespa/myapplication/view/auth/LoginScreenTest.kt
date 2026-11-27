@@ -1,3 +1,9 @@
+/*
+ * Comprueba la entrada a la aplicación y el manejo de credenciales incorrectas.
+ * Se ejecuta en un teléfono o emulador: puede usar Android, Room y la interfaz real.
+ * Cada @Test es un caso independiente. Primero prepara datos, luego ejecuta una acción y finalmente
+ * comprueba el resultado.
+ */
 package cl.belmontespa.myapplication.view.auth
 
 import androidx.compose.ui.test.junit4.v2.createComposeRule
@@ -14,6 +20,7 @@ import org.junit.Test
 class LoginScreenTest {
 
     @get:Rule
+    // Esta regla monta una interfaz Compose de prueba sin necesitar el recorrido completo de navegación.
     val compose = createComposeRule()
 
     private val textos = InstrumentationRegistry.getInstrumentation().targetContext
@@ -37,8 +44,10 @@ class LoginScreenTest {
         mostrar(LoginUiState(correo = "otra@belmontespa.cl", confirmandoOtraCuenta = true), llamadas)
 
         compose.onNodeWithText(textos.getString(R.string.aviso_pendientes_otra_cuenta)).assertExists()
+        // Simula un toque del usuario; las comprobaciones posteriores revisan qué cambió en la pantalla o los datos.
         compose.onNodeWithText(textos.getString(R.string.accion_continuar)).performClick()
 
+        // Estas comprobaciones comparan el resultado con lo esperado y detienen la prueba si no coincide.
         assertEquals(listOf("continuar"), llamadas)
     }
 

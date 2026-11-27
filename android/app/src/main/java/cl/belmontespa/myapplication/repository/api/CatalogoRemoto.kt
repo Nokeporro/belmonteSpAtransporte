@@ -1,3 +1,4 @@
+// Consulta los catálogos del servidor y prepara un orden cómodo para los formularios.
 package cl.belmontespa.myapplication.repository.api
 
 import cl.belmontespa.myapplication.model.Catalogos
@@ -15,6 +16,7 @@ import kotlinx.coroutines.flow.first
 internal class CatalogoRemoto(private val local: SoporteLocal) {
     private val api get() = ApiClient.de(local.sesiones)
 
+    // Una sesión temporal debe cambiar su clave antes de usar los catálogos; los nombres se ordenan en español de Chile.
     suspend fun obtenerCatalogos(): Resultado<Catalogos> = intentar {
         if (local.sesiones.estado.first() is EstadoSesion.Temporal) {
             return@intentar Resultado.Fallo(ErrorApp.SinPermiso(MotivoSinPermiso.CAMBIAR_PASSWORD))

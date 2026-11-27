@@ -1,4 +1,5 @@
 <?xml version="1.0" encoding="utf-8"?>
+<!-- Excluye sesión, base local y preferencias de avisos del respaldo para no restaurar datos de acceso antiguos. -->
 <full-backup-content>
     <exclude domain="sharedpref" path="notificaciones.xml" />
     <exclude domain="file" path="datastore/sesion.preferences_pb" />

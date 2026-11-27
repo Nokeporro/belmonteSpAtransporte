@@ -1,3 +1,9 @@
+/*
+ * Comprueba la conversión de los datos guardados al viaje que usa la aplicación.
+ * Se ejecuta en la JVM, sin arrancar un teléfono; los colaboradores se simulan cuando hace falta.
+ * Cada @Test es un caso independiente. Primero prepara datos, luego ejecuta una acción y finalmente
+ * comprueba el resultado.
+ */
 package cl.belmontespa.myapplication.model
 
 import cl.belmontespa.myapplication.database.DatosDemo
@@ -17,6 +23,7 @@ class ViajeMapperTest {
     @Test fun convierteLaSemillaSinPerderPasajerosNiCoordenadas() {
         semilla.viajes.forEach { fila ->
             val modelo = relacion(fila.folio).aModelo()
+            // Estas comprobaciones comparan el resultado con lo esperado y detienen la prueba si no coincide.
             assertEquals(fila.cantidadPasajeros, modelo.pasajeros.size)
             assertEquals(fila.origenLatitud, modelo.origen.latitud, 0.0)
             assertEquals(fila.destinoLongitud, modelo.destino.longitud, 0.0)

@@ -17,6 +17,7 @@ import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
 
+// Datos que la pantalla observa: valores del formulario, carga, resultado y avisos.
 data class RecuperarPasswordUiState(
     val correo: String = "",
     val enviando: Boolean = false,
@@ -25,17 +26,23 @@ data class RecuperarPasswordUiState(
     val temporal: PasswordTemporal? = null,
 )
 
+/** Solicita una contraseña temporal para una cuenta de Solicitante o Administrador.
+ * El ViewModel conserva estos datos cuando se redibuja la pantalla; la vista solo muestra el estado y envía acciones.
+ */
 class RecuperarPasswordViewModel @JvmOverloads constructor(
     application: Application,
     private val auth: AuthRepository = AuthRepository(application),
 ) : AndroidViewModel(application) {
 
+    // Solo esta clase cambia _estado; la pantalla recibe una versión de solo lectura y se actualiza al cambiar.
     private val _estado = MutableStateFlow(RecuperarPasswordUiState())
     val estado: StateFlow<RecuperarPasswordUiState> = _estado.asStateFlow()
 
+    // Guarda lo escrito en el formulario y quita el aviso anterior para permitir corregirlo.
     fun escribirCorreo(texto: String) =
         _estado.update { it.copy(correo = texto, modificado = true, error = null, temporal = null) }
 
+    // Valida y normaliza el correo y pide la contraseña temporal; evita enviar dos solicitudes a la vez.
     fun recuperar() {
         if (_estado.value.enviando) return
         _estado.update { it.copy(enviando = true, error = null, temporal = null) }
@@ -53,6 +60,7 @@ class RecuperarPasswordViewModel @JvmOverloads constructor(
         }
     }
 
+    // Sitúa el caso de cuenta inexistente junto al campo de correo en vez de como un error general.
     private fun ErrorApp?.deCorreo(): ErrorApp? =
         if (this == ErrorApp.NoEncontrado) ErrorApp.Validacion(mapOf("correo" to SIN_CUENTA)) else this
 

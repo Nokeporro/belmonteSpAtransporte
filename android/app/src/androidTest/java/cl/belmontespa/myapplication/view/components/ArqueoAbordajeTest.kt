@@ -1,3 +1,9 @@
+/*
+ * Comprueba el recuento de pasajeros que abordaron y de quienes todavía faltan.
+ * Se ejecuta en un teléfono o emulador: puede usar Android, Room y la interfaz real.
+ * Cada @Test es un caso independiente. Primero prepara datos, luego ejecuta una acción y finalmente
+ * comprueba el resultado.
+ */
 package cl.belmontespa.myapplication.view.components
 
 import androidx.compose.ui.test.assertCountEquals
@@ -16,6 +22,7 @@ import org.junit.Test
 class ArqueoAbordajeTest {
 
     @get:Rule
+    // Esta regla monta una interfaz Compose de prueba sin necesitar el recorrido completo de navegación.
     val compose = createComposeRule()
 
     private val textos = InstrumentationRegistry.getInstrumentation().targetContext

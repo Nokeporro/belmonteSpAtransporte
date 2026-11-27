@@ -1,3 +1,9 @@
+/*
+ * Comprueba el identificador del paquete instalado en el dispositivo.
+ * Se ejecuta en un teléfono o emulador: puede usar Android, Room y la interfaz real.
+ * Cada @Test es un caso independiente. Primero prepara datos, luego ejecuta una acción y finalmente
+ * comprueba el resultado.
+ */
 package cl.belmontespa.myapplication
 
 import androidx.test.ext.junit.runners.AndroidJUnit4
@@ -11,6 +17,7 @@ class ExampleInstrumentedTest {
     @Test
     fun useAppContext() {
         val appContext = InstrumentationRegistry.getInstrumentation().targetContext
+        // Estas comprobaciones comparan el resultado con lo esperado y detienen la prueba si no coincide.
         assertEquals("cl.belmontespa.myapplication", appContext.packageName)
     }
 }

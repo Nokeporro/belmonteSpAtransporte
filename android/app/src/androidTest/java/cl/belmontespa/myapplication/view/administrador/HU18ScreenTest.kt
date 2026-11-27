@@ -1,3 +1,9 @@
+/*
+ * Comprueba qué conductores están habilitados para usar cada vehículo.
+ * Se ejecuta en un teléfono o emulador: puede usar Android, Room y la interfaz real.
+ * Cada @Test es un caso independiente. Primero prepara datos, luego ejecuta una acción y finalmente
+ * comprueba el resultado.
+ */
 package cl.belmontespa.myapplication.view.administrador
 
 import androidx.activity.compose.setContent
@@ -25,14 +31,18 @@ import org.junit.Assert.*
 
 class HU18ScreenTest {
     @get:Rule(order = 0) val entorno = EntornoPruebas()
+    // Esta regla abre la actividad y permite buscar controles y simular acciones en su interfaz Compose.
     @get:Rule(order = 1) val compose = createAndroidComposeRule<MainActivity>()
     private val sesiones get() = entorno.sesiones
     private val local get() = entorno.local
     private val flota by lazy { FlotaRepository(local) }
     private val correo = "hu18@demo.cl"
+    // Antes de cada caso prepara los objetos y ajustes que necesita esta prueba.
     @Before fun preparar() {
+        // Espera aquí a que termine la operación suspendida; así la preparación o la comprobación queda completa.
         runBlocking {
             sesiones.guardar(Sesion("prueba", "recepcion@belmontespa.cl", Rol.ADMINISTRADOR, System.currentTimeMillis() + 3_600_000))
+            // Estas comprobaciones comparan el resultado con lo esperado y detienen la prueba si no coincide.
             assertTrue(flota.registrarConductor(NuevaCuenta("Ana HU18", correo, null, "Clave12345")) is Resultado.Exito)
             assertTrue(flota.registrarMovil(NuevoMovil("ABCD18", 8, null)) is Resultado.Exito)
             assertTrue(flota.registrarMovil(NuevoMovil("WXYZ18", 2, null)) is Resultado.Exito)
@@ -42,6 +52,7 @@ class HU18ScreenTest {
         compose.activity.runOnUiThread {
             compose.activity.setContent {
                 var ruta by remember { mutableStateOf(pantalla to id) }
+                // Cambia la escala del texto para comprobar que los campos y botones sigan siendo alcanzables.
                 CompositionLocalProvider(LocalDensity provides Density(LocalDensity.current.density, escala)) {
                     BelmonteTheme {
                         key(ruta) {
@@ -53,9 +64,11 @@ class HU18ScreenTest {
             }
         }
         esperarTexto(R.string.accion_habilitaciones)
+        // Simula un toque del usuario; las comprobaciones posteriores revisan qué cambió en la pantalla o los datos.
         compose.onNodeWithText(compose.activity.getString(R.string.accion_habilitaciones)).performScrollTo().performClick()
         esperarTexto(R.string.habilitaciones_ayuda)
     }
+    // La interfaz se actualiza de forma asíncrona: se espera esta condición antes de seguir tocando la pantalla.
     private fun esperarTexto(id: Int) = compose.waitUntil(15_000) {
         compose.onAllNodesWithText(compose.activity.getString(id)).fetchSemanticsNodes().isNotEmpty()
     }

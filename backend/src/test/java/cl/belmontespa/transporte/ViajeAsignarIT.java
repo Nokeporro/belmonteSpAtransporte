@@ -1,3 +1,9 @@
+/*
+ * Comprueba las condiciones para asignar y reasignar viajes sin cruces de horario.
+ * IT significa prueba de integración: recorre varias capas y usa la base de datos de pruebas.
+ * Cada @Test es un caso independiente. Primero prepara datos, luego ejecuta una acción y finalmente
+ * comprueba el resultado.
+ */
 package cl.belmontespa.transporte;
 
 import static org.assertj.core.api.Assertions.assertThat;
@@ -36,11 +42,13 @@ class ViajeAsignarIT extends IntegrationTest {
 	}
 
 	private void assertConflicto(Resp resp, String fragmento) {
+		// Compara el resultado real con lo esperado; cualquier diferencia hace fallar la prueba.
 		assertThat(resp.status()).as(resp.cuerpo()).isEqualTo(409);
 		assertThat(resp.texto("$.message")).contains(fragmento);
 	}
 
 	private void fijarAgenda(String folio, LocalDateTime fhAgenda) {
+		// Modifica la base directamente para preparar una situación que la prueba necesita reproducir.
 		assertThat(jdbc.update("UPDATE viaje SET fh_agenda = ? WHERE folio = ?", fhAgenda, folio)).isEqualTo(1);
 	}
 

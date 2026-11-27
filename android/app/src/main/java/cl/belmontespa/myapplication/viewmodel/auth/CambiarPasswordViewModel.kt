@@ -19,6 +19,7 @@ import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
 
+// Datos que la pantalla observa: valores del formulario, carga, resultado y avisos.
 data class CambiarPasswordUiState(
     val passwordActual: String = "",
     val passwordNueva: String = "",
@@ -31,16 +32,21 @@ data class CambiarPasswordUiState(
     val aviso: Int? = null,
 )
 
+/** Gestiona el cambio de contraseña y limpia las claves escritas después de guardarlo.
+ * El ViewModel conserva estos datos cuando se redibuja la pantalla; la vista solo muestra el estado y envía acciones.
+ */
 class CambiarPasswordViewModel @JvmOverloads constructor(
     application: Application,
     private val cuentas: CuentaRepository = CuentaRepository(application),
 ) : AndroidViewModel(application) {
 
+    // Solo esta clase cambia _estado; la pantalla recibe una versión de solo lectura y se actualiza al cambiar.
     private val _estado = MutableStateFlow(CambiarPasswordUiState())
     val estado: StateFlow<CambiarPasswordUiState> = _estado.asStateFlow()
 
     private var cargada = false
 
+    // Carga una sola vez el perfil para comprobar las acciones permitidas.
     fun cargar() {
         if (cargada) return
         cargada = true
@@ -52,18 +58,22 @@ class CambiarPasswordViewModel @JvmOverloads constructor(
         }
     }
 
+    // Repite la carga del registro actual aunque su identificador no haya cambiado.
     fun reintentar() {
         cargada = false
         cargar()
     }
 
+    // Aplica un cambio del formulario, marca que hay datos sin guardar y limpia los avisos anteriores.
     private fun editar(cambio: CambiarPasswordUiState.() -> CambiarPasswordUiState) =
         _estado.update { it.cambio().copy(modificado = true, error = null, aviso = null) }
 
+    // Los cambios de estos campos solo actualizan el formulario; se guardan cuando se confirma la acción.
     fun escribirActual(texto: String) = editar { copy(passwordActual = texto) }
     fun escribirNueva(texto: String) = editar { copy(passwordNueva = texto) }
     fun escribirConfirmacion(texto: String) = editar { copy(confirmacion = texto) }
 
+    // Valida la contraseña actual, la nueva y su confirmación; los conductores no pueden usar este cambio.
     fun guardar() {
         if (_estado.value.enviando) return
         _estado.update { it.copy(enviando = true, error = null, aviso = null) }

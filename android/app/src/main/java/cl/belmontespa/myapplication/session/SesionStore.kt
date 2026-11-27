@@ -1,3 +1,5 @@
+// Guarda la sesión normal en las preferencias del teléfono y expone sus cambios mediante Flow.
+// La sesión con contraseña temporal se conserva solo en memoria.
 package cl.belmontespa.myapplication.session
 
 import android.content.Context
@@ -27,6 +29,7 @@ class SesionStore(
     private val temporal = MutableStateFlow<Sesion?>(null)
 
     val estado: Flow<EstadoSesion> =
+        // Recalcula el estado cuando cambian las preferencias o la sesión temporal; descarta la sesión vencida.
         combine(dataStore.data, temporal) { preferencias, sesionTemporal ->
             val sesion = sesionTemporal ?: leer(preferencias)
             when {
@@ -36,9 +39,11 @@ class SesionStore(
             }
         }.distinctUntilChanged()
 
+    // No otorga acceso: solo permite decidir si se debe limpiar la caché del usuario anterior.
     val ultimaCuenta: Flow<String?> =
         dataStore.data.map { it[ULTIMA_CUENTA] }.distinctUntilChanged()
 
+    // Persiste token, correo, rol y vencimiento; también recuerda la última cuenta para separar sus datos.
     suspend fun guardar(sesion: Sesion) {
         dataStore.edit {
             it[TOKEN] = sesion.token
@@ -50,16 +55,19 @@ class SesionStore(
         temporal.value = null
     }
 
+    // Borra la sesión persistida y conserva la temporal mientras vive el proceso de la app.
     suspend fun guardarTemporal(sesion: Sesion) {
         borrarGuardada()
         temporal.value = sesion
     }
 
+    // Elimina las credenciales guardadas y la sesión temporal al cerrar el acceso.
     suspend fun borrar() {
         borrarGuardada()
         temporal.value = null
     }
 
+    // Mantiene la última cuenta recordada para reconocer cambios de usuario en el siguiente acceso.
     private suspend fun borrarGuardada() {
         dataStore.edit {
             it.remove(TOKEN)
@@ -69,6 +77,7 @@ class SesionStore(
         }
     }
 
+    // Una sesión incompleta o con un rol desconocido se trata como inexistente.
     private fun leer(preferencias: Preferences): Sesion? {
         val token = preferencias[TOKEN] ?: return null
         val correo = preferencias[CORREO] ?: return null
@@ -81,6 +90,7 @@ class SesionStore(
         @Volatile
         private var instancia: SesionStore? = null
 
+        // Comparte un único almacén entre pantallas y trabajos para leer siempre la misma sesión.
         fun getInstance(context: Context): SesionStore =
             instancia ?: synchronized(this) {
                 instancia ?: SesionStore(
@@ -90,6 +100,7 @@ class SesionStore(
             }
 
         @VisibleForTesting
+        // Permite usar preferencias y un reloj controlados sin modificar la sesión del usuario.
         fun reemplazarParaPruebas(store: SesionStore?) {
             instancia = store
         }

@@ -1,3 +1,9 @@
+/*
+ * Comprueba los avisos de asignación que recibe el conductor.
+ * Se ejecuta en un teléfono o emulador: puede usar Android, Room y la interfaz real.
+ * Cada @Test es un caso independiente. Primero prepara datos, luego ejecuta una acción y finalmente
+ * comprueba el resultado.
+ */
 package cl.belmontespa.myapplication.notificaciones
 
 import android.Manifest
@@ -42,6 +48,7 @@ class HU13AvisoTest {
     private val contexto: Context get() = ApplicationProvider.getApplicationContext()
     private var escenario: ActivityScenario<MainActivity>? = null
 
+    // Después de cada caso restaura los ajustes y libera los recursos para no afectar al siguiente.
     @After
     fun cerrar() {
         escenario?.close()
@@ -101,6 +108,7 @@ class HU13AvisoTest {
 
     @Test
     fun conLaContrasenaTemporalElAvisoEsperaAlCambioObligatorio() {
+        // Espera aquí a que termine la operación suspendida; así la preparación o la comprobación queda completa.
         runBlocking { entorno.sesiones.guardarTemporal(sesion(Rol.CONDUCTOR)) }
         abrirCon(AvisoPush.desde("VIAJE", "TR-1042"))
         esperarTexto(texto(R.string.aviso_cambio_password_obligatorio))
@@ -123,6 +131,7 @@ class HU13AvisoTest {
         )
 
         val notificacion = esperarNotificacion("TR-1049").notification
+        // Estas comprobaciones comparan el resultado con lo esperado y detienen la prueba si no coincide.
         assertEquals(NotificacionesFirebase.CANAL_AVISOS, notificacion.channelId)
         assertEquals("Nuevo viaje asignado", notificacion.extras.getCharSequence(Notification.EXTRA_TITLE).toString())
         assertEquals("Viaje TR-1049 para 14-11-2026 · 23:00", notificacion.extras.getCharSequence(Notification.EXTRA_TEXT).toString())
@@ -173,6 +182,7 @@ class HU13AvisoTest {
     private fun titulo(folio: String) = texto(R.string.detalle_viaje_titulo, folio)
 
     private fun esperarTexto(buscado: String) {
+        // La interfaz se actualiza de forma asíncrona: se espera esta condición antes de seguir tocando la pantalla.
         compose.waitUntil(10_000) { compose.onAllNodesWithText(buscado).fetchSemanticsNodes().isNotEmpty() }
     }
 

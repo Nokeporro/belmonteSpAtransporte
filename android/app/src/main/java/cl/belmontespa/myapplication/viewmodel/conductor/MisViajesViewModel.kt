@@ -31,12 +31,14 @@ import kotlinx.coroutines.flow.catch
 import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
 
+// Datos de una tarjeta de agenda, incluido si aún es demasiado temprano para iniciar.
 data class ViajeFila(
     val viaje: Viaje,
     val retraso: Retraso?,
     val antesDeLaVentana: Boolean,
 )
 
+// Datos que la pantalla observa: valores del formulario, carga, resultado y avisos.
 data class MisViajesUiState(
     val fecha: LocalDate,
     val hoy: LocalDate,
@@ -50,6 +52,9 @@ data class MisViajesUiState(
     val bannerSinConexion: Boolean get() = sinConexion && filas.any { it.viaje.cambioPendiente?.enConflicto == false }
 }
 
+/** Mantiene la agenda del conductor por fecha, con retrasos, cambios pendientes y refrescos por notificación.
+ * El ViewModel conserva estos datos cuando se redibuja la pantalla; la vista solo muestra el estado y envía acciones.
+ */
 class MisViajesViewModel @JvmOverloads constructor(
     application: Application,
     private val guardado: SavedStateHandle,
@@ -59,8 +64,10 @@ class MisViajesViewModel @JvmOverloads constructor(
     private val avisos: Flow<AvisoPush> = AvisosEntrantes.flujo,
 ) : AndroidViewModel(application) {
 
+    // null significa seguir mostrando hoy, incluso cuando cambie el día.
     private var fechaElegida: LocalDate? = fechaGuardada()
 
+    // Solo esta clase cambia _estado; la pantalla recibe una versión de solo lectura y se actualiza al cambiar.
     private val _estado = MutableStateFlow(
         LocalDate.now(clock).let { hoy -> MisViajesUiState(fecha = fechaElegida ?: hoy, hoy = hoy) },
     )
@@ -68,6 +75,7 @@ class MisViajesViewModel @JvmOverloads constructor(
 
     private var observacion: Job? = null
 
+    // Conserva los viajes para recalcular los avisos al volver a primer plano.
     private var ultimos: List<Viaje> = emptyList()
 
     init {
@@ -82,6 +90,7 @@ class MisViajesViewModel @JvmOverloads constructor(
         }
     }
 
+    // Guarda una fecha distinta de hoy y reinicia la agenda con ese filtro.
     fun elegirFecha(fecha: LocalDate) {
         val nueva = fecha.takeUnless { it == _estado.value.hoy }
         if (nueva == fechaElegida) return
@@ -90,12 +99,14 @@ class MisViajesViewModel @JvmOverloads constructor(
         empezarDeNuevo()
     }
 
+    // Escucha la agenda guardada y solicita una versión reciente al servidor.
     fun actualizar() {
         _estado.update { it.copy(error = null) }
         observar()
         viewModelScope.launch { avisarSiFalla(viajes.refrescarViajes(filtro())) }
     }
 
+    // Detecta el cambio de día y recalcula los avisos de hora al volver a la app.
     fun alVolverAPrimerPlano() {
         val hoy = LocalDate.now(clock)
         if (hoy != _estado.value.hoy) {
@@ -106,6 +117,7 @@ class MisViajesViewModel @JvmOverloads constructor(
         }
     }
 
+    // Vacía las filas de la fecha anterior antes de observar y actualizar la nueva agenda.
     private fun empezarDeNuevo() {
         ultimos = emptyList()
         _estado.update {
@@ -115,8 +127,10 @@ class MisViajesViewModel @JvmOverloads constructor(
         viewModelScope.launch { avisarSiFalla(viajes.refrescarViajes(filtro())) }
     }
 
+    // Construye el filtro con la fecha que se está mostrando.
     private fun filtro() = FiltroViajes(fecha = _estado.value.fecha)
 
+    // Escucha viajes locales y retira el aviso de conexión cuando los pendientes terminan de sincronizar.
     private fun observar() {
         observacion?.cancel()
         observacion = viewModelScope.launch {
@@ -133,6 +147,7 @@ class MisViajesViewModel @JvmOverloads constructor(
         }
     }
 
+    // Añade a cada viaje su retraso y la indicación de que aún no abre la ventana de inicio.
     private fun filas(lista: List<Viaje>): List<ViajeFila> {
         val ahora = LocalDateTime.now(clock)
         return lista.map { viaje ->
@@ -145,6 +160,7 @@ class MisViajesViewModel @JvmOverloads constructor(
         }
     }
 
+    // Obtiene el nombre del conductor desde su perfil para mostrarlo en la agenda.
     private fun cargarNombre() {
         viewModelScope.launch {
             val perfil = cuentas.obtenerPerfil()
@@ -152,6 +168,7 @@ class MisViajesViewModel @JvmOverloads constructor(
         }
     }
 
+    // Muestra el fallo de actualización y recuerda si se debió a falta de conexión.
     private fun avisarSiFalla(resultado: Resultado<*>) {
         if (resultado is Resultado.Fallo) {
             _estado.update { it.copy(error = resultado.error, cargando = false, sinConexion = resultado.error == ErrorApp.SinConexion) }
@@ -160,6 +177,7 @@ class MisViajesViewModel @JvmOverloads constructor(
         }
     }
 
+    // Lee la fecha guardada y la ignora si no tiene un formato válido.
     private fun fechaGuardada(): LocalDate? =
         guardado.get<String>(CLAVE_FECHA)?.let { texto -> runCatching { LocalDate.parse(texto) }.getOrNull() }
 

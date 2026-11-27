@@ -14,20 +14,26 @@ import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
 
+// Datos que la pantalla observa: valores del formulario, carga, resultado y avisos.
 data class VehiculosUiState(
     val moviles: List<Movil> = emptyList(),
     val cargando: Boolean = true,
     val error: ErrorApp? = null,
 )
 
+/** Carga la flota y conserva los vehículos ya mostrados si una actualización falla.
+ * El ViewModel conserva estos datos cuando se redibuja la pantalla; la vista solo muestra el estado y envía acciones.
+ */
 class VehiculosViewModel @JvmOverloads constructor(
     application: Application,
     private val flota: FlotaRepository = FlotaRepository(application),
 ) : AndroidViewModel(application) {
 
+    // Solo esta clase cambia _estado; la pantalla recibe una versión de solo lectura y se actualiza al cambiar.
     private val _estado = MutableStateFlow(VehiculosUiState())
     val estado: StateFlow<VehiculosUiState> = _estado.asStateFlow()
 
+    // Consulta los vehículos y publica la lista o el error al terminar.
     fun cargar() {
         _estado.update { it.copy(cargando = true, error = null) }
         viewModelScope.launch {

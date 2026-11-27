@@ -17,15 +17,20 @@ import org.springframework.transaction.annotation.Transactional;
 import org.springframework.web.server.ResponseStatusException;
 
 @Service
+/**
+ * Vincula pasajeros y viajes sin repetirlos y respetando estado y capacidad.
+ */
 public class DetalleViajePasajeroService extends CrudService<DetalleViajePasajero,
 		DetalleViajePasajeroService.Clave, DetalleViajePasajeroDTORequest, DetalleViajePasajeroDTOResponse> {
 
+	// Los dos valores forman la clave pública de una sola relación.
 	public record Clave(String folio, String dniHash) {}
 
 	private final DetalleViajePasajeroRepository detalleRepository;
 	private final ViajeRepository viajeRepository;
 	private final PasajeroService pasajeroService;
 
+	// Spring entrega las dependencias compartidas al crear el servicio durante el inicio del backend.
 	public DetalleViajePasajeroService(DetalleViajePasajeroRepository detalleRepository,
 			ViajeRepository viajeRepository, PasajeroService pasajeroService) {
 		this.detalleRepository = detalleRepository;
@@ -34,22 +39,26 @@ public class DetalleViajePasajeroService extends CrudService<DetalleViajePasajer
 	}
 
 	@Override
+	// Indica qué acceso a la base debe usar el flujo compartido de CrudService.
 	protected JpaRepository<DetalleViajePasajero, DetalleViajePasajeroId> repositorio() {
 		return detalleRepository;
 	}
 
 	@Override
+	// Traduce la clave pública de la API a una búsqueda; Optional expresa que puede no existir.
 	protected Optional<DetalleViajePasajero> buscar(Clave clave) {
 		return detalleRepository.findByViajeFolioAndPasajeroDniHash(clave.folio(), clave.dniHash());
 	}
 
 	@Transactional(readOnly = true)
+	// Comprueba si el pasajero ya está en el viaje para elegir la respuesta de creación adecuada.
 	public boolean existe(String folio, String dniHash) {
 		return buscar(new Clave(folio, dniHash)).isPresent();
 	}
 
 	@Override
 	@Transactional
+	// Repetir el vínculo devuelve el existente sin insertar otra participación.
 	public DetalleViajePasajeroDTOResponse crear(DetalleViajePasajeroDTORequest request) {
 		return buscar(new Clave(request.folio(), request.dniHash()))
 				.map(this::aResponse)
@@ -57,6 +66,7 @@ public class DetalleViajePasajeroService extends CrudService<DetalleViajePasajer
 	}
 
 	@Override
+	// Agrega solo a pendientes o asignados y respeta la capacidad si ya hay vehículo.
 	protected DetalleViajePasajero nuevaEntidad(DetalleViajePasajeroDTORequest request) {
 		Viaje viaje = viajeRepository.findByFolio(request.folio())
 				.orElseThrow(() -> new ResponseStatusException(HttpStatus.NOT_FOUND, "El viaje no existe"));
@@ -71,6 +81,7 @@ public class DetalleViajePasajeroService extends CrudService<DetalleViajePasajer
 		}
 		Pasajero pasajero = pasajeroService.buscarOFallar(request.dniHash());
 		DetalleViajePasajero detalle = new DetalleViajePasajero();
+		// Los dos números forman la clave y evitan repetir un pasajero dentro del mismo viaje.
 		detalle.setIdViaje(viaje.getIdViaje());
 		detalle.setIdPasajero(pasajero.getIdPasajero());
 		detalle.setViaje(viaje);
@@ -79,6 +90,7 @@ public class DetalleViajePasajeroService extends CrudService<DetalleViajePasajer
 	}
 
 	@Override
+	// Convierte el registro guardado al paquete de datos que se puede devolver a la app.
 	protected DetalleViajePasajeroDTOResponse aResponse(DetalleViajePasajero detalle) {
 		return DetalleViajePasajeroDTOResponse.from(detalle);
 	}

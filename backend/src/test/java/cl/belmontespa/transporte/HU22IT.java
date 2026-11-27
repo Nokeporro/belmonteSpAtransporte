@@ -1,3 +1,9 @@
+/*
+ * Comprueba la contraseña temporal y el cambio obligatorio de contraseña.
+ * IT significa prueba de integración: recorre varias capas y usa la base de datos de pruebas.
+ * Cada @Test es un caso independiente. Primero prepara datos, luego ejecuta una acción y finalmente
+ * comprueba el resultado.
+ */
 package cl.belmontespa.transporte;
 
 import static org.assertj.core.api.Assertions.assertThat;
@@ -50,6 +56,7 @@ class HU22IT extends IntegrationTest {
             String anterior = columna(correo, "password_hash");
             var respuesta = Api.exigir(recuperar("  " + correo.toUpperCase() + "  "), "recuperar contraseña", 200);
             String clave = respuesta.texto("$.passwordTemporal"), hash = columna(correo, "password_temporal_hash");
+            // Compara el resultado real con lo esperado; cualquier diferencia hace fallar la prueba.
             assertThat(respuesta.texto("$.correo")).isEqualTo(correo);
             assertThat(clave).matches("[A-Za-z0-9]{12}");
             assertThat(hash).startsWith("$2").isNotEqualTo(clave); assertThat(encoder.matches(clave, hash)).isTrue();
@@ -78,6 +85,7 @@ class HU22IT extends IntegrationTest {
     @Test void temporalVencidaNoSirveParaLoginNiCambioYElErrorNoModificaElPerfil() {
         var cuenta = api.solicitante(); String clave = pedirClave(cuenta.correo());
         String token = Api.exigir(api.iniciarSesion(cuenta.correo(), clave), "temporal", 200).texto("$.accessToken");
+        // Modifica la base directamente para preparar una situación que la prueba necesita reproducir.
         jdbc.update("update usuario set password_temporal_expira = ? where correo = ?", LocalDateTime.now(ClockConfig.ZONA).minusSeconds(1), cuenta.correo());
         assertThat(api.iniciarSesion(cuenta.correo(), clave).status()).isEqualTo(401);
         String nombre = columna(cuenta.correo(), "nombre"), hash = columna(cuenta.correo(), "password_hash");
@@ -143,10 +151,13 @@ class HU22IT extends IntegrationTest {
 
     @Test void dosCambiosSimultaneosNoAceptanDosVecesLaClaveAnterior() throws Exception {
         var cuenta = api.solicitante(); String ruta = "/usuarios/" + cuenta.correo();
+        // Las tareas esperan esta señal para comenzar juntas y reproducir dos peticiones que compiten por los mismos datos.
         var inicio = new CountDownLatch(1);
+        // Usa hilos separados para que las dos operaciones puedan avanzar al mismo tiempo.
         try (var hilos = Executors.newFixedThreadPool(2)) {
             var a = hilos.submit(() -> { inicio.await(); return api.put(ruta, cuenta.token(), cuerpo(cuenta.correo(), Api.CLAVE, "NuevaClave111")).status(); });
             var b = hilos.submit(() -> { inicio.await(); return api.put(ruta, cuenta.token(), cuerpo(cuenta.correo(), Api.CLAVE, "NuevaClave222")).status(); });
+            // Libera la señal de espera para que las operaciones preparadas puedan continuar.
             inicio.countDown();
             assertThat(List.of(a.get(30, TimeUnit.SECONDS), b.get(30, TimeUnit.SECONDS))).containsExactlyInAnyOrder(200, 400);
         }
@@ -154,6 +165,7 @@ class HU22IT extends IntegrationTest {
 
     @Test void rollbackDeRecuperacionNoDejaTemporal() {
         var cuenta = api.solicitante();
+        // Ejecuta los cambios dentro de una transacción controlada para comprobar también qué ocurre al deshacerla.
         assertThatThrownBy(() -> new TransactionTemplate(transacciones).executeWithoutResult(tx -> {
             auth.recuperarPassword(new RecuperarPasswordDTORequest(cuenta.correo()));
             throw new IllegalStateException("Revertir");

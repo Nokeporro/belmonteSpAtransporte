@@ -21,6 +21,7 @@ import cl.belmontespa.myapplication.view.components.estiloChip
 import cl.belmontespa.myapplication.view.components.etiqueta
 import cl.belmontespa.myapplication.viewmodel.administrador.DetalleConductorViewModel
 
+// Muestra y edita un conductor, sus habilitaciones y su condición activa; la contraseña nueva es opcional.
 @Composable
 fun DetalleConductorScreen(
     correo: String,
@@ -28,7 +29,9 @@ fun DetalleConductorScreen(
     onVolver: () -> Unit,
     viewModel: DetalleConductorViewModel = viewModel(),
 ) {
+    // Observa el estado mientras la pantalla está activa; Compose vuelve a dibujar lo que cambió.
     val estado by viewModel.estado.collectAsStateWithLifecycle()
+    // Carga al entrar o cambiar de registro, sin repetir la consulta por cada redibujado.
     LaunchedEffect(correo) { viewModel.cargar(correo, forzar = true) }
     ContenedorPantalla(
         titulo = stringResource(PantallaDemo.DETALLE_CONDUCTOR.titulo),

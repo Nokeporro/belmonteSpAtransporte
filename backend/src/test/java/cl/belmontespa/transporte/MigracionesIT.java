@@ -1,3 +1,9 @@
+/*
+ * Comprueba la creación y actualización de la base de datos sin perder registros anteriores.
+ * IT significa prueba de integración: recorre varias capas y usa la base de datos de pruebas.
+ * Cada @Test es un caso independiente. Primero prepara datos, luego ejecuta una acción y finalmente
+ * comprueba el resultado.
+ */
 package cl.belmontespa.transporte;
 
 import static org.assertj.core.api.Assertions.assertThat;
@@ -25,9 +31,12 @@ class MigracionesIT extends IntegrationTest {
 	@Autowired
 	private JdbcTemplate jdbc;
 
+	// Se ejecuta al terminar cada caso para cerrar recursos y restaurar los ajustes que se sustituyeron.
 	@AfterEach
 	void restaurarEsquema() {
+		// Borra el esquema de pruebas; la validación anterior exige el sufijo _test antes de permitir esta limpieza.
 		flyway.clean();
+		// Vuelve a crear las tablas aplicando las migraciones en orden, igual que al preparar una base nueva.
 		flyway.migrate();
 	}
 
@@ -69,6 +78,7 @@ class MigracionesIT extends IntegrationTest {
 		flyway.clean();
 		flyway.migrate();
 
+		// Compara el resultado real con lo esperado; cualquier diferencia hace fallar la prueba.
 		assertThat(flyway.info().pending()).isEmpty();
 		assertThat(flyway.info().applied()).extracting(m -> m.getVersion().getVersion()).contains("1", "2", "3", "4", "5");
 
@@ -103,6 +113,7 @@ class MigracionesIT extends IntegrationTest {
 	void transicionesDePago() {
 		flyway.clean();
 		flyway.migrate();
+		// Modifica la base directamente para preparar una situación que la prueba necesita reproducir.
 		jdbc.update("INSERT INTO empresa (razon_social, rut) VALUES ('Empresa de pago', '76.222.222-2')");
 
 		String reembolsado = nuevoPago("pago-reembolsado");

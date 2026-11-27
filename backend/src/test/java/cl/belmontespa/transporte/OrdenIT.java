@@ -1,3 +1,9 @@
+/*
+ * Comprueba el orden de los listados y cómo se resuelven los empates.
+ * IT significa prueba de integración: recorre varias capas y usa la base de datos de pruebas.
+ * Cada @Test es un caso independiente. Primero prepara datos, luego ejecuta una acción y finalmente
+ * comprueba el resultado.
+ */
 package cl.belmontespa.transporte;
 
 import static org.assertj.core.api.Assertions.assertThat;
@@ -33,6 +39,7 @@ class OrdenIT extends IntegrationTest {
 		for (String esperado : esperadosEnOrden) {
 			posiciones.add(lista.indexOf(esperado));
 		}
+		// Compara el resultado real con lo esperado; cualquier diferencia hace fallar la prueba.
 		assertThat(posiciones).as("posiciones de %s en %s", List.of(esperadosEnOrden), lista)
 				.doesNotContain(-1).isSorted();
 	}

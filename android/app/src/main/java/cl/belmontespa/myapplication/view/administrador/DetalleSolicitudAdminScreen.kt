@@ -28,6 +28,7 @@ import cl.belmontespa.myapplication.view.components.etiqueta
 import cl.belmontespa.myapplication.view.components.rememberAhora
 import cl.belmontespa.myapplication.viewmodel.administrador.DetalleSolicitudAdminViewModel
 
+// Muestra viaje, abordajes y pago y ofrece asignar, reasignar o cancelar según su estado y horario.
 @Composable
 fun DetalleSolicitudAdminScreen(
     pantalla: PantallaDemo,
@@ -36,8 +37,11 @@ fun DetalleSolicitudAdminScreen(
     onVolver: () -> Unit,
     viewModel: DetalleSolicitudAdminViewModel = viewModel(),
 ) {
+    // Observa el estado mientras la pantalla está activa; Compose vuelve a dibujar lo que cambió.
     val estado by viewModel.estado.collectAsStateWithLifecycle()
+    // Carga al entrar o cambiar de registro, sin repetir la consulta por cada redibujado.
     LaunchedEffect(folio) { viewModel.cargar(folio) }
+    // El reloj se actualiza mientras se ve la pantalla para no dejar habilitada una acción vencida.
     val ahora = rememberAhora(viewModel::ahora)
     ContenedorPantalla(
         titulo = stringResource(pantalla.titulo),

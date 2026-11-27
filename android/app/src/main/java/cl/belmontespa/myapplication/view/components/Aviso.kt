@@ -20,12 +20,14 @@ import androidx.compose.ui.unit.dp
 import cl.belmontespa.myapplication.R
 import cl.belmontespa.myapplication.ui.theme.BelmonteTema
 
+// Distingue información, advertencias y errores para aplicarles colores consistentes.
 enum class TonoAviso {
     INFORMACION,
     AVISO,
     PELIGRO,
 }
 
+// Dibuja un aviso de ancho completo usando el texto y el tono recibidos.
 @Composable
 fun Aviso(
     texto: String,
@@ -48,6 +50,7 @@ fun Aviso(
     }
 }
 
+// Explica visualmente que el conductor está trabajando con cambios pendientes de conexión.
 @Composable
 fun BannerSinConexion(modifier: Modifier = Modifier) {
     val (color, fondo) = coloresTono(TonoAviso.AVISO)
@@ -76,6 +79,7 @@ fun BannerSinConexion(modifier: Modifier = Modifier) {
     }
 }
 
+// Selecciona texto y fondo del aviso a partir del tema claro u oscuro actual.
 @Composable
 private fun coloresTono(tono: TonoAviso): Pair<Color, Color> {
     val esquema = MaterialTheme.colorScheme

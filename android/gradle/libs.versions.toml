@@ -1,3 +1,4 @@
+# Catálogo central: cada versión se define una vez y luego se referencia por su nombre.
 [versions]
 agp = "9.4.1"
 kotlin = "2.4.21"
@@ -23,6 +24,7 @@ androidxTestRunner = "1.7.0"
 androidxTestExtJunit = "1.3.0"
 espressoCore = "3.7.0"
 
+# Cada alias representa una biblioteca. Un BOM coordina las versiones de una misma familia.
 [libraries]
 androidx-core-ktx = { group = "androidx.core", name = "core-ktx", version.ref = "coreKtx" }
 androidx-activity-compose = { group = "androidx.activity", name = "activity-compose", version.ref = "activityCompose" }
@@ -59,6 +61,7 @@ androidx-test-runner = { group = "androidx.test", name = "runner", version.ref =
 androidx-test-ext-junit = { group = "androidx.test.ext", name = "junit", version.ref = "androidxTestExtJunit" }
 androidx-espresso-core = { group = "androidx.test.espresso", name = "espresso-core", version.ref = "espressoCore" }
 
+# Herramientas de compilación que se activan desde los archivos build.gradle.kts.
 [plugins]
 android-application = { id = "com.android.application", version.ref = "agp" }
 kotlin-compose = { id = "org.jetbrains.kotlin.plugin.compose", version.ref = "kotlin" }

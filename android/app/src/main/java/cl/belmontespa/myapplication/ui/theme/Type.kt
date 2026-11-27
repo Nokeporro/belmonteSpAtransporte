@@ -8,6 +8,7 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.sp
 import cl.belmontespa.myapplication.R
 
+// Familia incluida en la app para datos como folios, patentes y montos, con distintos grosores.
 val IbmPlexMono = FontFamily(
     Font(R.font.ibm_plex_mono_regular, FontWeight.Normal),
     Font(R.font.ibm_plex_mono_medium, FontWeight.Medium),
@@ -15,8 +16,10 @@ val IbmPlexMono = FontFamily(
     Font(R.font.ibm_plex_mono_bold, FontWeight.Bold),
 )
 
+// Los textos generales usan los tamaños predeterminados de Material.
 val Tipografia = Typography()
 
+// Estilos específicos para datos y etiquetas; sp respeta el tamaño de letra elegido en Android.
 object EstilosMono {
 
     val dato = TextStyle(
@@ -44,6 +47,7 @@ object EstilosMono {
         letterSpacing = 0.3.sp,
     )
 
+    // Versión más legible del estilo de estado para el detalle del conductor.
     val chipGrande = chip.copy(
         fontSize = 13.sp,
     )

@@ -1,3 +1,9 @@
+/*
+ * Comprueba la conversión de fallos de red en errores comprensibles para la aplicación.
+ * Se ejecuta en la JVM, sin arrancar un teléfono; los colaboradores se simulan cuando hace falta.
+ * Cada @Test es un caso independiente. Primero prepara datos, luego ejecuta una acción y finalmente
+ * comprueba el resultado.
+ */
 package cl.belmontespa.myapplication.repository.api
 
 import cl.belmontespa.myapplication.model.ErrorApp
@@ -22,6 +28,7 @@ class ErrorMapperTest {
     fun un400ConUnaLineaPorCampoSeSeparaEnErroresPorCampo() {
         val error = ErrorMapper.aErrorApp(http(400, mensaje("dni: Ingresa un RUT válido.")))
 
+        // Estas comprobaciones comparan el resultado con lo esperado y detienen la prueba si no coincide.
         assertEquals(ErrorApp.Validacion(mapOf("dni" to "Ingresa un RUT válido.")), error)
     }
 

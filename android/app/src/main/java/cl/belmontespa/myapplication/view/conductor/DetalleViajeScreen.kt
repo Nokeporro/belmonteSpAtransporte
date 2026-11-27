@@ -66,6 +66,7 @@ import cl.belmontespa.myapplication.viewmodel.administrador.CAMPO_MOTIVO
 import cl.belmontespa.myapplication.viewmodel.conductor.DetalleViajeUiState
 import cl.belmontespa.myapplication.viewmodel.conductor.DetalleViajeViewModel
 
+// Conecta el detalle con las acciones del conductor y con la navegación entre pantallas.
 @Composable
 fun DetalleViajeScreen(
     folio: String,
@@ -75,11 +76,15 @@ fun DetalleViajeScreen(
     escenario: EscenarioDemo? = null,
     viewModel: DetalleViajeViewModel = viewModel(),
 ) {
+    // Observa el estado mientras la pantalla está activa; Compose vuelve a dibujar lo que cambió.
     val estado by viewModel.estado.collectAsStateWithLifecycle()
+    // Carga al entrar o cambiar de registro, sin repetir la consulta por cada redibujado.
     LaunchedEffect(folio) { viewModel.cargar(folio) }
     val cargado = estado.viaje != null
     LaunchedEffect(abrirNavegacion, cargado) { if (abrirNavegacion && cargado) viewModel.mostrarOpciones() }
+    // Atiende el resultado como una acción de navegación, fuera del dibujo de los componentes.
     LaunchedEffect(estado.rechazado) { if (estado.rechazado) onNavegar(PantallaDemo.MIS_VIAJES, "") }
+    // Al volver a la app recalcula datos que dependen de la hora o que pudieron cambiar afuera.
     LifecycleEventEffect(Lifecycle.Event.ON_RESUME) { viewModel.alVolverAPrimerPlano() }
     DetalleViajeContenido(
         folio = folio,
@@ -103,8 +108,10 @@ fun DetalleViajeScreen(
     )
 }
 
+// Escenarios visuales de demostración; permiten enseñar falta de conexión y conflictos.
 enum class EscenarioDemo { SIN_CONEXION, CONFLICTO }
 
+// Dibuja datos y controles y abre los diálogos de finalización, rechazo o elección de app de rutas.
 @Composable
 fun DetalleViajeContenido(
     folio: String,
@@ -196,6 +203,7 @@ fun DetalleViajeContenido(
     }
 }
 
+// Dibuja los avisos ilustrativos del modo demo sin cambiar el viaje real.
 @Composable
 private fun Escenario(escenario: EscenarioDemo?, onActualizar: () -> Unit, onDescartarCambio: () -> Unit) {
     when (escenario) {
@@ -214,6 +222,7 @@ private fun Escenario(escenario: EscenarioDemo?, onActualizar: () -> Unit, onDes
     }
 }
 
+// Muestra el cambio local que no pudo aceptarse y permite descartarlo.
 @Composable
 private fun CambioEnConflicto(estado: DetalleViajeUiState, onDescartarCambio: () -> Unit) {
     val cambio = estado.viaje?.cambioPendiente?.takeIf { it.enConflicto } ?: return
@@ -228,6 +237,7 @@ private fun CambioEnConflicto(estado: DetalleViajeUiState, onDescartarCambio: ()
     )
 }
 
+// Muestra estados, ruta, contacto y vehículo; los datos opcionales se omiten si no existen.
 @OptIn(ExperimentalLayoutApi::class)
 @Composable
 private fun Datos(estado: DetalleViajeUiState) {
@@ -247,6 +257,7 @@ private fun Datos(estado: DetalleViajeUiState) {
     viaje.motivo?.let { Dato(stringResource(R.string.campo_motivo), it) }
 }
 
+// Dibuja una etiqueta y un valor y permite destacar identificadores con letra monoespaciada.
 @Composable
 private fun Dato(etiqueta: String, valor: String, mono: Boolean = false) {
     Column {
@@ -255,6 +266,7 @@ private fun Dato(etiqueta: String, valor: String, mono: Boolean = false) {
     }
 }
 
+// Ofrece iniciar, finalizar, navegar o rechazar según las condiciones calculadas por el ViewModel.
 @Composable
 private fun Controles(
     estado: DetalleViajeUiState,
@@ -292,6 +304,7 @@ private fun Controles(
     }
 }
 
+// Abre un panel inferior con las apps de navegación disponibles y devuelve la elección del usuario.
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
 private fun HojaAbrirCon(apps: List<AppNavegacion>, onElegir: (AppNavegacion) -> Unit, onCerrar: () -> Unit) {

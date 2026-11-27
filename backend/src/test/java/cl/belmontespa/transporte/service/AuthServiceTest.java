@@ -1,3 +1,8 @@
+/*
+ * Comprueba el registro del teléfono al iniciar sesión y la exclusividad de su identificador.
+ * Cada @Test es un caso independiente. Primero prepara datos, luego ejecuta una acción y finalmente
+ * comprueba el resultado.
+ */
 package cl.belmontespa.transporte.service;
 
 import static org.assertj.core.api.Assertions.assertThat;
@@ -44,8 +49,10 @@ class AuthServiceTest {
 
 		servicio.registrarTokenFcm(usuario.getCorreo(), "token-nuevo");
 
+		// Compara el resultado real con lo esperado; cualquier diferencia hace fallar la prueba.
 		assertThat(usuario.getTokenFcm()).isEqualTo("token-nuevo");
 		var orden = inOrder(usuarios);
+		// Comprueba que se llamó al colaborador simulado de la manera esperada.
 		orden.verify(usuarios).bloquearPorCorreo(usuario.getCorreo());
 		orden.verify(usuarios).quitarTokenFcm("token-nuevo", usuario.getIdUsuario());
 	}

@@ -17,6 +17,7 @@ import cl.belmontespa.myapplication.view.components.TipoBoton
 import cl.belmontespa.myapplication.view.components.TonoAviso
 import cl.belmontespa.myapplication.viewmodel.solicitante.SolicitudCanceladaViewModel
 
+// Muestra la confirmación de cancelación y su efecto en el pago, con un acceso de vuelta a las solicitudes.
 @Composable
 fun SolicitudCanceladaScreen(
     folio: String,
@@ -24,7 +25,9 @@ fun SolicitudCanceladaScreen(
     onVolver: () -> Unit,
     viewModel: SolicitudCanceladaViewModel = viewModel(),
 ) {
+    // Observa el estado mientras la pantalla está activa; Compose vuelve a dibujar lo que cambió.
     val estado by viewModel.estado.collectAsStateWithLifecycle()
+    // Carga al entrar o cambiar de registro, sin repetir la consulta por cada redibujado.
     LaunchedEffect(folio) { viewModel.cargar(folio) }
     ContenedorPantalla(
         titulo = stringResource(PantallaDemo.SOLICITUD_CANCELADA.titulo),

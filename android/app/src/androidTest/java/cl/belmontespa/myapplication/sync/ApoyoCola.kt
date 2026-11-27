@@ -1,3 +1,8 @@
+/*
+ * Prepara sesiones, viajes y respuestas de red controladas para probar la cola de cambios sin depender
+ * de servicios externos.
+ * Se ejecuta en un teléfono o emulador: puede usar Android, Room y la interfaz real.
+ */
 package cl.belmontespa.myapplication.sync
 
 import cl.belmontespa.myapplication.model.EstadoEnvio
@@ -12,11 +17,14 @@ import okhttp3.mockwebserver.MockWebServer
 
 internal const val CONDUCTOR = "ireyes@belmontespa.cl"
 
+// Prepara una sesión ficticia válida durante una hora para que la cola pueda intentar el envío.
 internal fun sesionDeConductor() = Sesion("jwt", CONDUCTOR, Rol.CONDUCTOR, System.currentTimeMillis() + 3_600_000)
 
+// Cambia la conexión de pruebas para que las llamadas vayan al servidor HTTP simulado.
 internal fun apuntarA(sesiones: SesionStore, url: String) =
     ApiClient.reemplazarParaPruebas(sesiones, ApiClient.crear(sesiones, url))
 
+// Construye una fila de la cola con cuenta, folio, estado de destino y orden de creación elegidos.
 internal fun operacion(
     id: String,
     folio: String,
@@ -27,10 +35,13 @@ internal fun operacion(
     mensaje: String? = null,
 ) = OperacionPendienteEntity(id, cuenta, folio, destino.name, creadoEn, envio.name, mensaje)
 
+// Deja lista una respuesta HTTP para la siguiente petición, con el código y el cuerpo que exige el caso.
 internal fun MockWebServer.responder(codigo: Int, cuerpo: String = "") {
+    // Se deja preparada la respuesta que recibirá la próxima petición HTTP de la aplicación.
     enqueue(MockResponse().setResponseCode(codigo).setHeader("Content-Type", "application/json").setBody(cuerpo))
 }
 
+// Construye un detalle de viaje de ejemplo con el estado que devolverá el servidor simulado.
 internal fun viajeJson(folio: String, estado: String) = """
     {"folio":"$folio","estado":"$estado","correoSolicitante":"crios@andesconsult.cl","nombreSolicitante":"Constanza Ríos",
      "telefonoSolicitante":null,"razonSocial":"Andes Consultores SpA",

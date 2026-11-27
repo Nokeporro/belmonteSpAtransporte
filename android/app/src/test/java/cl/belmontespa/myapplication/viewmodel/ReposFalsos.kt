@@ -1,3 +1,8 @@
+/*
+ * Sustituye los repositorios reales por respuestas controladas en memoria. Permite provocar errores,
+ * detener envíos y contar llamadas sin usar red ni base de datos.
+ * Se ejecuta en la JVM, sin arrancar un teléfono; los colaboradores se simulan cuando hace falta.
+ */
 package cl.belmontespa.myapplication.viewmodel
 
 import cl.belmontespa.myapplication.model.Catalogos
@@ -38,8 +43,11 @@ import kotlinx.coroutines.*
 import kotlinx.coroutines.flow.*
 
 internal class ReposP1Falsos {
+    // Esta señal permite detener y liberar una respuesta para comprobar qué ocurre durante un envío lento.
     var espera: CompletableDeferred<Unit>? = null
+    // La prueba elige el fallo que devolverán las operaciones; null deja que respondan con éxito.
     var fallo: ErrorApp? = null
+    // Los contadores y los últimos datos recibidos permiten detectar envíos duplicados o campos equivocados.
     var envios = 0
     var solicitud: NuevaSolicitud? = null
     var conductor = Conductor("Conductor", "conductor@test.cl", null, LocalDateTime.of(2026, 10, 22, 12, 0), true, EstadoConductor.DISPONIBLE, 0, null)
@@ -55,12 +63,14 @@ internal class ReposP1Falsos {
     var filtroHabilitacion: Pair<String?, String?>? = null
     var enviosHabilitacion = 0
     var cambiosActivo = 0
+    // Esta fuente deja publicar un viaje nuevo mientras el ViewModel ya lo está observando.
     val viajeActual = MutableStateFlow<Viaje?>(null)
     var errorRefrescoViaje: ErrorApp? = null
     val refrescosViaje = mutableListOf<String>()
     var pago: Pago? = null
     var errorPago: ErrorApp? = null
     var consultasPago = 0
+    // El pago tiene una espera independiente para simular que llega después del detalle del viaje.
     var esperaPago: CompletableDeferred<Unit>? = null
     var enviosPago = 0
     var cambiosPago = 0
@@ -79,6 +89,7 @@ internal class ReposP1Falsos {
     var cancelaciones = 0
     var motivoCancelacion: String? = null
     var montoCancelacion: Int? = null
+    // Falla si el ViewModel llama a una operación que este escenario no debería necesitar.
     private fun sinUso(): Nothing = error("Operación no prevista en esta prueba")
     var perfil = Cuenta("Cuenta", "cuenta@test.cl", null, Rol.SOLICITANTE, LocalDateTime.of(2026, 10, 22, 12, 0))
     var enviosPasajero = 0
@@ -89,6 +100,7 @@ internal class ReposP1Falsos {
     var registro: RegistroSolicitante? = null
     var estadoRegistro = EstadoSolicitante.PENDIENTE
 
+    // Imita las operaciones de viajes y conserva lo enviado; observarViaje publica los cambios de viajeActual.
     inner class ViajeFalso : ViajeRepository(soporteVacio()) {
         override suspend fun crearSolicitud(solicitud: NuevaSolicitud): Resultado<String> {
             envios++; this@ReposP1Falsos.solicitud = solicitud; espera?.await()
@@ -115,6 +127,7 @@ internal class ReposP1Falsos {
     }
     val viajes = ViajeFalso()
 
+    // Imita perfil, claves y revisión de cuentas sin modificar una base real.
     inner class CuentaFalso : CuentaRepository(soporteVacio()) {
         override suspend fun obtenerPerfil() = Resultado.Exito(perfil)
         override suspend fun actualizarCuentaPropia(nombre: String, telefono: String?): Resultado<Cuenta> = sinUso()
@@ -124,6 +137,7 @@ internal class ReposP1Falsos {
         }
         override suspend fun listarSolicitantesPendientes(): Resultado<List<Solicitante>> =
             errorPendientes?.let { Resultado.Fallo(it) } ?: Resultado.Exito(pendientesRevision)
+        // Aplica la decisión a la cuenta pendiente y la quita de la lista, como haría una respuesta confirmada.
         private suspend fun revisarCuenta(correo: String, aprobar: Boolean): Resultado<Solicitante> {
             revisionesCuenta++; revisionCuenta = correo to aprobar; espera?.await()
             fallo?.let { return Resultado.Fallo(it) }
@@ -143,6 +157,7 @@ internal class ReposP1Falsos {
     }
     val cuentas = CuentaFalso()
 
+    // Mantiene conductores, vehículos y habilitaciones en listas controladas por cada prueba.
     inner class FlotaFalso : FlotaRepository(soporteVacio()) {
         override suspend fun listarConductores() = Resultado.Exito(listOf(conductor))
         override suspend fun obtenerConductor(correo: String) = Resultado.Exito(conductor)
@@ -187,6 +202,7 @@ internal class ReposP1Falsos {
             enviosHabilitacion++; espera?.await()
             fallo?.let { return Resultado.Fallo(it) }
             val movil = moviles.first { it.patente == patente }
+            // Si la relación ya estaba en la lista se reutiliza; así la prueba puede detectar duplicaciones.
             val habilitacion = habilitaciones.find { it.patente == patente && it.correoConductor == correoConductor }
                 ?: Habilitacion(patente, movil.capacidad, movil.estado, movil.activo, correoConductor, conductor.nombre, conductor.estado, conductor.activo)
                     .also(habilitaciones::add)
@@ -195,6 +211,7 @@ internal class ReposP1Falsos {
     }
     val flota = FlotaFalso()
 
+    // Permite consultar y modificar un pago ficticio, detener su respuesta o provocar un error.
     inner class PagoFalso : PagoRepository(soporteVacio()) {
         override suspend fun obtenerPago(hash: String): Resultado<Pago> {
             consultasPago++; esperaPago?.await()
@@ -212,6 +229,7 @@ internal class ReposP1Falsos {
         override suspend fun cambiarEstadoPago(hash: String, estado: EstadoPago): Resultado<Pago> {
             cambiosPago++; espera?.await()
             fallo?.let { return Resultado.Fallo(it) }
+            // La fecha aparece al marcar Pagado; los demás cambios conservan la fecha que ya tenía el pago.
             val guardado = pago!!.copy(estado = estado,
                 fechaPago = if (estado == EstadoPago.PAGADO) LocalDateTime.of(2026, 10, 23, 12, 0) else pago!!.fechaPago)
             pago = guardado
@@ -220,6 +238,7 @@ internal class ReposP1Falsos {
     }
     val pagos = PagoFalso()
 
+    // Simula entrada, registro y recuperación de clave, y cuenta cuántas veces se solicitaron.
     inner class AuthFalso : AuthRepository(soporteVacio()) {
         override suspend fun iniciarSesion(correo: String, password: String): Resultado<EstadoSesion> {
             iniciosDeSesion++
@@ -243,6 +262,7 @@ internal class ReposP1Falsos {
     }
     val auth = AuthFalso()
 
+    // Entrega las opciones de los formularios; una prueba puede reemplazarlas o provocar un fallo de carga.
     inner class CatalogoFalso : CatalogoRepository(soporteVacio()) {
         override suspend fun obtenerCatalogos(): Resultado<Catalogos> = errorCatalogos?.let { Resultado.Fallo(it) }
             ?: Resultado.Exito(catalogosPago ?: Catalogos(emptyList(), emptyList(), emptyList(), listOf(Region("Metropolitana", listOf("Providencia", "Las Condes")))))

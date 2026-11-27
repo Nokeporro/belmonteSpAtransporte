@@ -15,13 +15,16 @@ import cl.belmontespa.myapplication.view.components.CampoFormulario
 import cl.belmontespa.myapplication.view.components.ContenedorPantalla
 import cl.belmontespa.myapplication.viewmodel.administrador.RegistrarConductorViewModel
 
+// Muestra el alta del conductor y abre su detalle usando el correo confirmado por el registro.
 @Composable
 fun RegistrarConductorScreen(
     onNavegar: (PantallaDemo, String) -> Unit,
     onVolver: () -> Unit,
     viewModel: RegistrarConductorViewModel = viewModel(),
 ) {
+    // Observa el estado mientras la pantalla está activa; Compose vuelve a dibujar lo que cambió.
     val estado by viewModel.estado.collectAsStateWithLifecycle()
+    // Atiende el resultado como una acción de navegación, fuera del dibujo de los componentes.
     LaunchedEffect(estado.registrado) {
         estado.registrado?.let { correo -> viewModel.consumirRegistrado(); onNavegar(PantallaDemo.DETALLE_CONDUCTOR, correo) }
     }

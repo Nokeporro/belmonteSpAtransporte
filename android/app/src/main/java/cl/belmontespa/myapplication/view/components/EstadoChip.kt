@@ -17,6 +17,7 @@ import cl.belmontespa.myapplication.R
 import cl.belmontespa.myapplication.ui.theme.BelmonteTema
 import cl.belmontespa.myapplication.ui.theme.EstilosMono
 
+// Estilos compartidos de las etiquetas pequeñas que muestran estados y avisos.
 enum class EstiloChip {
     NEUTRO,
     INFORMACION,
@@ -28,12 +29,14 @@ enum class EstiloChip {
     AVISO,
 }
 
+// Reúne el color del texto, borde y fondo de una etiqueta.
 private data class ColoresChip(
     val texto: Color,
     val borde: Color,
     val fondo: Color,
 )
 
+// Obtiene del tema actual la combinación de colores del estilo elegido.
 @Composable
 private fun EstiloChip.colores(): ColoresChip {
     val esquema = MaterialTheme.colorScheme
@@ -90,6 +93,7 @@ private fun EstiloChip.colores(): ColoresChip {
     }
 }
 
+// Muestra una etiqueta de estado y da al lector de pantalla una descripción completa.
 @Composable
 fun EstadoChip(
     etiqueta: String,
@@ -110,6 +114,7 @@ fun EstadoChip(
     }
 
     Surface(
+        // El lector de pantalla anuncia una única descripción del estado, sin repetir el texto de sus partes.
         modifier = modifier.clearAndSetSemantics {
             contentDescription = descripcion
         },

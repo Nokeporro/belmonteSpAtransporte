@@ -1,3 +1,9 @@
+/*
+ * Comprueba la confirmación visible después de registrar un abordaje.
+ * Se ejecuta en un teléfono o emulador: puede usar Android, Room y la interfaz real.
+ * Cada @Test es un caso independiente. Primero prepara datos, luego ejecuta una acción y finalmente
+ * comprueba el resultado.
+ */
 package cl.belmontespa.myapplication.view.abordaje
 
 import androidx.compose.ui.test.junit4.v2.createComposeRule
@@ -15,6 +21,7 @@ import org.junit.Test
 class AbordadoScreenTest {
 
     @get:Rule
+    // Esta regla monta una interfaz Compose de prueba sin necesitar el recorrido completo de navegación.
     val compose = createComposeRule()
 
     private val textos = InstrumentationRegistry.getInstrumentation().targetContext
@@ -40,8 +47,10 @@ class AbordadoScreenTest {
     fun volverAlInicioAvisaALaPantalla() {
         mostrar(LocalDateTime.of(2026, 10, 28, 14, 5))
 
+        // Simula un toque del usuario; las comprobaciones posteriores revisan qué cambió en la pantalla o los datos.
         compose.onNodeWithText(textos.getString(R.string.abordaje_volver_inicio)).performClick()
 
+        // Estas comprobaciones comparan el resultado con lo esperado y detienen la prueba si no coincide.
         assertEquals(listOf("inicio"), llamadas)
     }
 

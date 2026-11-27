@@ -9,10 +9,14 @@ import java.util.Set;
 import org.springframework.http.HttpStatus;
 import org.springframework.web.server.ResponseStatusException;
 
+/**
+ * Convierte los filtros de la URL en un estado y una fecha válidos para la consulta.
+ */
 public record FiltroViajes(String estado, LocalDate fecha) {
 
 	static final Set<String> ESTADOS = Set.of("PENDIENTE", "ASIGNADO", "EN_CURSO", "FINALIZADO", "CANCELADO");
 
+	// Valida estado y fecha y acumula errores para devolverlos juntos.
 	public static FiltroViajes de(Map<String, String> parametros) {
 		String estado = valor(parametros, "estado");
 		String texto = valor(parametros, "fecha");
@@ -34,6 +38,7 @@ public record FiltroViajes(String estado, LocalDate fecha) {
 		return new FiltroViajes(estado, fecha);
 	}
 
+	// Trata filtros ausentes o vacíos como no enviados y quita espacios sobrantes.
 	private static String valor(Map<String, String> parametros, String nombre) {
 		String valor = parametros.get(nombre);
 		return valor == null || valor.isBlank() ? null : valor.strip();

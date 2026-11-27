@@ -1,3 +1,8 @@
+/*
+ * Comprueba el motivo y el monto recibidos al cancelar un viaje.
+ * Cada @Test es un caso independiente. Primero prepara datos, luego ejecuta una acción y finalmente
+ * comprueba el resultado.
+ */
 package cl.belmontespa.transporte.validation;
 
 import static org.assertj.core.api.Assertions.assertThat;
@@ -29,6 +34,7 @@ class CancelarViajeDTORequestTest {
 	void recorta() {
 		CancelarViajeDTORequest dto = new CancelarViajeDTORequest("  Sin conductor  ", null);
 
+		// Compara el resultado real con lo esperado; cualquier diferencia hace fallar la prueba.
 		assertThat(dto.motivo()).isEqualTo("Sin conductor");
 		assertThat(errores(dto)).isEmpty();
 	}

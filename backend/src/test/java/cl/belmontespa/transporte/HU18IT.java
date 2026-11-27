@@ -1,3 +1,9 @@
+/*
+ * Comprueba qué conductores están habilitados para usar cada vehículo.
+ * IT significa prueba de integración: recorre varias capas y usa la base de datos de pruebas.
+ * Cada @Test es un caso independiente. Primero prepara datos, luego ejecuta una acción y finalmente
+ * comprueba el resultado.
+ */
 package cl.belmontespa.transporte;
 
 import static org.assertj.core.api.Assertions.assertThat;
@@ -31,6 +37,7 @@ class HU18IT extends IntegrationTest {
         String uno = api.movil(4);
         String dos = api.movil(7);
         api.habilitarOk(uno, a.correo()); api.habilitarOk(uno, b.correo()); api.habilitarOk(dos, a.correo());
+        // Compara el resultado real con lo esperado; cualquier diferencia hace fallar la prueba.
         assertThat(api.get(RUTA + "?patente=" + uno, api.admin()).<List<?>>json("$")).hasSize(2);
         assertThat(api.get(RUTA + "?correo=" + a.correo().toUpperCase(java.util.Locale.ROOT), api.admin()).<List<?>>json("$")).hasSize(2);
         var combinada = Api.exigir(api.get(RUTA + "?patente=" + uno.toLowerCase(java.util.Locale.ROOT)
@@ -64,12 +71,15 @@ class HU18IT extends IntegrationTest {
         var conductor = api.conductor();
         String patente = api.movil(1);
         String token = api.admin();
+        // Las tareas esperan esta señal para comenzar juntas y reproducir dos peticiones que compiten por los mismos datos.
         var inicio = new CountDownLatch(1);
         Callable<Integer> alta = () -> {
             assertThat(inicio.await(10, TimeUnit.SECONDS)).isTrue();
             return api.post(RUTA, token, cuerpo(patente, conductor.correo())).status();
         };
+        // Usa hilos separados para que las dos operaciones puedan avanzar al mismo tiempo.
         try (var ejecutor = Executors.newFixedThreadPool(2)) {
+            // Libera la señal de espera para que las operaciones preparadas puedan continuar.
             var uno = ejecutor.submit(alta); var dos = ejecutor.submit(alta); inicio.countDown();
             assertThat(List.of(uno.get(30, TimeUnit.SECONDS), dos.get(30, TimeUnit.SECONDS))).containsExactlyInAnyOrder(201, 200);
         }
@@ -90,6 +100,7 @@ class HU18IT extends IntegrationTest {
     void conservaRelacionesInactivasYNoAgregaNuevasHastaReactivar() {
         var a = api.conductor(); var b = api.conductor(); String patente = api.movil(2);
         api.habilitarOk(patente, a.correo());
+        // Modifica la base directamente para preparar una situación que la prueba necesita reproducir.
         jdbc.update("update movil set activo = false where patente = ?", patente);
         jdbc.update("update conductor c join usuario u on c.id_usuario = u.id_usuario set c.activo = false where u.correo = ?", a.correo());
         var lista = api.get(RUTA + "?patente=" + patente, api.admin());

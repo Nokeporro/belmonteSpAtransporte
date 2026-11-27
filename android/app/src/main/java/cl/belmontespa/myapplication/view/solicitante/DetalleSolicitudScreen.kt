@@ -32,6 +32,7 @@ import cl.belmontespa.myapplication.view.components.etiqueta
 import cl.belmontespa.myapplication.view.components.rememberAhora
 import cl.belmontespa.myapplication.viewmodel.solicitante.DetalleSolicitudViewModel
 
+// Presenta el viaje propio, sus pasajeros y su pago; ofrece agregar pasajeros o cancelar cuando corresponde.
 @Composable
 fun DetalleSolicitudScreen(
     pantalla: PantallaDemo,
@@ -40,9 +41,13 @@ fun DetalleSolicitudScreen(
     onVolver: () -> Unit,
     viewModel: DetalleSolicitudViewModel = viewModel(),
 ) {
+    // Observa el estado mientras la pantalla está activa; Compose vuelve a dibujar lo que cambió.
     val estado by viewModel.estado.collectAsStateWithLifecycle()
+    // Carga al entrar o cambiar de registro, sin repetir la consulta por cada redibujado.
     LaunchedEffect(folio) { viewModel.cargar(folio) }
+    // Al volver a la app recalcula datos que dependen de la hora o que pudieron cambiar afuera.
     LifecycleEventEffect(Lifecycle.Event.ON_RESUME) { viewModel.alVolverAPrimerPlano() }
+    // El reloj se actualiza mientras se ve la pantalla para no dejar habilitada una acción vencida.
     val ahora = rememberAhora(viewModel::ahora)
     ContenedorPantalla(
         titulo = stringResource(pantalla.titulo),
@@ -86,6 +91,7 @@ fun DetalleSolicitudScreen(
                 }
             }
         }
+        // La consulta del pago tiene su propia carga y error, sin ocultar el viaje que ya se pudo leer.
         when {
             viaje.hashPago == null -> Text(stringResource(R.string.aviso_sin_pago))
             estado.cargandoPago -> Text(stringResource(R.string.pago_consulta_cargando))
@@ -95,6 +101,7 @@ fun DetalleSolicitudScreen(
             }
             else -> estado.pago?.let { Column(Modifier.testTag("pago_resumen")) { ResumenPago(it) } }
         }
+        // Agregar pasajeros depende del estado del viaje; cancelar también depende de que no haya vencido.
         if (editable) {
             Accion(R.string.accion_agregar_pasajero, { onNavegar(PantallaDemo.AGREGAR_PASAJERO, folio) }, TipoBoton.SECUNDARIO)
         }

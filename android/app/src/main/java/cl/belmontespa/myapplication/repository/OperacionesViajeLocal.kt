@@ -1,3 +1,5 @@
+// Aplica las reglas de viajes de la demo sin necesitar servidor.
+// Cada operación usa una transacción: sus cambios se guardan juntos o se deshacen juntos.
 package cl.belmontespa.myapplication.repository
 
 import cl.belmontespa.myapplication.database.DatosDemo
@@ -17,6 +19,7 @@ import java.math.RoundingMode
 import kotlinx.coroutines.flow.first
 
 class OperacionesViajeLocal(private val local: SoporteLocal) {
+    // Comprueba la cuenta, los lugares, la fecha y los pasajeros antes de generar un nuevo folio.
     suspend fun crear(solicitud: NuevaSolicitud): Resultado<String> = local.ejecutar {
         val sesion = local.sesion(Rol.SOLICITANTE).obtener { return@ejecutar it }
         val usuario = local.buscarUsuario(sesion.correo) ?: return@ejecutar noEncontrado
@@ -28,6 +31,7 @@ class OperacionesViajeLocal(private val local: SoporteLocal) {
         if (solicitud.pasajeros.map { Hashes.documento(it.dni) }.distinct().size != solicitud.pasajeros.size) {
             return@ejecutar conflicto("Hay pasajeros repetidos.")
         }
+        // En demo el siguiente folio se obtiene del mayor número guardado.
         val numero = (local.viajes().maxOfOrNull { it.folioCorrelativo } ?: 1000) + 1
         val folio = "TR-$numero"
         val viaje = ViajeEntity(
@@ -48,6 +52,7 @@ class OperacionesViajeLocal(private val local: SoporteLocal) {
         solicitud.pasajeros.forEach { insertarPasajero(folio, it) }
         Resultado.Exito(folio)
     }
+    // Busca la comuna en los ejemplos y fija coordenadas a seis decimales para mantener un formato uniforme.
     private fun normalizarLugar(lugar: Ubicacion, campo: String): Resultado<Ubicacion> {
         val nombre = Validaciones.nombreCatalogo(lugar.comuna)
         val region = DatosDemo.regiones.firstOrNull { candidata ->
@@ -58,11 +63,13 @@ class OperacionesViajeLocal(private val local: SoporteLocal) {
             latitud = lugar.latitud.toBigDecimal().setScale(6, RoundingMode.HALF_UP).toDouble(),
             longitud = lugar.longitud.toBigDecimal().setScale(6, RoundingMode.HALF_UP).toDouble()))
     }
+    // Guarda la huella del documento y vincula la persona al viaje, inicialmente sin hora de abordaje.
     private suspend fun insertarPasajero(folio: String, pasajero: NuevoPasajero) {
         val hash = Hashes.documento(pasajero.dni)
         local.db.pasajeroDao().insertar(PasajeroEntity(hash, pasajero.nombre.trim()))
         local.db.viajePasajeroDao().insertar(ViajePasajeroEntity(folio, hash, null))
     }
+    // Solo el solicitante dueño puede añadir pasajeros; repetir el mismo documento no duplica la persona.
     suspend fun agregar(folio: String, pasajero: NuevoPasajero): Resultado<Unit> = local.ejecutar {
         local.sesion(Rol.SOLICITANTE).obtener { return@ejecutar it }
         val viaje = local.alcance(folio).obtener { return@ejecutar it }
@@ -77,6 +84,7 @@ class OperacionesViajeLocal(private val local: SoporteLocal) {
         local.db.viajeDao().guardar(viaje.copy(cantidadPasajeros = anteriores.size + 1))
         Resultado.Exito(Unit)
     }
+    // Reúne la disponibilidad, capacidad y agenda antes de asignar conductor y vehículo.
     suspend fun asignar(folio: String, correo: String, patente: String): Resultado<Unit> = local.ejecutar {
         local.sesion(Rol.ADMINISTRADOR).obtener { return@ejecutar it }
         val viaje = local.buscarViaje(folio) ?: return@ejecutar noEncontrado
@@ -93,11 +101,13 @@ class OperacionesViajeLocal(private val local: SoporteLocal) {
             local.ahora(), conductor, movil, vehiculo.capacidad, habilitado)
         if (conflicto != null) return@ejecutar conflicto(conflicto)
         if (conductor.yaAsignado && movil.yaAsignado) return@ejecutar Resultado.Exito(Unit)
+        // Al cambiar de vehículo se debe confirmar otra vez quién abordó.
         if (!movil.yaAsignado) local.db.viajePasajeroDao().limpiarAbordaje(folio)
         local.db.viajeDao().guardar(viaje.copy(estado = "ASIGNADO", correoConductor = correo, nombreConductor = cuenta.nombre,
             patenteMovil = patente, fhAsignacion = FechaIso.texto(local.ahora()), motivo = null))
         Resultado.Exito(Unit)
     }
+    // Distingue la cancelación del cliente de la administrativa y coordina sus efectos sobre el pago.
     suspend fun cancelar(folio: String, motivo: String?, monto: Int?): Resultado<Unit> = local.ejecutar {
         val sesion = local.sesion().obtener { return@ejecutar it }
         if (sesion.rol == Rol.CONDUCTOR) return@ejecutar sinPermiso()
@@ -112,6 +122,7 @@ class OperacionesViajeLocal(private val local: SoporteLocal) {
         if (!admin && viaje.vencido(local)) return@ejecutar conflicto("El viaje está vencido. Contacta al Administrador.")
         local.cancelarConPago(viaje, if (admin) motivoLimpio else viaje.motivo, admin, monto)
     }
+    // El conductor libera una asignación: el viaje vuelve a pendiente y pierde las marcas de abordaje.
     suspend fun rechazar(folio: String, motivo: String): Resultado<Unit> = local.ejecutar {
         local.sesion(Rol.CONDUCTOR).obtener { return@ejecutar it }
         val errorMotivo = Validaciones.motivo(motivo)
@@ -123,6 +134,7 @@ class OperacionesViajeLocal(private val local: SoporteLocal) {
             patenteMovil = null, fhAsignacion = null, motivo = motivo.trim()))
         Resultado.Exito(Unit)
     }
+    // Solo permite iniciar o finalizar; actualiza a la vez viaje, conductor y vehículo.
     suspend fun estado(folio: String, estado: EstadoViaje): Resultado<Unit> = local.ejecutar {
         local.sesion(Rol.CONDUCTOR).obtener { return@ejecutar it }
         val viaje = local.alcance(folio).obtener { return@ejecutar it }
@@ -131,6 +143,7 @@ class OperacionesViajeLocal(private val local: SoporteLocal) {
             conductorConOtroEnCurso = otrosEnCurso.any { it.correoConductor == viaje.correoConductor },
             movilConOtroEnCurso = otrosEnCurso.any { it.patenteMovil == viaje.patenteMovil })
         if (conflicto != null) return@ejecutar conflicto(conflicto)
+        // Iniciar ocupa los recursos; finalizar los deja disponibles otra vez.
         val inicio = estado == EstadoViaje.EN_CURSO
         val usuario = local.buscarUsuario(viaje.correoConductor!!) ?: return@ejecutar noEncontrado
         val vehiculo = local.db.movilDao().obtener(viaje.patenteMovil!!) ?: return@ejecutar noEncontrado
@@ -141,7 +154,9 @@ class OperacionesViajeLocal(private val local: SoporteLocal) {
         Resultado.Exito(Unit)
     }
 }
+// El viaje vence después de una hora desde la hora agendada.
 internal fun ViajeEntity.vencido(local: SoporteLocal) = local.ahora().isAfter(FechaIso.leer(fhAgenda).plusHours(1))
+// Calcula primero el pago resultante y guarda después la cancelación con ese mismo estado de pago.
 internal suspend fun SoporteLocal.cancelarConPago(viaje: ViajeEntity, motivo: String?, admin: Boolean, monto: Int?): Resultado<Unit> {
     var estadoPago = viaje.estadoPago
     val pago = viaje.hashPago?.let { db.pagoDao().obtener(it) }

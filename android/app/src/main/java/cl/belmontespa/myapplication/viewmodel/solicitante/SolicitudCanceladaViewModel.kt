@@ -16,6 +16,7 @@ import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
 
+// Datos que la pantalla observa: valores del formulario, carga, resultado y avisos.
 data class SolicitudCanceladaUiState(
     val viaje: Viaje? = null,
     val pago: Pago? = null,
@@ -23,18 +24,23 @@ data class SolicitudCanceladaUiState(
     val error: ErrorApp? = null,
 )
 
+/** Muestra la solicitud ya cancelada junto con el resultado del pago o reembolso.
+ * El ViewModel conserva estos datos cuando se redibuja la pantalla; la vista solo muestra el estado y envía acciones.
+ */
 class SolicitudCanceladaViewModel @JvmOverloads constructor(
     application: Application,
     private val viajes: ViajeRepository = ViajeRepository(application),
     private val pagos: PagoRepository = PagoRepository(application),
 ) : AndroidViewModel(application) {
 
+    // Solo esta clase cambia _estado; la pantalla recibe una versión de solo lectura y se actualiza al cambiar.
     private val _estado = MutableStateFlow(SolicitudCanceladaUiState())
     val estado: StateFlow<SolicitudCanceladaUiState> = _estado.asStateFlow()
 
     private var folio: String? = null
     private var consulta: Job? = null
 
+    // Observa el viaje y su pago para mantener actualizado el resumen de la cancelación.
     fun cargar(folio: String, forzar: Boolean = false) {
         if (folio == this.folio && !forzar) return
         this.folio = folio
@@ -56,6 +62,7 @@ class SolicitudCanceladaViewModel @JvmOverloads constructor(
         }
     }
 
+    // Repite la carga del registro actual aunque su identificador no haya cambiado.
     fun reintentar() {
         folio?.let { cargar(it, forzar = true) }
     }

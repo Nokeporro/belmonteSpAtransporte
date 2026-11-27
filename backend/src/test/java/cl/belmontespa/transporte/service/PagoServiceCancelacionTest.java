@@ -1,3 +1,8 @@
+/*
+ * Comprueba qué ocurre con un pago cuando se cancela el viaje.
+ * Cada @Test es un caso independiente. Primero prepara datos, luego ejecuta una acción y finalmente
+ * comprueba el resultado.
+ */
 package cl.belmontespa.transporte.service;
 
 import static org.assertj.core.api.Assertions.assertThat;
@@ -28,6 +33,7 @@ class PagoServiceCancelacionTest {
 
 	private PagoService servicio;
 
+	// Se ejecuta antes de cada caso para preparar los objetos o datos compartidos de esta clase.
 	@BeforeEach
 	void preparar() {
 		EstadoPagoRepository estados = mock(EstadoPagoRepository.class);
@@ -54,6 +60,7 @@ class PagoServiceCancelacionTest {
 
 	private static void assert400(Runnable accion, String mensaje) {
 		assertThatThrownBy(accion::run).isInstanceOfSatisfying(ResponseStatusException.class, e -> {
+			// Compara el resultado real con lo esperado; cualquier diferencia hace fallar la prueba.
 			assertThat(e.getStatusCode()).isEqualTo(HttpStatus.BAD_REQUEST);
 			assertThat(e.getReason()).isEqualTo(mensaje);
 		});

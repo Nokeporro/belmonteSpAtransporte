@@ -15,12 +15,15 @@ import cl.belmontespa.myapplication.view.components.CampoFormulario
 import cl.belmontespa.myapplication.view.components.ContenedorPantalla
 import cl.belmontespa.myapplication.viewmodel.administrador.RegistrarAdminViewModel
 
+// Muestra el formulario para crear otra cuenta administradora con contraseña inicial temporal.
 @Composable
 fun RegistrarAdminScreen(
     onVolver: () -> Unit,
     viewModel: RegistrarAdminViewModel = viewModel(),
 ) {
+    // Observa el estado mientras la pantalla está activa; Compose vuelve a dibujar lo que cambió.
     val estado by viewModel.estado.collectAsStateWithLifecycle()
+    // Carga al entrar o cambiar de registro, sin repetir la consulta por cada redibujado.
     LaunchedEffect(Unit) { viewModel.cargar() }
     ContenedorPantalla(
         titulo = stringResource(PantallaDemo.REGISTRAR_ADMIN.titulo),

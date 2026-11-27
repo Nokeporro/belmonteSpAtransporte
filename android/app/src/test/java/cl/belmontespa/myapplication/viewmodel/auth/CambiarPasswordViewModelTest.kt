@@ -1,3 +1,9 @@
+/*
+ * Comprueba la validación y el guardado de la nueva contraseña.
+ * Se ejecuta en la JVM, sin arrancar un teléfono; los colaboradores se simulan cuando hace falta.
+ * Cada @Test es un caso independiente. Primero prepara datos, luego ejecuta una acción y finalmente
+ * comprueba el resultado.
+ */
 package cl.belmontespa.myapplication.viewmodel.auth
 
 import cl.belmontespa.myapplication.R
@@ -22,24 +28,32 @@ import org.junit.Test
 
 @OptIn(ExperimentalCoroutinesApi::class)
 class CambiarPasswordViewModelTest {
+    // Este ejecutor usa el reloj de pruebas: las tareas avanzan cuando el caso lo indica.
     private val dispatcher = StandardTestDispatcher()
     private lateinit var repos: ReposP1Falsos
     private lateinit var vm: CambiarPasswordViewModel
 
+    // Antes de cada caso prepara los objetos y ajustes que necesita esta prueba.
     @Before fun preparar() {
+        // El hilo principal se sustituye por uno controlado: la prueba decide cuándo avanza el trabajo pendiente.
         Dispatchers.setMain(dispatcher)
         repos = ReposP1Falsos()
         vm = CambiarPasswordViewModel(aplicacionFalsa(), repos.cuentas)
     }
 
+    // Se devuelve el hilo principal a su estado anterior para no afectar las pruebas siguientes.
+    // Después de cada caso restaura los ajustes y libera los recursos para no afectar al siguiente.
     @After fun cerrar() { Dispatchers.resetMain() }
 
     private fun datos(actual: String = "Temporal1234", nueva: String = "NuevaClave123", confirmacion: String = nueva) {
         vm.escribirActual(actual); vm.escribirNueva(nueva); vm.escribirConfirmacion(confirmacion)
     }
 
+    // El caso usa corrutinas y un reloj de pruebas para controlar las esperas sin bloquear tiempo real.
     @Test fun cargaLaCuentaDeLaSesion() = runTest(dispatcher) {
+        // Ejecuta las tareas pendientes de este instante del reloj de prueba, para poder revisar el resultado.
         vm.cargar(); runCurrent()
+        // Estas comprobaciones comparan el resultado con lo esperado y detienen la prueba si no coincide.
         assertEquals(repos.perfil, vm.estado.value.cuenta); assertTrue(!vm.estado.value.cargando)
     }
 
@@ -61,6 +75,7 @@ class CambiarPasswordViewModelTest {
         vm.guardar(); runCurrent()
         assertEquals("Temporal1234", vm.estado.value.passwordActual)
         assertEquals("NuevaClave123", vm.estado.value.passwordNueva); assertNull(vm.estado.value.aviso)
+        // Esta señal permite detener y liberar una respuesta para comprobar qué ocurre durante un envío lento.
         repos.fallo = null; repos.espera = CompletableDeferred()
         vm.guardar(); vm.guardar(); runCurrent()
         assertEquals(2, repos.cambiosPassword)

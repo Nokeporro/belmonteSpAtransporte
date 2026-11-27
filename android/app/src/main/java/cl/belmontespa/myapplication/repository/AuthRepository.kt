@@ -1,3 +1,5 @@
+// Punto de entrada para iniciar o cerrar sesión y crear cuentas solicitantes.
+// La versión demo resuelve todo en el teléfono; las otras versiones consultan al servidor.
 package cl.belmontespa.myapplication.repository
 
 import android.app.Application
@@ -36,14 +38,17 @@ open class AuthRepository(private val local: SoporteLocal) {
     private val sesionStore: SesionStore get() = local.sesiones
     private val clock: Clock get() = local.clock
 
+    // Emite los cambios de sesión para que las pantallas sepan si hay una cuenta conectada.
     open fun observarSesion(): Flow<EstadoSesion> = sesionStore.estado
 
+    // En demo comprueba las credenciales y el estado de la cuenta; solo guarda la sesión si la entrada fue válida.
     open suspend fun iniciarSesion(correo: String, password: String): Resultado<EstadoSesion> {
         if (!local.modoLocal) return remoto.iniciarSesion(correo, password)
         val resultado = local.ejecutar {
             val usuario = usuarioDao.obtener(Validaciones.correo(correo))
                 ?: return@ejecutar Resultado.Fallo(ErrorApp.SesionExpirada)
             val normal = usuario.passwordSha256 == Hashes.password(password)
+            // Una contraseña temporal solo sirve para solicitantes y administradores, y debe seguir vigente.
             val temporal = usuario.rol in listOf("SOLICITANTE", "ADMINISTRADOR") &&
                 usuario.passwordTemporalSha256 == Hashes.password(password) &&
                 (usuario.passwordTemporalExpira ?: Long.MIN_VALUE) > clock.millis()
@@ -56,6 +61,7 @@ open class AuthRepository(private val local: SoporteLocal) {
             }
             val sesion = Sesion("demo-${UUID.randomUUID()}", usuario.correo, Rol.valueOf(usuario.rol),
                 clock.millis() + DURACION_SESION.toMillis())
+            // Entrar con la clave habitual invalida cualquier clave temporal que quedara pendiente.
             if (normal) {
                 usuarioDao.guardar(usuario.copy(passwordTemporalSha256 = null, passwordTemporalExpira = null))
                 Resultado.Exito(EstadoSesion.Autenticada(sesion))
@@ -69,6 +75,7 @@ open class AuthRepository(private val local: SoporteLocal) {
         return resultado
     }
 
+    // Normaliza los datos antes de guardar; si la empresa ya existe, deja la cuenta esperando aprobación.
     open suspend fun registrarSolicitante(registro: RegistroSolicitante): Resultado<Solicitante> =
         if (!local.modoLocal) remoto.registrarSolicitante(registro) else local.ejecutar {
             val errores = Validaciones.registro(registro)
@@ -96,6 +103,7 @@ open class AuthRepository(private val local: SoporteLocal) {
             Resultado.Exito(aSolicitante(u))
         }
 
+    // Solo un administrador puede generar esta clave temporal; en demo se guarda su huella, con vencimiento de 24 horas.
     open suspend fun recuperarPassword(correo: String): Resultado<PasswordTemporal> = if (!local.modoLocal) remoto.recuperarPassword(correo) else local.ejecutar {
         local.sesion(Rol.ADMINISTRADOR).obtener { return@ejecutar it }
         val errores = Validaciones.recuperarPassword(correo)
@@ -113,17 +121,21 @@ open class AuthRepository(private val local: SoporteLocal) {
         )
     }
 
+    // Asocia al usuario la dirección que Firebase usa para enviar avisos a este teléfono.
     open suspend fun actualizarTokenFcm(token: String): Resultado<Unit> = if (!local.modoLocal) remoto.actualizarTokenFcm(token) else Resultado.Exito(Unit)
 
+    // Permite advertir que hay cambios sin enviar pertenecientes a un usuario distinto.
     open suspend fun hayCambiosDeOtraCuenta(correo: String): Boolean =
         !local.modoLocal && remoto.hayCambiosDeOtraCuenta(correo)
 
+    // Cierra la sesión remota o borra la sesión local de la demostración.
     open suspend fun cerrarSesion(): Resultado<Unit> {
         if (!local.modoLocal) return remoto.cerrarSesion()
         sesionStore.borrar()
         return Resultado.Exito(Unit)
     }
 
+    // Elige caracteres al azar y evita letras y números que se pueden confundir al copiarlos.
     private fun passwordTemporal(): String =
         String(CharArray(LARGO_PASSWORD_TEMPORAL) { ALFABETO[random.nextInt(ALFABETO.length)] })
 

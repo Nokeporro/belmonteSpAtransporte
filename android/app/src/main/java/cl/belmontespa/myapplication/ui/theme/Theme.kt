@@ -10,6 +10,7 @@ private val LocalColoresExtendidos = staticCompositionLocalOf {
     ExtendidosClaro
 }
 
+// Elige el tema claro u oscuro y comparte sus colores y tipografía con todas las pantallas hijas.
 @Composable
 fun BelmonteTheme(
     oscuro: Boolean = isSystemInDarkTheme(),
@@ -29,6 +30,7 @@ fun BelmonteTheme(
     }
 }
 
+// Da acceso a los colores de advertencia que amplían los colores habituales de Material.
 object BelmonteTema {
     val extendidos: ColoresExtendidos
         @Composable

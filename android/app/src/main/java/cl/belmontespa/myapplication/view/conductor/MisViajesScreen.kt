@@ -65,12 +65,15 @@ import java.time.Instant
 import java.time.LocalDate
 import java.time.ZoneOffset
 
+// Conecta la agenda del conductor y elige el detalle según si ya abrió la ventana de inicio.
 @Composable
 fun MisViajesScreen(
     onNavegar: (PantallaDemo, String) -> Unit,
     viewModel: MisViajesViewModel = viewModel(),
 ) {
+    // Observa el estado mientras la pantalla está activa; Compose vuelve a dibujar lo que cambió.
     val estado by viewModel.estado.collectAsStateWithLifecycle()
+    // Al volver a la app recalcula datos que dependen de la hora o que pudieron cambiar afuera.
     LifecycleEventEffect(Lifecycle.Event.ON_RESUME) { viewModel.alVolverAPrimerPlano() }
     MisViajesContenido(
         estado = estado,
@@ -83,6 +86,7 @@ fun MisViajesScreen(
     )
 }
 
+// Dibuja la agenda por fecha con errores, filas y avisos de cambios pendientes.
 @Composable
 fun MisViajesContenido(
     estado: MisViajesUiState,
@@ -127,6 +131,7 @@ fun MisViajesContenido(
     }
 }
 
+// Abre un calendario y convierte su fecha en UTC para mantener el día elegido sin desplazarlo por zona horaria.
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
 private fun SelectorDeFecha(fecha: LocalDate, esHoy: Boolean, onFecha: (LocalDate) -> Unit) {
@@ -162,6 +167,7 @@ private fun SelectorDeFecha(fecha: LocalDate, esHoy: Boolean, onFecha: (LocalDat
     }
 }
 
+// Dibuja un viaje tocable con horario, pasajeros, ruta y etiquetas de estado o sincronización.
 @OptIn(ExperimentalLayoutApi::class)
 @Composable
 private fun FilaViaje(fila: ViajeFila, dia: LocalDate, onVerDetalle: () -> Unit) {
@@ -190,6 +196,7 @@ private fun FilaViaje(fila: ViajeFila, dia: LocalDate, onVerDetalle: () -> Unit)
     }
 }
 
+// Resume los pasajeros con el primero y la cantidad restante o, si no hay nombres, solo la cantidad.
 @Composable
 private fun pasajeros(viaje: Viaje): String {
     val primero = viaje.pasajeros.firstOrNull()?.nombre

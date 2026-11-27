@@ -22,6 +22,7 @@ import cl.belmontespa.myapplication.model.Arqueo
 import cl.belmontespa.myapplication.model.PasajeroViaje
 import cl.belmontespa.myapplication.util.Formatos
 
+// Muestra cuántos pasajeros abordaron y cuáles faltan; el resumen también se puede leer con accesibilidad.
 @Composable
 fun ArqueoDeAbordaje(arqueo: Arqueo, pasajeros: List<PasajeroViaje>, modifier: Modifier = Modifier) {
     Column(modifier, verticalArrangement = Arrangement.spacedBy(12.dp)) {
@@ -46,6 +47,7 @@ fun ArqueoDeAbordaje(arqueo: Arqueo, pasajeros: List<PasajeroViaje>, modifier: M
     }
 }
 
+// Dibuja un pasajero con la hora de abordaje si existe o la etiqueta Por abordar.
 @Composable
 private fun FilaPasajero(pasajero: PasajeroViaje) {
     OutlinedCard(Modifier.fillMaxWidth()) {

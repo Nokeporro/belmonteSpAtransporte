@@ -38,6 +38,7 @@ import com.google.mlkit.vision.barcode.common.Barcode
 import com.google.mlkit.vision.codescanner.GmsBarcodeScannerOptions
 import com.google.mlkit.vision.codescanner.GmsBarcodeScanning
 
+// Conecta el lector QR o el ingreso manual con el siguiente paso de confirmación de abordaje.
 @Composable
 fun AbordarScreen(
     pantalla: PantallaDemo,
@@ -45,9 +46,11 @@ fun AbordarScreen(
     onVolver: () -> Unit,
     viewModel: AbordarViewModel = viewModel(),
 ) {
+    // Observa el estado mientras la pantalla está activa; Compose vuelve a dibujar lo que cambió.
     val estado by viewModel.estado.collectAsStateWithLifecycle()
     val contexto = LocalContext.current
 
+    // Atiende el resultado como una acción de navegación, fuera del dibujo de los componentes.
     LaunchedEffect(estado.listo) {
         estado.listo?.let { codigo ->
             viewModel.consumirListo()
@@ -71,6 +74,7 @@ fun AbordarScreen(
     )
 }
 
+// Abre el lector de Google limitado a QR y comunica lectura, cancelación o fallo por acciones separadas.
 private fun Context.escanearQr(alLeer: (String?) -> Unit, alFallar: () -> Unit) {
     val opciones = GmsBarcodeScannerOptions.Builder()
         .setBarcodeFormats(Barcode.FORMAT_QR_CODE)
@@ -82,6 +86,7 @@ private fun Context.escanearQr(alLeer: (String?) -> Unit, alFallar: () -> Unit) 
         .addOnFailureListener { alFallar() }
 }
 
+// Dibuja instrucciones y botones y abre el formulario manual cuando lo indica el estado.
 @Composable
 fun AbordarContenido(
     pantalla: PantallaDemo,

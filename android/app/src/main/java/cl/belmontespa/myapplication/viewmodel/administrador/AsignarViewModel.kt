@@ -23,6 +23,7 @@ import kotlinx.coroutines.flow.catch
 import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
 
+// Información del conductor preparada para elegirlo: identidad, agenda y si se permite seleccionarlo.
 data class ConductorOpcion(
     val correo: String,
     val nombre: String,
@@ -32,14 +33,17 @@ data class ConductorOpcion(
     val habilitado: Boolean,
 )
 
+// Información mínima que necesita la selección del vehículo habilitado.
 data class VehiculoOpcion(
     val patente: String,
     val capacidad: Int,
     val estado: EstadoMovil,
 )
 
+// Motivo resumido que usa la pantalla cuando ya no tiene sentido ofrecer la asignación.
 enum class NoAsignable { SIN_PASAJEROS, YA_NO_SE_PUEDE }
 
+// Datos que la pantalla observa: valores del formulario, carga, resultado y avisos.
 data class AsignarUiState(
     val cargando: Boolean = true,
     val viaje: Viaje? = null,
@@ -57,9 +61,13 @@ data class AsignarUiState(
     val vehiculo: VehiculoOpcion? get() = vehiculos.firstOrNull { it.patente == vehiculoElegido }
 
     val modificado: Boolean get() = !asignado && conductorElegido != null
+    // Exige una elección completa y evita confirmar durante un envío.
     val puedeConfirmar: Boolean get() = noAsignable == null && conductor != null && vehiculo != null && !enviando
 }
 
+/** Prepara la elección de conductor y vehículo y envía la asignación o reasignación del viaje.
+ * El ViewModel conserva estos datos cuando se redibuja la pantalla; la vista solo muestra el estado y envía acciones.
+ */
 class AsignarViewModel @JvmOverloads constructor(
     application: Application,
     private val viajes: ViajeRepository = ViajeRepository(application),
@@ -67,6 +75,7 @@ class AsignarViewModel @JvmOverloads constructor(
     private val clock: Clock = Reloj.santiago,
 ) : AndroidViewModel(application) {
 
+    // Solo esta clase cambia _estado; la pantalla recibe una versión de solo lectura y se actualiza al cambiar.
     private val _estado = MutableStateFlow(AsignarUiState())
     val estado: StateFlow<AsignarUiState> = _estado.asStateFlow()
 
@@ -75,6 +84,7 @@ class AsignarViewModel @JvmOverloads constructor(
 
     private var conductores: List<Conductor> = emptyList()
 
+    // Cambia al folio solicitado y comienza una carga limpia del viaje y de las opciones de flota.
     fun cargar(folio: String) {
         if (folio == this.folio) return
         this.folio = folio
@@ -83,11 +93,13 @@ class AsignarViewModel @JvmOverloads constructor(
         recargar()
     }
 
+    // Repite la carga del registro actual aunque su identificador no haya cambiado.
     fun reintentar() {
         _estado.update { it.copy(error = null) }
         recargar()
     }
 
+    // Comprueba que el conductor se pueda elegir y vuelve a cargar solo sus vehículos habilitados.
     fun elegirConductor(correo: String) {
         val estado = _estado.value
         val opcion = estado.conductores.firstOrNull { it.correo == correo } ?: return
@@ -101,12 +113,14 @@ class AsignarViewModel @JvmOverloads constructor(
         viewModelScope.launch { cargarVehiculos(correo) }
     }
 
+    // Acepta únicamente una patente incluida entre las opciones actuales.
     fun elegirVehiculo(patente: String) {
         val estado = _estado.value
         if (estado.enviando || estado.vehiculos.none { it.patente == patente }) return
         _estado.update { it.copy(vehiculoElegido = patente, error = null) }
     }
 
+    // Envía conductor y vehículo elegidos; si hay un conflicto vuelve a consultar conservando la elección.
     fun confirmar() {
         val estado = _estado.value
         val folio = folio ?: return
@@ -126,6 +140,7 @@ class AsignarViewModel @JvmOverloads constructor(
         }
     }
 
+    // Actualiza el viaje y los conductores y sustituye la observación anterior para no recibir datos duplicados.
     private fun recargar(conservarEleccion: Boolean = false) {
         val folio = folio ?: return
         observacion?.cancel()
@@ -152,6 +167,7 @@ class AsignarViewModel @JvmOverloads constructor(
         }
     }
 
+    // Mantiene el formulario al día con los cambios del viaje y vuelve a calcular si todavía se puede asignar.
     private suspend fun observarViaje(folio: String) {
         viajes.observarViaje(folio)
             .catch { _estado.update { it.copy(cargando = false, error = ErrorApp.Inesperado) } }
@@ -169,6 +185,7 @@ class AsignarViewModel @JvmOverloads constructor(
             }
     }
 
+    // Consulta las habilitaciones del conductor y descarta una respuesta si el usuario ya eligió a otra persona.
     private suspend fun cargarVehiculos(correo: String) {
         when (val resultado = flota.listarHabilitaciones(correo = correo)) {
             is Resultado.Exito -> {
@@ -187,12 +204,14 @@ class AsignarViewModel @JvmOverloads constructor(
         }
     }
 
+    // Exige un vehículo activo y con plazas suficientes; permite conservar el que ya tiene el viaje.
     private fun vehiculoElegible(h: Habilitacion, viaje: Viaje?): VehiculoOpcion? {
         val esElActual = h.patente == viaje?.patenteMovil
         val sirve = h.activoMovil && (esElActual || (h.estadoMovil == EstadoMovil.DISPONIBLE && h.capacidad >= (viaje?.cantidadPasajeros ?: 0)))
         return if (sirve) VehiculoOpcion(h.patente, h.capacidad, h.estadoMovil) else null
     }
 
+    // Arma la lista de conductores activos e indica cuáles se pueden seleccionar.
     private fun opciones(viaje: Viaje?): List<ConductorOpcion> =
         conductores.filter { it.activo }.map { conductor ->
             ConductorOpcion(
@@ -205,6 +224,7 @@ class AsignarViewModel @JvmOverloads constructor(
             )
         }
 
+    // Distingue la falta de pasajeros de los demás motivos que impiden asignar.
     private fun noAsignable(viaje: Viaje): NoAsignable? = when {
         viaje.asignable(clock) -> null
         viaje.cantidadPasajeros == 0 -> NoAsignable.SIN_PASAJEROS

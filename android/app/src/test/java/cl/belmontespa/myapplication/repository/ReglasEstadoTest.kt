@@ -1,3 +1,9 @@
+/*
+ * Comprueba los cambios permitidos de estado del viaje en modo local.
+ * Se ejecuta en la JVM, sin arrancar un teléfono; los colaboradores se simulan cuando hace falta.
+ * Cada @Test es un caso independiente. Primero prepara datos, luego ejecuta una acción y finalmente
+ * comprueba el resultado.
+ */
 package cl.belmontespa.myapplication.repository
 
 import cl.belmontespa.myapplication.model.EstadoViaje
@@ -20,6 +26,7 @@ class ReglasEstadoTest {
 
     @Test
     fun iniciarUnViajeAsignadoDentroDeLaVentanaSePermite() {
+        // Estas comprobaciones comparan el resultado con lo esperado y detienen la prueba si no coincide.
         assertNull(conflicto())
     }
 

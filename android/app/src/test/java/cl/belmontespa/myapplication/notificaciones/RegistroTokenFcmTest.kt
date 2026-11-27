@@ -1,3 +1,9 @@
+/*
+ * Comprueba el registro del teléfono, los reintentos y el permiso de notificaciones.
+ * Se ejecuta en la JVM, sin arrancar un teléfono; los colaboradores se simulan cuando hace falta.
+ * Cada @Test es un caso independiente. Primero prepara datos, luego ejecuta una acción y finalmente
+ * comprueba el resultado.
+ */
 package cl.belmontespa.myapplication.notificaciones
 
 import cl.belmontespa.myapplication.model.ErrorApp
@@ -23,6 +29,7 @@ class RegistroTokenFcmTest {
                 enviados += it
                 Resultado.Exito(Unit)
             }
+            // Estas comprobaciones comparan el resultado con lo esperado y detienen la prueba si no coincide.
             assertEquals(ResultadoRegistroToken.LISTO, resultado)
         }
         assertEquals(listOf("token:AbC-123", "token:AbC-123", "token:AbC-123"), enviados)

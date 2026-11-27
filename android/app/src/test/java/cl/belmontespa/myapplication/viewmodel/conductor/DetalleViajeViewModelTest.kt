@@ -1,3 +1,9 @@
+/*
+ * Comprueba los datos, la navegación y las acciones del viaje del conductor.
+ * Se ejecuta en la JVM, sin arrancar un teléfono; los colaboradores se simulan cuando hace falta.
+ * Cada @Test es un caso independiente. Primero prepara datos, luego ejecuta una acción y finalmente
+ * comprueba el resultado.
+ */
 package cl.belmontespa.myapplication.viewmodel.conductor
 
 import cl.belmontespa.myapplication.RelojMovil
@@ -52,10 +58,14 @@ class DetalleViajeViewModelTest {
     private val navegador = NavegadorFalso()
     private val avisos = MutableSharedFlow<AvisoPush>(extraBufferCapacity = 8)
 
+    // Antes de cada caso prepara los objetos y ajustes que necesita esta prueba.
     @Before
+    // El hilo principal se sustituye por uno controlado: la prueba decide cuándo avanza el trabajo pendiente.
     fun prepararHilo() = Dispatchers.setMain(UnconfinedTestDispatcher())
 
+    // Después de cada caso restaura los ajustes y libera los recursos para no afectar al siguiente.
     @After
+    // Se devuelve el hilo principal a su estado anterior para no afectar las pruebas siguientes.
     fun soltarHilo() = Dispatchers.resetMain()
 
     private fun crear(folio: String = "TR-1042") =
@@ -83,6 +93,7 @@ class DetalleViajeViewModelTest {
         val vm = crear()
 
         val estado = vm.estado.value
+        // Estas comprobaciones comparan el resultado con lo esperado y detienen la prueba si no coincide.
         assertFalse(estado.cargando)
         assertEquals("TR-1042", estado.viaje?.folio)
         assertNull(estado.error)
@@ -311,6 +322,7 @@ class DetalleViajeViewModelTest {
     fun unSegundoToqueMientrasFinalizaNoDuplicaElEnvio() {
         viajes.viaje.value = viaje(estado = EstadoViaje.EN_CURSO)
         val vm = crear()
+        // Esta señal permite detener y liberar una respuesta para comprobar qué ocurre durante un envío lento.
         val respuesta = CompletableDeferred<Resultado<Unit>>()
         viajes.respuestaEstado = { respuesta.await() }
 

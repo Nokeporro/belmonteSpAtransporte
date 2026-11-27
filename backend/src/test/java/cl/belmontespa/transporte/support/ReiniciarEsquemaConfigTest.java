@@ -1,3 +1,9 @@
+/*
+ * Comprueba que la limpieza automática solo se permita en una base de pruebas y se rechacen nombres
+ * inseguros.
+ * Cada @Test es un caso independiente. Primero prepara datos, luego ejecuta una acción y finalmente
+ * comprueba el resultado.
+ */
 package cl.belmontespa.transporte.support;
 
 import static org.assertj.core.api.Assertions.assertThatCode;

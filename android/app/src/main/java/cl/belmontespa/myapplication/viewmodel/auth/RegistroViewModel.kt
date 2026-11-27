@@ -17,6 +17,7 @@ import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
 
+// Datos que la pantalla observa: valores del formulario, carga, resultado y avisos.
 data class RegistroUiState(
     val nombre: String = "",
     val correo: String = "",
@@ -33,17 +34,23 @@ data class RegistroUiState(
         get() = aviso == R.string.aviso_registro_aprobado || aviso == R.string.aviso_registro_pendiente
 }
 
+/** Gestiona el registro de un solicitante y distingue si su cuenta queda aprobada o por revisar.
+ * El ViewModel conserva estos datos cuando se redibuja la pantalla; la vista solo muestra el estado y envía acciones.
+ */
 class RegistroViewModel @JvmOverloads constructor(
     application: Application,
     private val auth: AuthRepository = AuthRepository(application),
 ) : AndroidViewModel(application) {
 
+    // Solo esta clase cambia _estado; la pantalla recibe una versión de solo lectura y se actualiza al cambiar.
     private val _estado = MutableStateFlow(RegistroUiState())
     val estado: StateFlow<RegistroUiState> = _estado.asStateFlow()
 
+    // Aplica un cambio del formulario, marca que hay datos sin guardar y limpia los avisos anteriores.
     private fun editar(cambio: RegistroUiState.() -> RegistroUiState) =
         _estado.update { it.cambio().copy(modificado = true, error = null, aviso = null) }
 
+    // Los cambios de estos campos solo actualizan el formulario; se guardan cuando se confirma la acción.
     fun escribirNombre(texto: String) = editar { copy(nombre = texto) }
     fun escribirCorreo(texto: String) = editar { copy(correo = texto) }
     fun escribirTelefono(texto: String) = editar { copy(telefono = texto) }
@@ -51,6 +58,7 @@ class RegistroViewModel @JvmOverloads constructor(
     fun escribirRazonSocial(texto: String) = editar { copy(razonSocial = texto) }
     fun escribirRutEmpresa(texto: String) = editar { copy(rutEmpresa = texto) }
 
+    // Arma los datos de cuenta y empresa, registra al solicitante y elige el aviso según su estado.
     fun registrar() {
         if (_estado.value.enviando) return
         _estado.update { it.copy(enviando = true, error = null, aviso = null) }

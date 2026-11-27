@@ -1,3 +1,9 @@
+/*
+ * Comprueba la agenda del conductor y su actualización.
+ * Se ejecuta en la JVM, sin arrancar un teléfono; los colaboradores se simulan cuando hace falta.
+ * Cada @Test es un caso independiente. Primero prepara datos, luego ejecuta una acción y finalmente
+ * comprueba el resultado.
+ */
 package cl.belmontespa.myapplication.viewmodel.conductor
 
 import androidx.lifecycle.SavedStateHandle
@@ -54,10 +60,14 @@ class MisViajesViewModelTest {
     private val cuentas = PerfilFalso()
     private val avisos = MutableSharedFlow<AvisoPush>(extraBufferCapacity = 8)
 
+    // Antes de cada caso prepara los objetos y ajustes que necesita esta prueba.
     @Before
+    // El hilo principal se sustituye por uno controlado: la prueba decide cuándo avanza el trabajo pendiente.
     fun prepararHilo() = Dispatchers.setMain(UnconfinedTestDispatcher())
 
+    // Después de cada caso restaura los ajustes y libera los recursos para no afectar al siguiente.
     @After
+    // Se devuelve el hilo principal a su estado anterior para no afectar las pruebas siguientes.
     fun soltarHilo() = Dispatchers.resetMain()
 
     private fun crear(guardado: SavedStateHandle = SavedStateHandle()) =
@@ -76,6 +86,7 @@ class MisViajesViewModelTest {
         val vm = crear()
 
         val estado = vm.estado.value
+        // Estas comprobaciones comparan el resultado con lo esperado y detienen la prueba si no coincide.
         assertEquals(hoy, estado.fecha)
         assertTrue(estado.esHoy)
         assertFalse(estado.cargando)

@@ -1,3 +1,9 @@
+/*
+ * Comprueba la confirmación de inicio y el aviso de pasajeros que faltan por abordar.
+ * Se ejecuta en la JVM, sin arrancar un teléfono; los colaboradores se simulan cuando hace falta.
+ * Cada @Test es un caso independiente. Primero prepara datos, luego ejecuta una acción y finalmente
+ * comprueba el resultado.
+ */
 package cl.belmontespa.myapplication.viewmodel.conductor
 
 import cl.belmontespa.myapplication.RelojMovil
@@ -43,10 +49,14 @@ class ConfirmarInicioViewModelTest {
     private val reloj = RelojMovil(LocalDateTime.of(2026, 10, 28, 12, 0), zona)
     private val viajes = ViajeParaIniciarFalso()
 
+    // Antes de cada caso prepara los objetos y ajustes que necesita esta prueba.
     @Before
+    // El hilo principal se sustituye por uno controlado: la prueba decide cuándo avanza el trabajo pendiente.
     fun prepararHilo() = Dispatchers.setMain(UnconfinedTestDispatcher())
 
+    // Después de cada caso restaura los ajustes y libera los recursos para no afectar al siguiente.
     @After
+    // Se devuelve el hilo principal a su estado anterior para no afectar las pruebas siguientes.
     fun soltarHilo() = Dispatchers.resetMain()
 
     private fun crear(folio: String = "TR-1042") = ConfirmarInicioViewModel(aplicacionFalsa(), viajes, reloj).also { it.cargar(folio) }
@@ -71,6 +81,7 @@ class ConfirmarInicioViewModelTest {
 
         val estado = crear().estado.value
 
+        // Estas comprobaciones comparan el resultado con lo esperado y detienen la prueba si no coincide.
         assertFalse(estado.cargando)
         assertEquals("TR-1042", estado.viaje?.folio)
         assertNull(estado.error)
@@ -206,6 +217,7 @@ class ConfirmarInicioViewModelTest {
     fun unSegundoToqueMientrasIniciaNoDuplicaElEnvio() {
         viajes.viaje.value = viaje()
         val vm = crear()
+        // Esta señal permite detener y liberar una respuesta para comprobar qué ocurre durante un envío lento.
         val respuesta = CompletableDeferred<Resultado<Unit>>()
         viajes.respuestaEstado = { respuesta.await() }
 

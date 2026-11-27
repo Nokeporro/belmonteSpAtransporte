@@ -10,6 +10,10 @@ import java.math.BigDecimal;
 import java.time.LocalDateTime;
 import java.util.List;
 
+/**
+ * Respuesta completa del viaje para la app; reúne datos de varias tablas en un solo mensaje JSON.
+ * DTO es el paquete de datos que viaja entre la app y el servidor.
+ */
 public record ViajeDTOResponse(
 		String folio,
 		String estado,
@@ -35,6 +39,7 @@ public record ViajeDTOResponse(
 		List<PasajeroDTOResponse> pasajeros
 ) {
 
+	// Los lugares viajan con coordenadas para que la app pueda abrir la ruta en el navegador.
 	public record Ubicacion(
 			String direccion,
 			String comuna,
@@ -43,6 +48,7 @@ public record ViajeDTOResponse(
 			BigDecimal longitud
 	) {
 
+		// Convierte el lugar guardado en dirección, comuna, región y coordenadas para la app.
 		static Ubicacion from(cl.belmontespa.transporte.model.Ubicacion ubicacion) {
 			return new Ubicacion(
 					ubicacion.getDireccion(),
@@ -53,6 +59,7 @@ public record ViajeDTOResponse(
 		}
 	}
 
+	// Copia al mensaje de salida los campos permitidos del registro y sus relaciones.
 	public static ViajeDTOResponse from(Viaje viaje, List<DetalleViajePasajero> pasajeros) {
 		Solicitante solicitante = viaje.getSolicitante();
 		Conductor conductor = viaje.getConductor();
@@ -83,6 +90,7 @@ public record ViajeDTOResponse(
 				pasajeros.stream().map(PasajeroDTOResponse::from).toList());
 	}
 
+	// Crea la versión que ve el conductor: conserva el recorrido y oculta los datos de pago.
 	public ViajeDTOResponse sinPago() {
 		return new ViajeDTOResponse(folio, estado, correoSolicitante, nombreSolicitante, telefonoSolicitante,
 				razonSocial, origen, destino, fhCreacion, fhAgenda, fhAsignacion, fhInicio, fhFin, numeroVuelo,

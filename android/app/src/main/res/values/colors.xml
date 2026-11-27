@@ -1,4 +1,5 @@
 <?xml version="1.0" encoding="utf-8"?>
+<!-- Colores del fondo inicial para que la apertura combine con el tema claro u oscuro de Compose. -->
 <resources>
     <color name="fondo_claro">#FFF3F2EE</color>
     <color name="fondo_oscuro">#FF15171A</color>

@@ -1,3 +1,9 @@
+/*
+ * Comprueba la creación de administradores con una contraseña inicial temporal.
+ * Se ejecuta en un teléfono o emulador: puede usar Android, Room y la interfaz real.
+ * Cada @Test es un caso independiente. Primero prepara datos, luego ejecuta una acción y finalmente
+ * comprueba el resultado.
+ */
 package cl.belmontespa.myapplication.view.administrador
 
 import androidx.activity.compose.setContent
@@ -28,25 +34,31 @@ import org.junit.Assert.*
 
 class HU28ScreenTest {
     @get:Rule(order = 0) val entorno = EntornoPruebas()
+    // Esta regla abre la actividad y permite buscar controles y simular acciones en su interfaz Compose.
     @get:Rule(order = 1) val compose = createAndroidComposeRule<MainActivity>()
     private val sesiones get() = entorno.sesiones
     private val local get() = entorno.local
     private val correo = "nuevo-admin@test.cl"
+    // Antes de cada caso prepara los objetos y ajustes que necesita esta prueba.
     @Before fun preparar() {
+        // Espera aquí a que termine la operación suspendida; así la preparación o la comprobación queda completa.
         runBlocking { sesiones.guardar(Sesion("prueba", "recepcion@belmontespa.cl", Rol.ADMINISTRADOR, local.clock.millis() + 3600000)) }
     }
     private fun texto(id: Int) = compose.activity.getString(id)
     private fun campo(id: Int) = compose.onNode(hasText(texto(id)) and hasSetTextAction())
     private fun accion(id: Int) = compose.onNode(hasText(texto(id)) and hasClickAction())
+    // La interfaz se actualiza de forma asíncrona: se espera esta condición antes de seguir tocando la pantalla.
     private fun esperar(id: Int) = compose.waitUntil(15_000) { compose.onAllNodesWithText(texto(id)).fetchSemanticsNodes().isNotEmpty() }
     private fun abrir(escala: Float = 1f) {
         compose.activity.runOnUiThread { compose.activity.setContent {
             var ruta by remember { mutableStateOf(PantallaDemo.PERFIL_ADMIN) }
+            // Cambia la escala del texto para comprobar que los campos y botones sigan siendo alcanzables.
             CompositionLocalProvider(LocalDensity provides Density(LocalDensity.current.density, escala)) {
                 BelmonteTheme { key(ruta) { DestinoPantalla(ruta, onNavegar = { p, _ -> ruta = p },
                     onVolver = { ruta = PantallaDemo.PERFIL_ADMIN }, onCerrarSesion = {}) } }
             }
         } }
+        // Simula un toque del usuario; las comprobaciones posteriores revisan qué cambió en la pantalla o los datos.
         esperar(R.string.t06_registrar_admin); accion(R.string.t06_registrar_admin).performScrollTo().performClick()
         esperar(R.string.admin_alta_ayuda)
     }
@@ -62,6 +74,7 @@ class HU28ScreenTest {
         campo(R.string.admin_password_inicial).assert(SemanticsMatcher.expectValue(SemanticsProperties.EditableText, AnnotatedString("")))
         runBlocking {
             val creador = sesiones.estado.first() as EstadoSesion.Autenticada
+            // Estas comprobaciones comparan el resultado con lo esperado y detienen la prueba si no coincide.
             assertEquals("recepcion@belmontespa.cl", creador.sesion.correo)
             assertNull(local.usuario(correo).passwordSha256)
             val authLocal = AuthRepository(local)

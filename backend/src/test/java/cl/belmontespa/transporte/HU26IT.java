@@ -1,3 +1,9 @@
+/*
+ * Comprueba la desactivación y reactivación de conductores y vehículos.
+ * IT significa prueba de integración: recorre varias capas y usa la base de datos de pruebas.
+ * Cada @Test es un caso independiente. Primero prepara datos, luego ejecuta una acción y finalmente
+ * comprueba el resultado.
+ */
 package cl.belmontespa.transporte;
 
 import static org.assertj.core.api.Assertions.assertThat;
@@ -35,6 +41,7 @@ class HU26IT extends IntegrationTest {
         for (boolean activo : List.of(false, false, true, true)) {
             for (String ruta : List.of(conductor(f), movil(f))) {
                 var r = Api.exigir(cambiar(ruta, activo), "cambiar activo", 200);
+                // Compara el resultado real con lo esperado; cualquier diferencia hace fallar la prueba.
                 assertThat(r.<Boolean>json("$.activo")).isEqualTo(activo);
             }
             assertThat(api.get("/conductores/" + f.conductor().correo(), api.admin()).texto("$.nombre"))
@@ -101,11 +108,15 @@ class HU26IT extends IntegrationTest {
         for (boolean conductor : List.of(true, false)) {
             var f = api.flota(4); var sol = api.solicitante(); var folio = api.viaje(sol); api.conPasajero(sol, folio);
             String token = api.admin();
+            // Usa hilos separados para que las dos operaciones puedan avanzar al mismo tiempo.
             try (var hilos = Executors.newSingleThreadExecutor()) {
+                // Ejecuta los cambios dentro de una transacción controlada para comprobar también qué ocurre al deshacerla.
                 new TransactionTemplate(transacciones).executeWithoutResult(tx -> {
                     if (conductor) conductores.cambiarActivo(f.conductor().correo(), false);
                     else moviles.cambiarActivo(f.patente(), false);
+                    // Las tareas esperan esta señal para comenzar juntas y reproducir dos peticiones que compiten por los mismos datos.
                     var inicio = new CountDownLatch(1);
+                    // Libera la señal de espera para que las operaciones preparadas puedan continuar.
                     var asignar = hilos.submit(() -> { inicio.countDown(); return api.post("/viajes/" + folio + "/asignar", token,
                             "{\"correoConductor\":\"" + f.conductor().correo() + "\",\"patente\":\"" + f.patente() + "\"}").status(); });
                     try {

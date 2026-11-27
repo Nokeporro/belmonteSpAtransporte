@@ -1,3 +1,8 @@
+/*
+ * Monta destinos de navegación para las pruebas de interfaz, de modo que puedan abrir una pantalla con
+ * argumentos controlados.
+ * Se ejecuta en un teléfono o emulador: puede usar Android, Room y la interfaz real.
+ */
 package cl.belmontespa.myapplication.navigation
 
 import androidx.compose.foundation.layout.Box
@@ -41,6 +46,7 @@ import cl.belmontespa.myapplication.view.solicitante.NuevaSolicitudScreen
 import cl.belmontespa.myapplication.view.solicitante.SolicitudCanceladaScreen
 
 @Composable
+// Abre un destino directamente y conecta sus acciones a callbacks controlados por la prueba.
 fun DestinoPantalla(
     pantalla: PantallaDemo,
     referencia: String = "",
@@ -49,6 +55,7 @@ fun DestinoPantalla(
     onCerrarSesion: () -> Unit,
     raiz: Boolean = false,
 ) {
+    // Varias variantes comparten pantalla real y cambian solo argumentos, avisos o el escenario de demostración.
     when (pantalla) {
         PantallaDemo.LOGIN, PantallaDemo.LOGIN_DEMO, PantallaDemo.SESION_EXPIRADA -> Box(
             Modifier.fillMaxSize().testTag("pantalla_contenido"),
@@ -67,6 +74,7 @@ fun DestinoPantalla(
             folio = referencia, onNavegar = onNavegar, onVolver = onVolver,
             abrirNavegacion = pantalla == PantallaDemo.NAVEGAR,
         )
+        // Estas variantes fuerzan el aspecto sin conexión o con conflicto para poder probar sus controles.
         PantallaDemo.SIN_CONEXION, PantallaDemo.CONFLICTO -> DetalleViajeScreen(
             folio = referencia, onNavegar = onNavegar, onVolver = onVolver,
             escenario = if (pantalla == PantallaDemo.SIN_CONEXION) EscenarioDemo.SIN_CONEXION else EscenarioDemo.CONFLICTO,

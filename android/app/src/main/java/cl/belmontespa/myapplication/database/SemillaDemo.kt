@@ -1,3 +1,5 @@
+// Inserta la semilla ficticia cuando Room crea por primera vez una base de la variante demo.
+// El orden respeta las relaciones: primero cuentas y vehículos, después viajes y sus pasajeros.
 package cl.belmontespa.myapplication.database
 
 import android.content.ContentValues
@@ -19,6 +21,7 @@ import java.time.temporal.ChronoUnit
 
 class SemillaDemo(private val clock: Clock = Reloj.santiago) : RoomDatabase.Callback() {
 
+    // Fija las fechas a la hora del primer arranque y carga cada grupo en su tabla.
     override fun onCreate(db: SupportSQLiteDatabase) {
         val semilla = DatosDemo.crear(
             ahora = LocalDateTime.now(clock).truncatedTo(ChronoUnit.MINUTES),
@@ -33,10 +36,12 @@ class SemillaDemo(private val clock: Clock = Reloj.santiago) : RoomDatabase.Call
         semilla.pagos.forEach { db.insertar("pagos", valoresPago(it)) }
     }
 
+    // Aborta si algún registro contradice las restricciones, para no aceptar una semilla inconsistente.
     private fun SupportSQLiteDatabase.insertar(tabla: String, valores: ContentValues) {
         insert(tabla, SQLiteDatabase.CONFLICT_ABORT, valores)
     }
 
+    // Relaciona los campos del usuario con los nombres exactos de las columnas SQLite.
     private fun valoresUsuario(e: UsuarioEntity) = contentValuesOf(
         "correo" to e.correo,
         "nombre" to e.nombre,
@@ -53,6 +58,7 @@ class SemillaDemo(private val clock: Clock = Reloj.santiago) : RoomDatabase.Call
         "password_temporal_expira" to e.passwordTemporalExpira,
     )
 
+    // Prepara los valores del vehículo, incluido su código de abordaje.
     private fun valoresMovil(e: MovilEntity) = contentValuesOf(
         "patente" to e.patente,
         "capacidad" to e.capacidad,
@@ -62,16 +68,19 @@ class SemillaDemo(private val clock: Clock = Reloj.santiago) : RoomDatabase.Call
         "codigo_abordaje" to e.codigoAbordaje,
     )
 
+    // Prepara la pareja patente/correo que identifica una autorización.
     private fun valoresHabilitacion(e: HabilitacionEntity) = contentValuesOf(
         "patente" to e.patente,
         "correo_conductor" to e.correoConductor,
     )
 
+    // Inserta la huella y el nombre, sin el documento ficticio original.
     private fun valoresPasajero(e: PasajeroEntity) = contentValuesOf(
         "dni_hash" to e.dniHash,
         "nombre" to e.nombre,
     )
 
+    // Copia cada dato del viaje a las columnas que Room espera encontrar después.
     private fun valoresViaje(e: ViajeEntity) = contentValuesOf(
         "folio" to e.folio,
         "estado" to e.estado,
@@ -106,12 +115,14 @@ class SemillaDemo(private val clock: Clock = Reloj.santiago) : RoomDatabase.Call
         "descargado_en" to e.descargadoEn,
     )
 
+    // Prepara el vínculo del pasajero con su viaje y su posible hora de subida.
     private fun valoresViajePasajero(e: ViajePasajeroEntity) = contentValuesOf(
         "folio" to e.folio,
         "dni_hash" to e.dniHash,
         "fh_abordaje" to e.fhAbordaje,
     )
 
+    // Prepara el monto, catálogos, estado y devolución del pago de ejemplo.
     private fun valoresPago(e: PagoEntity) = contentValuesOf(
         "hash" to e.hash,
         "folio" to e.folio,

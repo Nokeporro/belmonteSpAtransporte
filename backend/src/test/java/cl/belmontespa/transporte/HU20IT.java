@@ -1,3 +1,9 @@
+/*
+ * Comprueba los cambios de estado del pago y sus efectos sobre el viaje.
+ * IT significa prueba de integración: recorre varias capas y usa la base de datos de pruebas.
+ * Cada @Test es un caso independiente. Primero prepara datos, luego ejecuta una acción y finalmente
+ * comprueba el resultado.
+ */
 package cl.belmontespa.transporte;
 
 import static org.assertj.core.api.Assertions.assertThat;
@@ -34,10 +40,13 @@ class HU20IT extends IntegrationTest {
         await().pollDelay(Duration.ofMillis(400)).atMost(Duration.ofSeconds(5)).until(() -> true);
     }
     private List<Integer> simultaneos(Callable<Integer> uno, Callable<Integer> dos) throws Exception {
+        // Las tareas esperan esta señal para comenzar juntas y reproducir dos peticiones que compiten por los mismos datos.
         var inicio = new CountDownLatch(1);
+        // Usa hilos separados para que las dos operaciones puedan avanzar al mismo tiempo.
         try (var hilos = Executors.newFixedThreadPool(2)) {
             var a = hilos.submit(() -> { inicio.await(); return uno.call(); });
             var b = hilos.submit(() -> { inicio.await(); return dos.call(); });
+            // Libera la señal de espera para que las operaciones preparadas puedan continuar.
             inicio.countDown();
             return List.of(a.get(30, TimeUnit.SECONDS), b.get(30, TimeUnit.SECONDS));
         }
@@ -49,6 +58,7 @@ class HU20IT extends IntegrationTest {
             String folio = api.viaje(solicitante), hash = api.pagarOk(folio);
             esperarAvisos(); fcm.limpiar();
             var respuesta = Api.exigir(cambio(hash, destino.toLowerCase()), "P2", 200);
+            // Compara el resultado real con lo esperado; cualquier diferencia hace fallar la prueba.
             assertThat(respuesta.texto("$.folio")).isEqualTo(folio);
             assertThat(respuesta.texto("$.estadoPago")).isEqualTo(destino);
             assertThat(respuesta.entero("$.monto")).isEqualTo(50_000);
@@ -160,6 +170,7 @@ class HU20IT extends IntegrationTest {
     @Test void anularEIniciarSimultaneamenteRespetaElEstadoDelViaje() throws Exception {
         var solicitante = api.solicitante(); var flota = api.flota(4);
         String folio = api.viajeAsignado(solicitante, flota), hash = api.pagarOk(folio), token = api.admin();
+        // Modifica la base directamente para preparar una situación que la prueba necesita reproducir.
         jdbc.update("update viaje set fh_agenda = ? where folio = ?", LocalDateTime.now(cl.belmontespa.transporte.config.ClockConfig.ZONA), folio);
         var estados = simultaneos(() -> api.cambiarEstadoPago(hash, token, "ANULADO").status(),
                 () -> api.cambiarEstado(folio, flota.conductor().token(), "EN_CURSO").status());
@@ -172,6 +183,7 @@ class HU20IT extends IntegrationTest {
         var solicitante = api.solicitante(); api.dispositivo(solicitante);
         String folio = api.viaje(solicitante), hash = api.pagarOk(folio);
         esperarAvisos(); fcm.limpiar();
+        // Ejecuta los cambios dentro de una transacción controlada para comprobar también qué ocurre al deshacerla.
         assertThatThrownBy(() -> new TransactionTemplate(transacciones).executeWithoutResult(tx -> {
             pagos.cambiarEstado(hash, new CambiarEstadoPagoDTORequest("ANULADO"));
             throw new IllegalStateException("Revertir la operación completa");

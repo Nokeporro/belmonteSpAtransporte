@@ -1,3 +1,9 @@
+/*
+ * Comprueba la búsqueda de lugares y la corrección de su comuna desde la pantalla.
+ * Se ejecuta en un teléfono o emulador: puede usar Android, Room y la interfaz real.
+ * Cada @Test es un caso independiente. Primero prepara datos, luego ejecuta una acción y finalmente
+ * comprueba el resultado.
+ */
 package cl.belmontespa.myapplication.view.solicitante
 
 import android.app.Activity
@@ -40,11 +46,14 @@ import org.junit.Test
 
 class NuevaSolicitudPlacesTest {
     @get:Rule(order = 0) val entorno = EntornoPruebas()
+    // Esta regla abre la actividad y permite buscar controles y simular acciones en su interfaz Compose.
     @get:Rule(order = 1) val compose = createAndroidComposeRule<MainActivity>()
     private val servicio = ServicioDePrueba()
     private var creada: String? = null
 
+    // Antes de cada caso prepara los objetos y ajustes que necesita esta prueba.
     @Before fun preparar() {
+        // Espera aquí a que termine la operación suspendida; así la preparación o la comprobación queda completa.
         runBlocking {
             entorno.sesiones.guardar(
                 Sesion("prueba", "crios@andesconsult.cl", Rol.SOLICITANTE, entorno.local.clock.millis() + 3_600_000),
@@ -57,6 +66,7 @@ class NuevaSolicitudPlacesTest {
     private fun accion(id: Int) = compose.onNode(hasText(texto(id), substring = true) and hasClickAction())
     private fun opcion(nombre: String) = compose.onNode(hasText(nombre) and hasClickAction())
     private fun esperarTexto(texto: String) =
+        // La interfaz se actualiza de forma asíncrona: se espera esta condición antes de seguir tocando la pantalla.
         compose.waitUntil(15_000) { compose.onAllNodesWithText(texto, substring = true).fetchSemanticsNodes().isNotEmpty() }
     private fun esperarSinTexto(texto: String) =
         compose.waitUntil(15_000) { compose.onAllNodesWithText(texto, substring = true).fetchSemanticsNodes().isEmpty() }
@@ -90,6 +100,7 @@ class NuevaSolicitudPlacesTest {
 
     private fun buscar(id: Int, placeId: String) {
         servicio.siguiente = ResultadoDeBusqueda.Elegido(placeId)
+        // Simula un toque del usuario; las comprobaciones posteriores revisan qué cambió en la pantalla o los datos.
         accion(id).performScrollTo().performClick()
     }
 
@@ -116,6 +127,7 @@ class NuevaSolicitudPlacesTest {
         accion(R.string.campo_origen).performScrollTo().performClick()
 
         esperarTexto(texto(R.string.aviso_lugar_no_disponible))
+        // Estas comprobaciones comparan el resultado con lo esperado y detienen la prueba si no coincide.
         assertEquals(2, compose.onAllNodesWithText(texto(R.string.aviso_busca_lugar)).fetchSemanticsNodes().size)
     }
 

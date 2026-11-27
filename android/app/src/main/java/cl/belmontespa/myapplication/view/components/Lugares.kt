@@ -19,6 +19,7 @@ import cl.belmontespa.myapplication.R
 import cl.belmontespa.myapplication.model.Region
 import cl.belmontespa.myapplication.ui.theme.EstilosMono
 
+// Muestra la dirección seleccionada como un botón que abre el buscador de lugares.
 @Composable
 fun CampoLugar(
     valor: String,
@@ -40,6 +41,7 @@ fun CampoLugar(
     error?.let { Text(it, color = MaterialTheme.colorScheme.error) }
 }
 
+// Permite completar una comuna faltante eligiéndola de la región correspondiente en el catálogo.
 @Composable
 fun CorreccionDeComuna(
     regiones: List<Region>,

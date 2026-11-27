@@ -1,3 +1,4 @@
+<!-- Tema base claro que usa Android antes de que Compose dibuje la interfaz; la app dibuja su propia barra superior. -->
 <resources>
     <style name="Theme.Belmonte" parent="android:Theme.Material.Light.NoActionBar">
         <item name="android:windowBackground">@color/fondo_claro</item>

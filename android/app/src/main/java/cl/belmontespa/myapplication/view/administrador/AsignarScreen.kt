@@ -60,6 +60,7 @@ import cl.belmontespa.myapplication.viewmodel.administrador.ConductorOpcion
 import cl.belmontespa.myapplication.viewmodel.administrador.NoAsignable
 import cl.belmontespa.myapplication.viewmodel.administrador.VehiculoOpcion
 
+// Conecta la asignación y confirma antes de salir si ya se eligió un conductor.
 @Composable
 fun AsignarScreen(
     folio: String,
@@ -67,10 +68,14 @@ fun AsignarScreen(
     onVolver: () -> Unit,
     viewModel: AsignarViewModel = viewModel(),
 ) {
+    // Observa el estado mientras la pantalla está activa; Compose vuelve a dibujar lo que cambió.
     val estado by viewModel.estado.collectAsStateWithLifecycle()
     var confirmarSalida by remember { mutableStateOf(false) }
+    // Carga al entrar o cambiar de registro, sin repetir la consulta por cada redibujado.
     LaunchedEffect(folio) { viewModel.cargar(folio) }
+    // Atiende el resultado como una acción de navegación, fuera del dibujo de los componentes.
     LaunchedEffect(estado.asignado) { if (estado.asignado) onNavegar(PantallaDemo.DETALLE_ADMIN, folio) }
+    // El botón Atrás también respeta la confirmación de cambios sin guardar.
     BackHandler(enabled = estado.modificado) { confirmarSalida = true }
     if (confirmarSalida) {
         AlertDialog(
@@ -94,6 +99,7 @@ fun AsignarScreen(
     )
 }
 
+// Distingue carga, error y viaje no asignable antes de mostrar las opciones disponibles.
 @Composable
 fun AsignarContenido(
     estado: AsignarUiState,
@@ -144,6 +150,7 @@ fun AsignarContenido(
     }
 }
 
+// Muestra conductores y luego sus vehículos, y arma un resumen de la elección antes de confirmar.
 @Composable
 private fun Formulario(
     estado: AsignarUiState,
@@ -190,6 +197,7 @@ private fun Formulario(
     Text(stringResource(R.string.asignar_nota), style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
 }
 
+// Agrupa una parte de la selección bajo un título reconocido por los lectores de pantalla.
 @Composable
 private fun Seccion(titulo: String, contenido: @Composable () -> Unit) {
     Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
@@ -198,6 +206,7 @@ private fun Seccion(titulo: String, contenido: @Composable () -> Unit) {
     }
 }
 
+// Dibuja un dato del resumen con una etiqueta y un valor.
 @Composable
 private fun Dato(etiqueta: String, valor: String, mono: Boolean = false) {
     Column {
@@ -206,6 +215,7 @@ private fun Dato(etiqueta: String, valor: String, mono: Boolean = false) {
     }
 }
 
+// Muestra disponibilidad y agenda del conductor y deshabilita opciones que no se pueden elegir.
 @Composable
 private fun FilaConductor(conductor: ConductorOpcion, seleccionado: Boolean, onElegir: () -> Unit) {
     OpcionSeleccionable(seleccionado, conductor.habilitado, onElegir) {
@@ -223,6 +233,7 @@ private fun FilaConductor(conductor: ConductorOpcion, seleccionado: Boolean, onE
     }
 }
 
+// Muestra patente, capacidad y estado del vehículo como una opción seleccionable.
 @Composable
 private fun FilaVehiculo(vehiculo: VehiculoOpcion, seleccionado: Boolean, onElegir: () -> Unit) {
     OpcionSeleccionable(seleccionado, habilitada = true, onElegir) {
@@ -237,6 +248,7 @@ private fun FilaVehiculo(vehiculo: VehiculoOpcion, seleccionado: Boolean, onEleg
     }
 }
 
+// Hace que toda la tarjeta actúe como una opción única, además del círculo de selección.
 @Composable
 private fun OpcionSeleccionable(
     seleccionada: Boolean,

@@ -1,3 +1,9 @@
+/*
+ * Comprueba la pantalla que puede abrir un aviso según su contenido y el rol actual.
+ * Se ejecuta en la JVM, sin arrancar un teléfono; los colaboradores se simulan cuando hace falta.
+ * Cada @Test es un caso independiente. Primero prepara datos, luego ejecuta una acción y finalmente
+ * comprueba el resultado.
+ */
 package cl.belmontespa.myapplication.navigation
 
 import cl.belmontespa.myapplication.model.EstadoSesion
@@ -15,6 +21,7 @@ class DestinoDeAvisoTest {
 
     @Test
     fun laAsignacionAbreElDetalleDelViajeDelConductor() {
+        // Estas comprobaciones comparan el resultado con lo esperado y detienen la prueba si no coincide.
         assertEquals(Destino(PantallaDemo.DETALLE_VIAJE, "TR-1009"), destino("VIAJE", "TR-1009", Rol.CONDUCTOR))
     }
 

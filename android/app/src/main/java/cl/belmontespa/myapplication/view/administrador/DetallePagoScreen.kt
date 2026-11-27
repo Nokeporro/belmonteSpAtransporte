@@ -28,14 +28,18 @@ import cl.belmontespa.myapplication.view.components.estiloChip
 import cl.belmontespa.myapplication.view.components.etiqueta
 import cl.belmontespa.myapplication.viewmodel.administrador.DetallePagoViewModel
 
+// Presenta el pago y ofrece al administrador confirmar los cambios que permite su estado actual.
 @Composable
 fun DetallePagoScreen(
     hash: String,
     onVolver: () -> Unit,
     viewModel: DetallePagoViewModel = viewModel(),
 ) {
+    // Observa el estado mientras la pantalla está activa; Compose vuelve a dibujar lo que cambió.
     val estado by viewModel.estado.collectAsStateWithLifecycle()
+    // Carga al entrar o cambiar de registro, sin repetir la consulta por cada redibujado.
     LaunchedEffect(hash) { viewModel.cargar(hash, forzar = true) }
+    // Al volver a la app recalcula datos que dependen de la hora o que pudieron cambiar afuera.
     LifecycleEventEffect(Lifecycle.Event.ON_RESUME) { viewModel.alVolverAPrimerPlano() }
     ContenedorPantalla(
         titulo = stringResource(PantallaDemo.DETALLE_PAGO.titulo),
@@ -47,6 +51,7 @@ fun DetallePagoScreen(
         onReintentar = viewModel::reintentar,
     ) {
         val pago = estado.pago ?: return@ContenedorPantalla
+        // La confirmación se reinicia si cambió el pago o su estado mientras estaba abierto el detalle.
         var confirmar by remember(pago.hash, pago.estado) { mutableStateOf<EstadoPago?>(null) }
         Dato(R.string.campo_folio, pago.folio)
         Dato(R.string.campo_monto, Formatos.monto(pago.monto))
@@ -56,6 +61,7 @@ fun DetallePagoScreen(
         Dato(R.string.campo_tipo_recibo, stringResource(pago.tipoRecibo.etiqueta))
         Dato(R.string.pago_fecha_label, pago.fechaPago?.let(Formatos::fechaHoraDetalle) ?: stringResource(R.string.pago_fecha_pendiente))
         pago.montoReembolsado?.let { Dato(R.string.campo_reembolso, Formatos.monto(it)) }
+        // Los demás roles ven la información del pago; estas acciones se reservan al administrador.
         if (estado.esAdministrador) {
             val sinError = estado.error == null
             if (pago.estado == EstadoPago.PENDIENTE) {

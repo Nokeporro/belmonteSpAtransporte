@@ -29,6 +29,7 @@ internal const val CAMPO_REEMBOLSO = "montoReembolso"
 
 internal const val MONTO_POR_CONFIRMAR = "El viaje venció: confirma el monto a reembolsar."
 
+// Datos que la pantalla observa: valores del formulario, carga, resultado y avisos.
 data class CancelarViajeUiState(
     val cargando: Boolean = true,
     val viaje: Viaje? = null,
@@ -43,15 +44,20 @@ data class CancelarViajeUiState(
 ) {
     val cancelable: Boolean get() = viaje?.estado == EstadoViaje.PENDIENTE || viaje?.estado == EstadoViaje.ASIGNADO
 
+    // Un viaje vencido que ya fue pagado exige que el administrador indique cuánto se devolverá.
     val pideReembolso: Boolean get() = vencido && pago?.estado == EstadoPago.PAGADO
 
     val modificado: Boolean get() = !cancelado && motivo.isNotBlank()
 
+    // Si el viaje dice que tiene pago pero no se pudo leer, no es seguro preparar su cancelación.
     val pagoIlegible: Boolean get() = viaje?.hashPago != null && pago == null
 
     val puedeConfirmar: Boolean get() = viaje != null && cancelable && !enviando && !cancelado && !pagoIlegible
 }
 
+/** Gestiona la cancelación administrativa y el monto a devolver cuando el viaje pagado ya venció.
+ * El ViewModel conserva estos datos cuando se redibuja la pantalla; la vista solo muestra el estado y envía acciones.
+ */
 class CancelarViajeViewModel @JvmOverloads constructor(
     application: Application,
     private val viajes: ViajeRepository = ViajeRepository(application),
@@ -59,14 +65,17 @@ class CancelarViajeViewModel @JvmOverloads constructor(
     private val clock: Clock = Reloj.santiago,
 ) : AndroidViewModel(application) {
 
+    // Solo esta clase cambia _estado; la pantalla recibe una versión de solo lectura y se actualiza al cambiar.
     private val _estado = MutableStateFlow(CancelarViajeUiState())
     val estado: StateFlow<CancelarViajeUiState> = _estado.asStateFlow()
 
     private var folio: String? = null
     private var observacion: Job? = null
 
+    // Evita que una recarga reemplace el monto que el administrador escribió a mano.
     private var reembolsoTocado = false
 
+    // Prepara un folio nuevo y permite proponer otra vez el monto completo como reembolso inicial.
     fun cargar(folio: String) {
         if (folio == this.folio) return
         this.folio = folio
@@ -75,24 +84,29 @@ class CancelarViajeViewModel @JvmOverloads constructor(
         recargar()
     }
 
+    // Repite la carga del registro actual aunque su identificador no haya cambiado.
     fun reintentar() {
         _estado.update { it.copy(error = null) }
         recargar()
     }
 
+    // Conserva el motivo escrito y quita su error, siempre que no haya un envío en curso.
     fun escribirMotivo(texto: String) {
         if (_estado.value.enviando) return
         _estado.update { it.copy(motivo = texto, errores = it.errores - CAMPO_MOTIVO, error = it.errorQueSigue()) }
     }
 
+    // Marca que el administrador ya editó el monto para que una recarga no lo sobrescriba.
     fun escribirReembolso(texto: String) {
         if (_estado.value.enviando) return
         reembolsoTocado = true
         _estado.update { it.copy(reembolso = texto, errores = it.errores - CAMPO_REEMBOLSO, error = it.errorQueSigue()) }
     }
 
+    // Conserva el error si todavía falta leer el pago; editar campos no resuelve esa falta de datos.
     private fun CancelarViajeUiState.errorQueSigue(): ErrorApp? = error.takeIf { pagoIlegible }
 
+    // Vuelve a calcular el vencimiento antes de enviar y exige motivo y reembolso válidos cuando corresponda.
     fun confirmar() {
         val folio = folio ?: return
         val estado = _estado.value
@@ -124,6 +138,7 @@ class CancelarViajeViewModel @JvmOverloads constructor(
         }
     }
 
+    // Separa los errores de motivo y monto de los avisos generales para mostrarlos junto al campo correcto.
     private fun fallo(error: ErrorApp) {
         if (error !is ErrorApp.Validacion) {
             _estado.update { it.copy(enviando = false, error = error) }
@@ -136,6 +151,7 @@ class CancelarViajeViewModel @JvmOverloads constructor(
         }
     }
 
+    // Lee el viaje y su pago sin perder un reembolso que el usuario haya editado.
     private fun recargar(conservar: Boolean = false) {
         val folio = folio ?: return
         observacion?.cancel()
@@ -165,6 +181,7 @@ class CancelarViajeViewModel @JvmOverloads constructor(
         }
     }
 
+    // Busca el pago asociado; si falla conserva el aviso y devuelve que el pago no pudo leerse.
     private suspend fun pagoDe(viaje: Viaje): Pago? {
         val hash = viaje.hashPago ?: return null
         return when (val resultado = pagos.obtenerPago(hash)) {

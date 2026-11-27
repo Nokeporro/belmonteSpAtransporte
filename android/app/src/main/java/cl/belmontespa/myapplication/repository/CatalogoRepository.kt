@@ -1,3 +1,4 @@
+// Entrega las opciones válidas para formularios: bancos, medios de pago, recibos y comunas.
 package cl.belmontespa.myapplication.repository
 
 import android.app.Application
@@ -16,6 +17,7 @@ open class CatalogoRepository(private val local: SoporteLocal) {
 
     private val remoto by lazy { CatalogoRemoto(local) }
 
+    // Obtiene los catálogos remotos o los ejemplos locales y los ordena para mostrarlos de forma predecible.
     open suspend fun obtenerCatalogos(): Resultado<Catalogos> {
         if (!local.modoLocal) return remoto.obtenerCatalogos()
         val orden = Collator.getInstance(Locale.forLanguageTag("es-CL"))

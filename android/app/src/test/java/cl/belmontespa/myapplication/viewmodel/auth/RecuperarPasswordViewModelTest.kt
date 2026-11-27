@@ -1,3 +1,9 @@
+/*
+ * Comprueba la generación y visualización de una contraseña temporal.
+ * Se ejecuta en la JVM, sin arrancar un teléfono; los colaboradores se simulan cuando hace falta.
+ * Cada @Test es un caso independiente. Primero prepara datos, luego ejecuta una acción y finalmente
+ * comprueba el resultado.
+ */
 package cl.belmontespa.myapplication.viewmodel.auth
 
 import cl.belmontespa.myapplication.model.ErrorApp
@@ -21,21 +27,29 @@ import org.junit.Test
 
 @OptIn(ExperimentalCoroutinesApi::class)
 class RecuperarPasswordViewModelTest {
+    // Este ejecutor usa el reloj de pruebas: las tareas avanzan cuando el caso lo indica.
     private val dispatcher = StandardTestDispatcher()
     private lateinit var repos: ReposP1Falsos
     private lateinit var vm: RecuperarPasswordViewModel
 
+    // Antes de cada caso prepara los objetos y ajustes que necesita esta prueba.
     @Before fun preparar() {
+        // El hilo principal se sustituye por uno controlado: la prueba decide cuándo avanza el trabajo pendiente.
         Dispatchers.setMain(dispatcher)
         repos = ReposP1Falsos()
         vm = RecuperarPasswordViewModel(aplicacionFalsa(), repos.auth)
     }
 
+    // Se devuelve el hilo principal a su estado anterior para no afectar las pruebas siguientes.
+    // Después de cada caso restaura los ajustes y libera los recursos para no afectar al siguiente.
     @After fun cerrar() { Dispatchers.resetMain() }
 
+    // El caso usa corrutinas y un reloj de pruebas para controlar las esperas sin bloquear tiempo real.
     @Test fun correoInvalidoNoSeEnvia() = runTest(dispatcher) {
         for (correo in listOf("", "no-es-correo", "a b@test.cl", "a".repeat(145) + "@test.cl")) {
+            // Ejecuta las tareas pendientes de este instante del reloj de prueba, para poder revisar el resultado.
             vm.escribirCorreo(correo); vm.recuperar(); runCurrent()
+            // Estas comprobaciones comparan el resultado con lo esperado y detienen la prueba si no coincide.
             assertEquals(setOf("correo"), (vm.estado.value.error as ErrorApp.Validacion).errores.keys)
         }
         assertEquals(0, repos.recuperaciones)
@@ -43,6 +57,7 @@ class RecuperarPasswordViewModelTest {
 
     @Test fun normalizaElCorreoBloqueaElDobleToqueYMuestraLaTemporal() = runTest(dispatcher) {
         vm.escribirCorreo("  ANA@Test.CL  ")
+        // Esta señal permite detener y liberar una respuesta para comprobar qué ocurre durante un envío lento.
         repos.espera = CompletableDeferred()
         vm.recuperar(); vm.recuperar(); runCurrent()
         assertEquals(1, repos.recuperaciones); assertEquals("ana@test.cl", repos.correoRecuperacion)

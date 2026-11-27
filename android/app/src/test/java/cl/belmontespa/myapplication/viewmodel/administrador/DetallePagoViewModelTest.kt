@@ -1,3 +1,9 @@
+/*
+ * Comprueba las acciones permitidas sobre el pago y la actualización de su detalle.
+ * Se ejecuta en la JVM, sin arrancar un teléfono; los colaboradores se simulan cuando hace falta.
+ * Cada @Test es un caso independiente. Primero prepara datos, luego ejecuta una acción y finalmente
+ * comprueba el resultado.
+ */
 package cl.belmontespa.myapplication.viewmodel.administrador
 
 import cl.belmontespa.myapplication.R
@@ -29,12 +35,15 @@ import org.junit.Test
 
 @OptIn(ExperimentalCoroutinesApi::class)
 class DetallePagoViewModelTest {
+    // Este ejecutor usa el reloj de pruebas: las tareas avanzan cuando el caso lo indica.
     private val dispatcher = StandardTestDispatcher()
     private lateinit var repos: ReposP1Falsos
     private lateinit var vm: DetallePagoViewModel
     private val hash = "0123456789abcdef0123456789abcdef"
 
+    // Antes de cada caso prepara los objetos y ajustes que necesita esta prueba.
     @Before fun preparar() {
+        // El hilo principal se sustituye por uno controlado: la prueba decide cuándo avanza el trabajo pendiente.
         Dispatchers.setMain(dispatcher)
         repos = ReposP1Falsos()
         repos.perfil = repos.perfil.copy(rol = Rol.ADMINISTRADOR)
@@ -43,11 +52,16 @@ class DetallePagoViewModelTest {
         vm = DetallePagoViewModel(aplicacionFalsa(), repos.pagos, repos.cuentas)
     }
 
+    // Se devuelve el hilo principal a su estado anterior para no afectar las pruebas siguientes.
+    // Después de cada caso restaura los ajustes y libera los recursos para no afectar al siguiente.
     @After fun cerrar() { Dispatchers.resetMain() }
 
+    // El caso usa corrutinas y un reloj de pruebas para controlar las esperas sin bloquear tiempo real.
     @Test fun dobleToqueEnviaUnaVezYAplicaLaRespuestaSinRecargar() = runTest(dispatcher) {
+        // Ejecuta las tareas pendientes de este instante del reloj de prueba, para poder revisar el resultado.
         vm.cargar(hash); runCurrent(); repos.espera = CompletableDeferred()
         vm.cambiarEstado(EstadoPago.PAGADO); vm.cambiarEstado(EstadoPago.PAGADO); runCurrent()
+        // Estas comprobaciones comparan el resultado con lo esperado y detienen la prueba si no coincide.
         assertEquals(1, repos.cambiosPago); assertTrue(vm.estado.value.enviando)
         repos.errorPago = ErrorApp.SinConexion
         repos.espera!!.complete(Unit); runCurrent()

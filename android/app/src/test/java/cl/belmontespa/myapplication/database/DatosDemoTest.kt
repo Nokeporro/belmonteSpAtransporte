@@ -1,3 +1,9 @@
+/*
+ * Comprueba los datos ficticios que permiten probar la aplicación sin servidor.
+ * Se ejecuta en la JVM, sin arrancar un teléfono; los colaboradores se simulan cuando hace falta.
+ * Cada @Test es un caso independiente. Primero prepara datos, luego ejecuta una acción y finalmente
+ * comprueba el resultado.
+ */
 package cl.belmontespa.myapplication.database
 
 import cl.belmontespa.myapplication.util.FechaIso
@@ -17,6 +23,7 @@ class DatosDemoTest {
     @Test
     fun cumpleElMinimoDeDemoSql() {
         val porRol = semilla.usuarios.groupBy { it.rol }
+        // Estas comprobaciones comparan el resultado con lo esperado y detienen la prueba si no coincide.
         assertEquals(2, porRol.getValue("ADMINISTRADOR").size)
         assertEquals(4, porRol.getValue("CONDUCTOR").size)
         assertEquals(1, porRol.getValue("CONDUCTOR").count { !it.activo })

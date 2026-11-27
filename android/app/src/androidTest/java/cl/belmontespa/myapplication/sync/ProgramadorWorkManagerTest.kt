@@ -1,3 +1,9 @@
+/*
+ * Comprueba la programación de un envío cuando el teléfono recupera conexión.
+ * Se ejecuta en un teléfono o emulador: puede usar Android, Room y la interfaz real.
+ * Cada @Test es un caso independiente. Primero prepara datos, luego ejecuta una acción y finalmente
+ * comprueba el resultado.
+ */
 package cl.belmontespa.myapplication.sync
 
 import android.content.Context
@@ -17,6 +23,7 @@ class ProgramadorWorkManagerTest {
 
     private val contexto: Context = ApplicationProvider.getApplicationContext()
 
+    // Antes de cada caso prepara los objetos y ajustes que necesita esta prueba.
     @Before
     fun iniciar() = WorkManagerTestInitHelper.initializeTestWorkManager(contexto)
 
@@ -27,6 +34,7 @@ class ProgramadorWorkManagerTest {
         ProgramadorWorkManager(contexto).programar()
 
         val trabajo = trabajos().single()
+        // Estas comprobaciones comparan el resultado con lo esperado y detienen la prueba si no coincide.
         assertEquals(WorkInfo.State.ENQUEUED, trabajo.state)
         assertEquals(NetworkType.CONNECTED, trabajo.constraints.requiredNetworkType)
     }

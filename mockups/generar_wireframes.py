@@ -1,4 +1,5 @@
 #!/usr/bin/env python3
+# Generador de maquetas: describe componentes una vez y los representa en HTML y SVG.
 
 
 
@@ -6,9 +7,11 @@
 from html import escape
 from pathlib import Path
 
+# Todas las salidas se guardan junto a este generador, sin depender de desde dónde se ejecute.
 DIR = Path(__file__).resolve().parent
 AVISOS = []
 
+# Paletas de colores compartidas por los dibujos SVG y la página HTML.
 CLARO = {
     'paper': '#f3f2ee', 'ink': '#211f1c', 'ink_soft': '#696864', 'line_strong': '#4a5560',
     'line_soft': '#d8d6d0', 'surface': '#ffffff', 'surface_tint': '#eceae3', 'accent': '#2f6f5e',
@@ -25,6 +28,7 @@ OSCURO = {
 }
 C = CLARO
 
+# Relaciona cada código de negocio con su etiqueta y estilo visual.
 ESTADOS = {
     'PENDIENTE': ('Pendiente', 'neutro'), 'ASIGNADO': ('Asignado', 'info'),
     'EN_CURSO': ('En curso', 'acento'), 'FINALIZADO': ('Finalizado', 'tenue'),
@@ -39,6 +43,7 @@ ESTADOS = {
     'INACTIVO': ('Inactivo', 'tenue'), 'SOL_PENDIENTE': ('Por aprobar', 'aviso'),
     'ABORDADO': ('Abordado', 'ok'), 'POR_ABORDAR': ('Por abordar', 'neutro'),
 }
+# Cada estilo elige colores de texto, borde y fondo de la paleta activa.
 ESTILOS = {
     'neutro': ('ink_soft', 'line_strong', None), 'info': ('info', 'info', 'info_soft'),
     'acento': ('on_accent', 'accent', 'accent'), 'tenue': ('ink_soft', 'line_soft', 'surface_tint'),
@@ -46,6 +51,7 @@ ESTILOS = {
     'ok': ('accent', 'accent', 'accent_soft'), 'aviso': ('warn', 'warn', 'warn_soft'),
 }
 
+# Trazos de los iconos en coordenadas SVG; los componentes los reutilizan a distintos tamaños.
 ICONOS = {
     'atras': 'M15 18l-6-6 6-6',
     'pin': 'M12 21s-6-5.7-6-10a6 6 0 1 1 12 0c0 4.3-6 10-6 10Z M14 11a2 2 0 1 1-4 0a2 2 0 1 1 4 0',
@@ -73,6 +79,7 @@ ICONOS = {
 }
 
 
+# Agrega un icono al dibujo SVG, moviéndolo y escalándolo desde su cuadrícula de 24 unidades.
 def icono_svg(out, nombre, x, y, tam, color, grosor=2):
     escala = tam / 24
     out.append(f'<g transform="translate({x:.1f},{y:.1f}) scale({escala:.4f})" fill="none" '
@@ -80,6 +87,7 @@ def icono_svg(out, nombre, x, y, tam, color, grosor=2):
                f'stroke-linejoin="round"><path d="{ICONOS[nombre]}"/></g>')
 
 
+# Devuelve el mismo icono como una etiqueta SVG para insertarlo en el documento HTML.
 def icono_html(nombre, tam=14):
     return (f'<svg viewBox="0 0 24 24" width="{tam}" height="{tam}" fill="none" stroke="currentColor" '
             f'stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">'
@@ -90,6 +98,7 @@ ESTRECHAS = set("iljtfr.,:;·'|!()[]-")
 ANCHAS = set('mwMW@%')
 
 
+# Estima el ancho del texto según sus letras; así se puede calcular el diseño sin abrir un navegador.
 def medir(texto, tam, mono=False, negrita=False, espaciado=0.0):
     if mono:
         return len(texto) * (tam * 0.6 + espaciado)
@@ -111,6 +120,7 @@ def medir(texto, tam, mono=False, negrita=False, espaciado=0.0):
     return total * tam * (1.07 if negrita else 1.0)
 
 
+# Reparte palabras entre líneas sin superar el ancho disponible y registra las que no caben.
 def partir(texto, tam, ancho, mono=False, negrita=False, espaciado=0.0, donde=''):
     lineas, actual = [], ''
     for palabra in texto.split(' '):
@@ -126,11 +136,13 @@ def partir(texto, tam, ancho, mono=False, negrita=False, espaciado=0.0, donde=''
     return lineas
 
 
+# Anota un aviso cuando un texto de una sola línea sobrepasa el espacio asignado.
 def cabe(texto, tam, ancho, donde, mono=False, negrita=False, espaciado=0.0):
     if medir(texto, tam, mono, negrita, espaciado) > ancho:
         AVISOS.append(f'{donde}: "{texto}" no cabe en {ancho:.0f}px')
 
 
+# Agrega texto al SVG y escapa caracteres especiales para que no se interpreten como etiquetas.
 def texto(out, x, y, contenido, tam, color, mono=False, peso=None, ancla=None, espaciado=None):
     extra = ''
     if peso:
@@ -143,6 +155,7 @@ def texto(out, x, y, contenido, tam, color, mono=False, peso=None, ancla=None, e
                f'fill="{color}"{extra}>{escape(contenido)}</text>')
 
 
+# Dibuja un rectángulo con borde, relleno y esquinas redondeadas opcionales.
 def rect(out, x, y, w, h, relleno='none', borde=None, rx=0, grosor=1, guiones=None, opacidad=None):
     extra = f' stroke="{borde}" stroke-width="{grosor}"' if borde else ''
     if guiones:
@@ -153,12 +166,14 @@ def rect(out, x, y, w, h, relleno='none', borde=None, rx=0, grosor=1, guiones=No
                f'fill="{relleno}"{extra}/>')
 
 
+# Dibuja un segmento, continuo o punteado, entre dos coordenadas.
 def linea(out, x1, y1, x2, y2, color, grosor=1, guiones=None):
     extra = f' stroke-dasharray="{guiones}"' if guiones else ''
     out.append(f'<line x1="{x1:.1f}" y1="{y1:.1f}" x2="{x2:.1f}" y2="{y2:.1f}" stroke="{color}" '
                f'stroke-width="{grosor}"{extra}/>')
 
 
+# Escapa caracteres especiales antes de incorporar un texto al HTML.
 def h(s):
     return escape(s)
 
@@ -166,18 +181,23 @@ def h(s):
 GAP = 11
 
 
+# Etiqueta de estado con su color; traduce el código interno a un texto visible.
 class Chip:
+    # Guarda los datos y opciones de este componente para utilizarlos al medirlo y dibujarlo.
     def __init__(self, estado, grande=False):
         self.etiqueta, self.estilo = ESTADOS[estado]
         self.grande = grande
 
+    # Calcula el ancho necesario a partir del contenido y los márgenes del componente.
     def ancho(self):
         tam = 10 if self.grande else 8.5
         return medir(self.etiqueta.upper(), tam, mono=True, espaciado=0.3) + (22 if self.grande else 14)
 
+    # Devuelve la altura del elemento sin depender del ancho que le ofrece la pantalla.
     def alto_propio(self):
         return 22 if self.grande else 17
 
+    # Dibuja la etiqueta de estado con su borde, fondo y texto centrado.
     def dibujar(self, out, x, y):
         tc, bc, fc = ESTILOS[self.estilo]
         w, hh = self.ancho(), self.alto_propio()
@@ -186,23 +206,30 @@ class Chip:
         texto(out, x + w / 2, y + hh / 2 + tam * 0.36, self.etiqueta.upper(), tam, C[tc], mono=True,
               ancla='middle', espaciado=0.3)
 
+    # Calcula el espacio vertical que necesita este componente para no encimar el siguiente.
     def alto(self, w):
         return self.alto_propio()
 
+    # Agrega la representación del componente al dibujo SVG en la posición recibida.
     def svg(self, out, x, y, w):
         self.dibujar(out, x + (w - self.ancho()) / 2, y)
 
+    # Devuelve la representación del componente como etiquetas HTML.
     def html(self):
         return f'<span class="chip chip-{self.estilo}{" chip-lg" if self.grande else ""}">{h(self.etiqueta)}</span>'
 
 
+# Campo de formulario de muestra: etiqueta, valor y un icono opcional.
 class Campo:
+    # Guarda los datos y opciones de este componente para utilizarlos al medirlo y dibujarlo.
     def __init__(self, etiqueta, valor, icono=None, vacio=False):
         self.etiqueta, self.valor, self.icono, self.vacio = etiqueta, valor, icono, vacio
 
+    # Calcula el espacio vertical que necesita este componente para no encimar el siguiente.
     def alto(self, w):
         return 45
 
+    # Agrega la representación del componente al dibujo SVG en la posición recibida.
     def svg(self, out, x, y, w):
         texto(out, x, y + 9, self.etiqueta.upper(), 8.5, C['ink_soft'], mono=True, espaciado=0.4)
         cabe(self.etiqueta.upper(), 8.5, w, 'etiqueta', mono=True, espaciado=0.4)
@@ -217,6 +244,7 @@ class Campo:
         cabe(self.valor, 12, disponible, f'campo "{self.etiqueta}"')
         texto(out, tx, y + 34, self.valor, 12, C['ink_soft'] if self.vacio else C['ink'])
 
+    # Devuelve la representación del componente como etiquetas HTML.
     def html(self):
         izq = icono_html(self.icono, 13) if self.icono in ('pin', 'fecha', 'hora') else ''
         der = f'<span class="sel">{icono_html("select", 13)}</span>' if self.icono == 'select' else ''
@@ -225,14 +253,18 @@ class Campo:
                 f'<div class="wf-input{cls}">{izq}<span>{h(self.valor)}</span>{der}</div></div>')
 
 
+# Reparte varios campos en una misma línea usando anchos proporcionales.
 class Fila:
+    # Guarda los datos y opciones de este componente para utilizarlos al medirlo y dibujarlo.
     def __init__(self, *campos, pesos=None):
         self.campos = campos
         self.pesos = pesos or [1] * len(campos)
 
+    # Calcula el espacio vertical que necesita este componente para no encimar el siguiente.
     def alto(self, w):
         return max(c.alto(w) for c in self.campos)
 
+    # Agrega la representación del componente al dibujo SVG en la posición recibida.
     def svg(self, out, x, y, w):
         libre = w - 10 * (len(self.campos) - 1)
         for c, peso in zip(self.campos, self.pesos):
@@ -240,12 +272,14 @@ class Fila:
             c.svg(out, x, y, cw)
             x += cw + 10
 
+    # Devuelve la representación del componente como etiquetas HTML.
     def html(self):
         return '<div class="field-row">' + ''.join(
             f'<div class="grow" style="flex:{peso}">{c.html()}</div>'
             for c, peso in zip(self.campos, self.pesos)) + '</div>'
 
 
+# Representa el aspecto de un botón, incluidos tamaño, icono y estado deshabilitado.
 class Boton:
     COLORES = {
         'primario': ('on_accent', 'accent', 'accent'), 'secundario': ('ink', 'line_strong', None),
@@ -253,22 +287,27 @@ class Boton:
         'peligro_sec': ('danger', 'danger', None),
     }
 
+    # Guarda los datos y opciones de este componente para utilizarlos al medirlo y dibujarlo.
     def __init__(self, etiqueta, tipo='primario', deshabilitado=False, icono=None, chico=False, multilinea=False):
         self.etiqueta, self.tipo, self.deshabilitado = etiqueta, tipo, deshabilitado
         self.icono, self.chico, self.multilinea = icono, chico, multilinea
 
+    # Calcula el ancho del botón contando texto, icono y márgenes.
     def ancho_propio(self):
         return medir(self.etiqueta, 11 if self.chico else 12.5, negrita=True) + (18 if self.chico else 28) + \
             (18 if self.icono else 0)
 
+    # Reparte el texto en líneas según el ancho disponible.
     def lineas(self, w):
         return partir(self.etiqueta, 12.5, w - 24, negrita=True, donde=f'botón "{self.etiqueta}"')
 
+    # Calcula el espacio vertical que necesita este componente para no encimar el siguiente.
     def alto(self, w):
         if self.multilinea:
             return 34 + 15 * (len(self.lineas(w)) - 1)
         return 26 if self.chico else 34
 
+    # Agrega la representación del componente al dibujo SVG en la posición recibida.
     def svg(self, out, x, y, w):
         tc, bc, fc = self.COLORES[self.tipo]
         if self.chico:
@@ -295,6 +334,7 @@ class Boton:
         else:
             out.extend(grupo)
 
+    # Devuelve la representación del componente como etiquetas HTML.
     def html(self):
         cls = f'wf-btn wf-btn-{self.tipo}' + (' wf-btn-sm' if self.chico else '') + \
               (' is-disabled' if self.deshabilitado else '')
@@ -302,32 +342,42 @@ class Boton:
         return f'<div class="{cls}">{ic}{h(self.etiqueta)}</div>'
 
 
+# Agrupa botones para dibujarlos uno al lado del otro.
 class Botones:
+    # Guarda los datos y opciones de este componente para utilizarlos al medirlo y dibujarlo.
     def __init__(self, *botones):
         self.botones = botones
 
+    # Calcula el espacio vertical que necesita este componente para no encimar el siguiente.
     def alto(self, w):
         return 34
 
+    # Agrega la representación del componente al dibujo SVG en la posición recibida.
     def svg(self, out, x, y, w):
         bw = (w - 8 * (len(self.botones) - 1)) / len(self.botones)
         for i, b in enumerate(self.botones):
             b.svg(out, x + i * (bw + 8), y, bw)
 
+    # Devuelve la representación del componente como etiquetas HTML.
     def html(self):
         return '<div class="btn-row">' + ''.join(b.html() for b in self.botones) + '</div>'
 
 
+# Texto de ayuda que se reparte en líneas según el espacio disponible.
 class Nota:
+    # Guarda los datos y opciones de este componente para utilizarlos al medirlo y dibujarlo.
     def __init__(self, contenido, centro=False):
         self.contenido, self.centro = contenido, centro
 
+    # Reparte el texto en líneas según el ancho disponible.
     def lineas(self, w):
         return partir(self.contenido, 10.5, w, donde='nota')
 
+    # Calcula el espacio vertical que necesita este componente para no encimar el siguiente.
     def alto(self, w):
         return len(self.lineas(w)) * 15 - 3
 
+    # Agrega la representación del componente al dibujo SVG en la posición recibida.
     def svg(self, out, x, y, w):
         for i, l in enumerate(self.lineas(w)):
             if self.centro:
@@ -335,65 +385,83 @@ class Nota:
             else:
                 texto(out, x, y + 10 + i * 15, l, 10.5, C['ink_soft'])
 
+    # Devuelve la representación del componente como etiquetas HTML.
     def html(self):
         return f'<p class="note{" note-center" if self.centro else ""}">{h(self.contenido)}</p>'
 
 
+# Recuadro de información, advertencia o error con el color que corresponde.
 class Aviso:
 
     TONOS = {'info': ('info', 'info_soft'), 'aviso': ('warn', 'warn_soft'), 'peligro': ('danger', 'danger_soft')}
 
+    # Guarda los datos y opciones de este componente para utilizarlos al medirlo y dibujarlo.
     def __init__(self, contenido, tono='info'):
         self.contenido, self.tono = contenido, tono
 
+    # Reparte el texto en líneas según el ancho disponible.
     def lineas(self, w):
         return partir(self.contenido, 11, w - 20, donde='aviso')
 
+    # Calcula el espacio vertical que necesita este componente para no encimar el siguiente.
     def alto(self, w):
         return len(self.lineas(w)) * 15 + 16
 
+    # Agrega la representación del componente al dibujo SVG en la posición recibida.
     def svg(self, out, x, y, w):
         tinta, fondo = self.TONOS[self.tono]
         rect(out, x, y, w, self.alto(w), C[fondo], C[tinta], rx=8)
         for i, l in enumerate(self.lineas(w)):
             texto(out, x + 10, y + 19 + i * 15, l, 11, C[tinta])
 
+    # Devuelve la representación del componente como etiquetas HTML.
     def html(self):
         cls = '' if self.tono == 'info' else f' callout-{self.tono}'
         return f'<div class="callout{cls}">{h(self.contenido)}</div>'
 
 
+# Título pequeño que separa grupos de información dentro de una pantalla.
 class Seccion:
+    # Guarda los datos y opciones de este componente para utilizarlos al medirlo y dibujarlo.
     def __init__(self, contenido):
         self.contenido = contenido
 
+    # Calcula el espacio vertical que necesita este componente para no encimar el siguiente.
     def alto(self, w):
         return 10
 
+    # Agrega la representación del componente al dibujo SVG en la posición recibida.
     def svg(self, out, x, y, w):
         cabe(self.contenido.upper(), 8.5, w, 'sección', mono=True, espaciado=0.4)
         texto(out, x, y + 9, self.contenido.upper(), 8.5, C['ink_soft'], mono=True, espaciado=0.4)
 
+    # Devuelve la representación del componente como etiquetas HTML.
     def html(self):
         return f'<p class="section-label">{h(self.contenido)}</p>'
 
 
+# Muestra una etiqueta y su valor, como Horario y la fecha del viaje.
 class KV:
+    # Guarda los datos y opciones de este componente para utilizarlos al medirlo y dibujarlo.
     def __init__(self, clave, valor=None, chip=None):
         self.clave, self.valor, self.chip = clave, valor, chip
 
+    # Reserva ancho para el valor después de dejar espacio a su etiqueta.
     def ancho_valor(self, w):
         return w - medir(self.clave, 12) - 12
 
+    # Reparte el texto en líneas según el ancho disponible.
     def lineas(self, w):
         if self.chip:
             return ['']
         return partir(self.valor, 12, self.ancho_valor(w), negrita=True, donde=f'valor "{self.clave}"')
 
+    # Calcula el espacio vertical que necesita este componente para no encimar el siguiente.
     def alto(self, w):
         base = 19 if self.chip else len(self.lineas(w)) * 15
         return base + 12
 
+    # Agrega la representación del componente al dibujo SVG en la posición recibida.
     def svg(self, out, x, y, w):
         cabe(self.clave, 12, w * 0.5, 'clave')
         texto(out, x, y + 17, self.clave, 12, C['ink_soft'])
@@ -404,16 +472,20 @@ class KV:
                 texto(out, x + w, y + 17 + i * 15, l, 12, C['ink'], peso='500', ancla='end')
         linea(out, x, y + self.alto(w), x + w, y + self.alto(w), C['line_soft'])
 
+    # Devuelve la representación del componente como etiquetas HTML.
     def html(self):
         v = self.chip.html() if self.chip else h(self.valor)
         return f'<div class="kv-row"><span class="k">{h(self.clave)}</span><span class="v">{v}</span></div>'
 
 
+# Fila de una lista con título, detalles y un elemento opcional a la derecha.
 class Item:
 
+    # Guarda los datos y opciones de este componente para utilizarlos al medirlo y dibujarlo.
     def __init__(self, titulo, *subs, derecha=None):
         self.titulo, self.subs, self.derecha = titulo, subs, derecha
 
+    # Reserva el ancho del contenido que se mostrará a la derecha de la fila.
     def _der_w(self):
         if isinstance(self.derecha, Chip):
             return self.derecha.ancho()
@@ -421,16 +493,19 @@ class Item:
             return self.derecha.ancho_propio()
         return 0
 
+    # Calcula por separado las líneas de los textos que componen este elemento.
     def partes(self, w):
         tl = partir(self.titulo, 12.5, w - self._der_w() - 8, negrita=True, donde='título de fila')
         sl = [l for s in self.subs for l in partir(s, 11, w, donde='sub de fila')]
         return tl, sl
 
+    # Calcula el espacio vertical que necesita este componente para no encimar el siguiente.
     def alto(self, w):
         tl, sl = self.partes(w)
         der = 26 if isinstance(self.derecha, Boton) else 17
         return 8 + max(len(tl) * 16, der) + len(sl) * 15 + 8
 
+    # Agrega la representación del componente al dibujo SVG en la posición recibida.
     def svg(self, out, x, y, w):
         tl, sl = self.partes(w)
         for i, l in enumerate(tl):
@@ -445,6 +520,7 @@ class Item:
             texto(out, x, sy + 11 + i * 15, l, 11, C['ink_soft'])
         linea(out, x, y + self.alto(w), x + w, y + self.alto(w), C['line_soft'])
 
+    # Devuelve la representación del componente como etiquetas HTML.
     def html(self):
         subs = ''.join(f'<span class="li-sub">{h(s)}</span>' for s in self.subs)
         der = self.derecha.html() if self.derecha else ''
@@ -452,15 +528,19 @@ class Item:
                 f'{subs}</div>{der}</div>')
 
 
+# Alternativa seleccionable, como un conductor disponible para asignar.
 class Opcion:
 
+    # Guarda los datos y opciones de este componente para utilizarlos al medirlo y dibujarlo.
     def __init__(self, titulo, chip, sub=None, elegido=False, deshabilitado=False):
         self.titulo, self.chip, self.sub = titulo, chip, sub
         self.elegido, self.deshabilitado = elegido, deshabilitado
 
+    # Calcula el espacio vertical que necesita este componente para no encimar el siguiente.
     def alto(self, w):
         return 34 if self.sub else 30
 
+    # Agrega la representación del componente al dibujo SVG en la posición recibida.
     def svg(self, out, x, y, w):
         g = []
         hh = self.alto(w)
@@ -481,6 +561,7 @@ class Opcion:
         linea(g, x, y + hh, x + w, y + hh, C['line_soft'])
         out.append(f'<g opacity="0.45">{"".join(g)}</g>' if self.deshabilitado else ''.join(g))
 
+    # Devuelve la representación del componente como etiquetas HTML.
     def html(self):
         cls = 'driver-row' + (' is-disabled' if self.deshabilitado else '')
         radio = 'radio radio-selected' if self.elegido else 'radio'
@@ -489,13 +570,17 @@ class Opcion:
                 f'<span class="li-title">{h(self.titulo)}</span>{sub}</div>{self.chip.html()}</div>')
 
 
+# Casilla de selección con su texto y sus estados marcada o bloqueada.
 class Casilla:
+    # Guarda los datos y opciones de este componente para utilizarlos al medirlo y dibujarlo.
     def __init__(self, titulo, sub, marcada=False, bloqueada=False):
         self.titulo, self.sub, self.marcada, self.bloqueada = titulo, sub, marcada, bloqueada
 
+    # Calcula el espacio vertical que necesita este componente para no encimar el siguiente.
     def alto(self, w):
         return 36
 
+    # Agrega la representación del componente al dibujo SVG en la posición recibida.
     def svg(self, out, x, y, w):
         g = []
         relleno = C['accent'] if self.marcada else 'none'
@@ -507,6 +592,7 @@ class Casilla:
         linea(g, x, y + 36, x + w, y + 36, C['line_soft'])
         out.append(f'<g opacity="0.55">{"".join(g)}</g>' if self.bloqueada else ''.join(g))
 
+    # Devuelve la representación del componente como etiquetas HTML.
     def html(self):
         cls = 'check-row' + (' is-locked' if self.bloqueada else '')
         caja = 'box is-checked' if self.marcada else 'box'
@@ -515,16 +601,20 @@ class Casilla:
                 f'<span class="li-title">{h(self.titulo)}</span><span class="li-sub">{h(self.sub)}</span></div></div>')
 
 
+# Tarjeta resumida de un viaje para las listas de solicitudes y agendas.
 class Viaje:
     BARRA = {'PENDIENTE': 'line_strong', 'ASIGNADO': 'info', 'EN_CURSO': 'accent',
              'FINALIZADO': 'ink_soft', 'CANCELADO': 'danger'}
 
+    # Guarda los datos y opciones de este componente para utilizarlos al medirlo y dibujarlo.
     def __init__(self, hora, estado, nombre, ruta, sync=False):
         self.hora, self.estado, self.nombre, self.ruta, self.sync = hora, estado, nombre, ruta, sync
 
+    # Calcula el espacio vertical que necesita este componente para no encimar el siguiente.
     def alto(self, w):
         return 64 + (24 if self.sync else 0)
 
+    # Agrega la representación del componente al dibujo SVG en la posición recibida.
     def svg(self, out, x, y, w):
         hh = self.alto(w)
         rect(out, x, y, w, hh, C['surface'], C['line_soft'], rx=10)
@@ -539,6 +629,7 @@ class Viaje:
         if self.sync:
             Chip('SYNC').dibujar(out, x + 14, y + 63)
 
+    # Devuelve la representación del componente como etiquetas HTML.
     def html(self):
         sync = Chip('SYNC').html() if self.sync else ''
         cls = {'ASIGNADO': 'st-asignado', 'EN_CURSO': 'st-encurso', 'FINALIZADO': 'st-finalizado',
@@ -548,10 +639,13 @@ class Viaje:
                 f'<span class="trip-route">{h(self.ruta)}</span>{sync}</div>')
 
 
+# Conjunto de opciones que muestra cuál filtro está seleccionado.
 class Filtros:
+    # Guarda los datos y opciones de este componente para utilizarlos al medirlo y dibujarlo.
     def __init__(self, opciones, activa):
         self.opciones, self.activa = opciones, activa
 
+    # Calcula las posiciones de los filtros y salta de línea cuando se llena el ancho.
     def _pos(self, w):
         pos, cx, fila = [], 0.0, 0
         for o in self.opciones:
@@ -562,9 +656,11 @@ class Filtros:
             cx += ow + 6
         return pos
 
+    # Calcula el espacio vertical que necesita este componente para no encimar el siguiente.
     def alto(self, w):
         return (self._pos(w)[-1][2] + 1) * 28 - 6
 
+    # Agrega la representación del componente al dibujo SVG en la posición recibida.
     def svg(self, out, x, y, w):
         for o, cx, fila, ow in self._pos(w):
             activa = o == self.activa
@@ -573,58 +669,74 @@ class Filtros:
             texto(out, x + cx + ow / 2, y + fila * 28 + 15, o, 10.5, C['surface'] if activa else C['ink'],
                   peso='500', ancla='middle')
 
+    # Devuelve la representación del componente como etiquetas HTML.
     def html(self):
         return '<div class="filters">' + ''.join(
             f'<span class="filter{" is-active" if o == self.activa else ""}">{h(o)}</span>'
             for o in self.opciones) + '</div>'
 
 
+# Franja informativa visible en la parte superior del contenido.
 class Banner:
+    # Guarda los datos y opciones de este componente para utilizarlos al medirlo y dibujarlo.
     def __init__(self, contenido):
         self.contenido = contenido
 
+    # Reparte el texto en líneas según el ancho disponible.
     def lineas(self, w):
         return partir(self.contenido, 10.5, w - 34, donde='banner')
 
+    # Calcula el espacio vertical que necesita este componente para no encimar el siguiente.
     def alto(self, w):
         return len(self.lineas(w)) * 14 + 14
 
+    # Agrega la representación del componente al dibujo SVG en la posición recibida.
     def svg(self, out, x, y, w):
         rect(out, x, y, w, self.alto(w), C['warn_soft'], C['warn'], rx=8)
         icono_svg(out, 'sin_red', x + 9, y + 7, 15, C['warn'])
         for i, l in enumerate(self.lineas(w)):
             texto(out, x + 30, y + 18 + i * 14, l, 10.5, C['warn'], peso='500')
 
+    # Devuelve la representación del componente como etiquetas HTML.
     def html(self):
         return f'<div class="banner">{icono_html("sin_red", 15)}<span>{h(self.contenido)}</span></div>'
 
 
+# Representación de un control para elegir fecha u horario.
 class SelectorFecha:
+    # Guarda los datos y opciones de este componente para utilizarlos al medirlo y dibujarlo.
     def __init__(self, contenido):
         self.contenido = contenido
 
+    # Calcula el espacio vertical que necesita este componente para no encimar el siguiente.
     def alto(self, w):
         return 32
 
+    # Agrega la representación del componente al dibujo SVG en la posición recibida.
     def svg(self, out, x, y, w):
         rect(out, x, y, w, 32, C['surface_tint'], C['line_soft'], rx=8)
         icono_svg(out, 'calendario', x + 10, y + 9, 14, C['ink_soft'])
         texto(out, x + 31, y + 20.5, self.contenido, 12, C['ink'], peso='500')
         icono_svg(out, 'select', x + w - 24, y + 9, 14, C['ink_soft'])
 
+    # Devuelve la representación del componente como etiquetas HTML.
     def html(self):
         return (f'<div class="date-sel">{icono_html("calendario", 14)}<span>{h(self.contenido)}</span>'
                 f'<span class="sel">{icono_html("select", 14)}</span></div>')
 
 
+# Resumen visual de una cuenta con nombre y un dato secundario.
 class Persona:
 
+    # Guarda los datos y opciones de este componente para utilizarlos al medirlo y dibujarlo.
     def __init__(self, nombre, sub):
         self.nombre, self.sub = nombre, sub
 
+    # Calcula el espacio vertical que necesita este componente para no encimar el siguiente.
     def alto(self, w):
         return 38
 
+    # Agrega la representación del componente al dibujo SVG en la posición recibida.
     def svg(self, out, x, y, w):
         out.append(f'<circle cx="{x + 18:.1f}" cy="{y + 19:.1f}" r="17" fill="{C["surface_tint"]}" '
                    f'stroke="{C["line_strong"]}" stroke-width="1.4"/>')
@@ -634,20 +746,25 @@ class Persona:
         texto(out, x + 46, y + 16, self.nombre, 13, C['ink'], peso='600')
         texto(out, x + 46, y + 31, self.sub, 10.5, C['ink_soft'])
 
+    # Devuelve la representación del componente como etiquetas HTML.
     def html(self):
         return (f'<div class="driver-block"><span class="avatar">{icono_html("usuario", 18)}</span>'
                 f'<div class="li-main"><span class="li-title">{h(self.nombre)}</span>'
                 f'<span class="li-sub">{h(self.sub)}</span></div></div>')
 
 
+# Fila de pasajero con nombre y documento ficticio para ilustrar el formulario.
 class Pasajero:
 
+    # Guarda los datos y opciones de este componente para utilizarlos al medirlo y dibujarlo.
     def __init__(self, nombre, documento):
         self.nombre, self.documento = nombre, documento
 
+    # Calcula el espacio vertical que necesita este componente para no encimar el siguiente.
     def alto(self, w):
         return 40
 
+    # Agrega la representación del componente al dibujo SVG en la posición recibida.
     def svg(self, out, x, y, w):
         rect(out, x, y, w, 40, C['surface'], C['line_soft'], rx=8)
         texto(out, x + 10, y + 17, self.nombre, 12, C['ink'], peso='500')
@@ -655,67 +772,87 @@ class Pasajero:
         icono_svg(out, 'editar', x + w - 44, y + 13, 14, C['ink_soft'])
         icono_svg(out, 'quitar', x + w - 22, y + 13, 14, C['ink_soft'])
 
+    # Devuelve la representación del componente como etiquetas HTML.
     def html(self):
         return (f'<div class="pax-row"><div class="li-main"><span class="li-title">{h(self.nombre)}</span>'
                 f'<span class="li-sub">{h(self.documento)}</span></div>'
                 f'<span class="pax-actions">{icono_html("editar", 14)}{icono_html("quitar", 14)}</span></div>')
 
 
+# Presenta la identidad visual de Belmonte en las pantallas de entrada.
 class Marca:
+    # Calcula el espacio vertical que necesita este componente para no encimar el siguiente.
     def alto(self, w):
         return 66
 
+    # Agrega la representación del componente al dibujo SVG en la posición recibida.
     def svg(self, out, x, y, w):
         icono_svg(out, 'brujula', x + w / 2 - 15, y, 30, C['accent'], grosor=1.6)
         texto(out, x + w / 2, y + 48, 'BELMONTE', 16, C['ink'], mono=True, peso='700', ancla='middle',
               espaciado=1)
         texto(out, x + w / 2, y + 64, 'Traslados corporativos', 11, C['ink_soft'], ancla='middle')
 
+    # Devuelve la representación del componente como etiquetas HTML.
     def html(self):
         return (f'<div class="brand">{icono_html("brujula", 30)}<p class="brand-word">BELMONTE</p>'
                 f'<p class="brand-tag">Traslados corporativos</p></div>')
 
 
+# Indicador visual de que la aplicación está esperando datos.
 class Carga:
+    # Guarda los datos y opciones de este componente para utilizarlos al medirlo y dibujarlo.
     def __init__(self, contenido):
         self.contenido = contenido
 
+    # Calcula el espacio vertical que necesita este componente para no encimar el siguiente.
     def alto(self, w):
         return 54
 
+    # Agrega la representación del componente al dibujo SVG en la posición recibida.
     def svg(self, out, x, y, w):
         icono_svg(out, 'carga', x + w / 2 - 13, y, 26, C['accent'], grosor=2.2)
         texto(out, x + w / 2, y + 48, self.contenido, 12, C['ink_soft'], ancla='middle')
 
+    # Devuelve la representación del componente como etiquetas HTML.
     def html(self):
         return f'<div class="loading">{icono_html("carga", 26)}<span>{h(self.contenido)}</span></div>'
 
 
+# Muestra hora y fecha dentro del ejemplo de pantalla bloqueada.
 class Reloj:
+    # Guarda los datos y opciones de este componente para utilizarlos al medirlo y dibujarlo.
     def __init__(self, hora, fecha):
         self.hora, self.fecha = hora, fecha
 
+    # Calcula el espacio vertical que necesita este componente para no encimar el siguiente.
     def alto(self, w):
         return 64
 
+    # Agrega la representación del componente al dibujo SVG en la posición recibida.
     def svg(self, out, x, y, w):
         texto(out, x + w / 2, y + 40, self.hora, 40, C['ink'], peso='300', ancla='middle')
         texto(out, x + w / 2, y + 60, self.fecha, 11.5, C['ink_soft'], ancla='middle')
 
+    # Devuelve la representación del componente como etiquetas HTML.
     def html(self):
         return f'<div class="lock"><span class="lock-time">{h(self.hora)}</span><span class="lock-date">{h(self.fecha)}</span></div>'
 
 
+# Tarjeta que simula un aviso del teléfono, con título y contenido.
 class Notificacion:
+    # Guarda los datos y opciones de este componente para utilizarlos al medirlo y dibujarlo.
     def __init__(self, titulo, contenido):
         self.titulo, self.contenido = titulo, contenido
 
+    # Reparte el texto en líneas según el ancho disponible.
     def lineas(self, w):
         return partir(self.contenido, 11, w - 20, donde='notificación')
 
+    # Calcula el espacio vertical que necesita este componente para no encimar el siguiente.
     def alto(self, w):
         return 48 + len(self.lineas(w)) * 14
 
+    # Agrega la representación del componente al dibujo SVG en la posición recibida.
     def svg(self, out, x, y, w):
         rect(out, x, y, w, self.alto(w), C['surface'], C['line_soft'], rx=12)
         icono_svg(out, 'campana', x + 10, y + 9, 12, C['accent'])
@@ -724,41 +861,52 @@ class Notificacion:
         for i, l in enumerate(self.lineas(w)):
             texto(out, x + 10, y + 53 + i * 14, l, 11, C['ink_soft'])
 
+    # Devuelve la representación del componente como etiquetas HTML.
     def html(self):
         return (f'<div class="notif"><span class="notif-app">{icono_html("campana", 12)}BELMONTE · ahora</span>'
                 f'<span class="notif-title">{h(self.titulo)}</span><span class="li-sub">{h(self.contenido)}</span></div>')
 
 
+# Apila elementos y suma sus alturas para reservar el espacio necesario.
 class Lista:
 
+    # Guarda los datos y opciones de este componente para utilizarlos al medirlo y dibujarlo.
     def __init__(self, *elementos):
         self.elementos = elementos
 
+    # Calcula el espacio vertical que necesita este componente para no encimar el siguiente.
     def alto(self, w):
         return len(self.elementos) * 22
 
+    # Agrega la representación del componente al dibujo SVG en la posición recibida.
     def svg(self, out, x, y, w):
         for i, e in enumerate(self.elementos):
             icono_svg(out, 'usuario', x, y + 4 + i * 22, 13, C['ink_soft'])
             cabe(e, 12, w - 20, 'lista')
             texto(out, x + 20, y + 15 + i * 22, e, 12, C['ink'])
 
+    # Devuelve la representación del componente como etiquetas HTML.
     def html(self):
         return '<ul class="plain-list">' + ''.join(
             f'<li>{icono_html("usuario", 13)}<span>{h(e)}</span></li>' for e in self.elementos) + '</ul>'
 
 
+# Ilustra la lectura del QR; el generador no enciende una cámara real.
 class Camara:
 
+    # Guarda los datos y opciones de este componente para utilizarlos al medirlo y dibujarlo.
     def __init__(self, indicacion=None):
         self.indicacion = indicacion
 
+    # Reparte el texto en líneas según el ancho disponible.
     def lineas(self, w):
         return partir(self.indicacion, 11, w - 24, donde='cámara') if self.indicacion else []
 
+    # Calcula el espacio vertical que necesita este componente para no encimar el siguiente.
     def alto(self, w):
         return 230
 
+    # Agrega la representación del componente al dibujo SVG en la posición recibida.
     def svg(self, out, x, y, w):
         hh = self.alto(w)
         rect(out, x, y, w, hh, '#16181B', rx=10)
@@ -771,30 +919,37 @@ class Camara:
         for i, l in enumerate(self.lineas(w)):
             texto(out, x + w / 2, fy + m + 30 + i * 15, l, 11, '#FFFFFF', ancla='middle')
 
+    # Devuelve la representación del componente como etiquetas HTML.
     def html(self):
         indicacion = f'<p>{h(self.indicacion)}</p>' if self.indicacion else ''
         return f'<div class="camera"><div class="cam-frame"><span class="cam-laser"></span></div>{indicacion}</div>'
 
 
+# Cuadro de confirmación superpuesto a una pantalla de fondo.
 class Dialogo:
 
+    # Guarda los datos y opciones de este componente para utilizarlos al medirlo y dibujarlo.
     def __init__(self, titulo, contenido, botones, apilados=False):
         self.titulo, self.contenido, self.botones = titulo, contenido, botones
         self.apilados = apilados
 
+    # Calcula por separado las líneas de los textos que componen este elemento.
     def partes(self, w):
         return (partir(self.titulo, 13.5, w - 28, negrita=True, donde='diálogo'),
                 partir(self.contenido, 11, w - 28, donde='diálogo'))
 
+    # Calcula el espacio de los botones según estén apilados o en una misma fila.
     def alto_botones(self, w):
         if not self.apilados:
             return 32
         return sum(b.alto(w - 28) for b in self.botones) + 8 * (len(self.botones) - 1)
 
+    # Calcula el espacio vertical que necesita este componente para no encimar el siguiente.
     def alto(self, w):
         tl, cl = self.partes(w)
         return 16 + len(tl) * 18 + 6 + len(cl) * 15 + 14 + self.alto_botones(w) + 14
 
+    # Agrega la representación del componente al dibujo SVG en la posición recibida.
     def svg(self, out, x, y, w):
         tl, cl = self.partes(w)
         rect(out, x, y, w, self.alto(w), C['surface'], C['line_soft'], rx=12)
@@ -814,25 +969,31 @@ class Dialogo:
             b.svg(out, x + 14, by, w - 28)
             by += b.alto(w - 28) + 8
 
+    # Devuelve la representación del componente como etiquetas HTML.
     def html(self):
         botones = ''.join(b.html() for b in self.botones) if self.apilados else Botones(*self.botones).html()
         return (f'<div class="scrim"></div><div class="dialog"><h5>{h(self.titulo)}</h5>'
                 f'<p class="note">{h(self.contenido)}</p>{botones}</div>')
 
 
+# Panel que aparece desde abajo con opciones, texto y contenido adicional.
 class Hoja:
 
+    # Guarda los datos y opciones de este componente para utilizarlos al medirlo y dibujarlo.
     def __init__(self, titulo, opciones, nota, cuerpo=None):
         self.titulo, self.opciones, self.nota, self.cuerpo = titulo, opciones, nota, cuerpo
 
+    # Calcula el tamaño del contenido central del panel inferior.
     def medio(self, w):
         if self.cuerpo:
             return sum(c.alto(w - 28) for c in self.cuerpo) + GAP * (len(self.cuerpo) - 1) + 8
         return len(self.opciones) * 40
 
+    # Calcula el espacio vertical que necesita este componente para no encimar el siguiente.
     def alto(self, w):
         return 16 + 18 + self.medio(w) + 8 + len(partir(self.nota, 10.5, w - 28)) * 15 + 18
 
+    # Agrega la representación del componente al dibujo SVG en la posición recibida.
     def svg(self, out, x, y, w):
         out.append(f'<path d="M{x:.1f},{y + 16:.1f} a16,16 0 0 1 16,-16 h{w - 32:.1f} a16,16 0 0 1 16,16 '
                    f'v{self.alto(w) - 16:.1f} h{-w:.1f} z" fill="{C["surface"]}" stroke="{C["line_soft"]}"/>')
@@ -853,6 +1014,7 @@ class Hoja:
         for i, l in enumerate(partir(self.nota, 10.5, w - 28, donde='hoja')):
             texto(out, x + 14, cy + 16 + i * 15, l, 10.5, C['ink_soft'])
 
+    # Devuelve la representación del componente como etiquetas HTML.
     def html(self):
         ops = ''.join(f'<div class="sheet-opt"><span class="sheet-ic">{icono_html(ic, 16)}</span>{h(t)}</div>'
                       for ic, t in self.opciones)
@@ -862,12 +1024,15 @@ class Hoja:
                 f'{ops}<p class="note">{h(self.nota)}</p></div>')
 
 
+# Las pestañas inferiores cambian según el rol de quien usa la aplicación.
 NAV_SOL = (('Mis solicitudes', 'lista'), ('Perfil', 'usuario'))
 NAV_ADM = (('Solicitudes', 'lista'), ('Conductores', 'usuarios'), ('Vehículos', 'auto'), ('Perfil', 'usuario'))
 NAV_CON = (('Mis viajes', 'calendario'), ('Perfil', 'usuario'))
 
 
+# Reúne el contenido, la barra, la navegación y las referencias a requisitos de cada maqueta.
 class Pantalla:
+    # Guarda los datos y opciones de este componente para utilizarlos al medirlo y dibujarlo.
     def __init__(self, titulo, traza, cuerpo, barra=None, sub=None, atras=False, badge=None,
                  nav=None, activa=0, overlay=None, centro=False, bloqueo=False):
         self.titulo, self.traza, self.cuerpo = titulo, traza, cuerpo
@@ -888,6 +1053,7 @@ SOLICITUD_SIN_PASAJEROS = [
     Seccion('Pasajeros (0)'), Boton('Agregar pasajero', icono='mas'),
     Boton('Cancelar solicitud', 'peligro_sec')]
 
+# Aquí se definen las pantallas de ejemplo agrupadas por rol; todos los datos mostrados son ficticios.
 GRUPOS = [
     ('Transversal', 'acceso', [
         Pantalla('Inicio de aplicación', ['CU-14'], centro=True, cuerpo=[
@@ -1227,6 +1393,7 @@ GRUPOS = [
     ]),
 ]
 
+# Asigna un número y el rol a cada pantalla en el orden en que aparecerán en la lámina.
 n = 0
 for rol, _, pantallas in GRUPOS:
     for p in pantallas:
@@ -1234,6 +1401,7 @@ for rol, _, pantallas in GRUPOS:
         p.num, p.rol = n, rol
 TOTAL = n
 
+# Medidas de la lámina SVG: columnas, márgenes, teléfono y espacio interno del contenido.
 ANCHO = 1062
 MARGEN = 40
 COLS = 4
@@ -1248,6 +1416,7 @@ SANS = "-apple-system, 'Segoe UI', Roboto, Helvetica, Arial, sans-serif"
 MONO = "ui-monospace, SFMono-Regular, Menlo, Consolas, 'Liberation Mono', monospace"
 
 
+# Calcula las líneas de la barra superior descontando el espacio de flecha e insignia.
 def barra_partes(p):
     if not p.barra:
         return [], []
@@ -1256,31 +1425,37 @@ def barra_partes(p):
             partir(p.sub, 10, disponible, mono=True, donde=f'{p.num:02d} sub') if p.sub else [])
 
 
+# Reserva espacio para todas las líneas del título y subtítulo de la barra.
 def alto_barra(p):
     tl, sl = barra_partes(p)
     return 0 if not p.barra else 26 + len(tl) * 17 + len(sl) * 13
 
 
+# Suma la altura de los componentes, sus separaciones y los márgenes internos.
 def alto_cuerpo(p):
     comps = p.cuerpo
     return 2 * PAD + sum(c.alto(CUERPO_W) for c in comps) + GAP * (len(comps) - 1)
 
 
+# Suma barra, contenido y navegación para conocer la altura total del ejemplo.
 def alto_pantalla(p):
     return alto_barra(p) + alto_cuerpo(p) + (NAV_H if p.nav else 0)
 
 
+# Reparte el título y las referencias a requisitos que se muestran encima de cada teléfono.
 def meta_partes(p):
     tl = partir(p.titulo, 12.5, COL_W - 26, mono=True, negrita=True, donde=f'{p.num:02d} título')
     traza = ' · '.join([p.rol] + p.traza)
     return tl, partir(traza, 9.5, COL_W - 26, mono=True, donde=f'{p.num:02d} traza')
 
 
+# Calcula la altura de la descripción que acompaña a cada pantalla.
 def alto_meta(p):
     tl, ml = meta_partes(p)
     return 12 + len(tl) * 16 + len(ml) * 13 + 12
 
 
+# Dibuja un teléfono completo y coloca dentro su barra, contenido, navegación y cuadros superpuestos.
 def dibujar_pantalla(out, p, x, y, alto_meta_fila, alto_scr):
     linea(out, x, y, x + COL_W, y, C['line_soft'], guiones='2,3')
     texto(out, x, y + 21, f'{p.num:02d}', 11, C['accent'], mono=True, peso='600')
@@ -1343,6 +1518,7 @@ def dibujar_pantalla(out, p, x, y, alto_meta_fila, alto_scr):
     return dev_h
 
 
+# Explica los colores y estados usados en los dibujos de las pantallas.
 def leyenda_svg(out, y):
     filas = [('Viaje', ['PENDIENTE', 'ASIGNADO', 'EN_CURSO', 'FINALIZADO', 'CANCELADO']),
                ('Retraso', ['ATRASADO', 'VENCIDO']),
@@ -1361,6 +1537,7 @@ def leyenda_svg(out, y):
     return y
 
 
+# Distribuye las pantallas en una lámina, calcula alturas por fila y construye el dibujo SVG completo.
 def generar_svg():
     out = []
     y = 42
@@ -1407,10 +1584,12 @@ def generar_svg():
     return cabecera + '\n'.join(out) + '\n</svg>\n'
 
 
+# Convierte una paleta de colores en variables CSS que el HTML puede reutilizar.
 def variables(paleta):
     return ''.join(f'--{k.replace("_", "-")}:{v};' for k, v in paleta.items())
 
 
+# Estilos del HTML generado. La página adapta colores al tema claro u oscuro del dispositivo.
 CSS = """
 *{box-sizing:border-box;}
 body{margin:0;background:var(--paper);color:var(--ink);font-family:'Roboto','Helvetica Neue',Arial,sans-serif;}
@@ -1578,6 +1757,7 @@ footer{margin-top:60px;padding-top:20px;border-top:1px dashed var(--line-soft);d
 """
 
 
+# Construye la tarjeta HTML de una pantalla usando los mismos componentes que el SVG.
 def pantalla_html(p):
     partes = [f'<article class="frame-card"><header class="frame-meta"><span class="frame-num">{p.num:02d}</span>'
               f'<div class="frame-meta-text"><h3>{h(p.titulo)}</h3>'
@@ -1602,6 +1782,7 @@ def pantalla_html(p):
     return ''.join(partes)
 
 
+# Reúne estilos, leyenda y grupos de pantallas en una página HTML completa.
 def generar_html():
     leyenda = [('Viaje', ['PENDIENTE', 'ASIGNADO', 'EN_CURSO', 'FINALIZADO', 'CANCELADO']),
                ('Retraso', ['ATRASADO', 'VENCIDO']),
@@ -1650,6 +1831,7 @@ patentes, direcciones y vuelos son ficticios (RNF09).</p>
 """
 
 
+# Genera los dos archivos de salida y avisa si algún texto del SVG excede su espacio.
 def main():
     svg = generar_svg()
     html_txt = generar_html()
@@ -1663,5 +1845,6 @@ def main():
         raise SystemExit(1)
 
 
+# Solo escribe archivos cuando se ejecuta el script directamente, no cuando otro módulo lo importa.
 if __name__ == '__main__':
     main()

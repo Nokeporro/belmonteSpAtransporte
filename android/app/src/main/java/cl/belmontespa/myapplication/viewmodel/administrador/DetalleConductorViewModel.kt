@@ -24,6 +24,7 @@ import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
 
+// Datos que la pantalla observa: valores del formulario, carga, resultado y avisos.
 data class DetalleConductorUiState(
     val conductor: Conductor? = null,
     val habilitaciones: List<Habilitacion> = emptyList(),
@@ -38,18 +39,23 @@ data class DetalleConductorUiState(
     val aviso: Int? = null,
 )
 
+/** Carga y edita un conductor, sus vehículos habilitados y su condición de activo.
+ * El ViewModel conserva estos datos cuando se redibuja la pantalla; la vista solo muestra el estado y envía acciones.
+ */
 class DetalleConductorViewModel @JvmOverloads constructor(
     application: Application,
     private val flota: FlotaRepository = FlotaRepository(application),
     private val cuentas: CuentaRepository = CuentaRepository(application),
 ) : AndroidViewModel(application) {
 
+    // Solo esta clase cambia _estado; la pantalla recibe una versión de solo lectura y se actualiza al cambiar.
     private val _estado = MutableStateFlow(DetalleConductorUiState())
     val estado: StateFlow<DetalleConductorUiState> = _estado.asStateFlow()
 
     private var correo: String? = null
     private var consulta: Job? = null
 
+    // Lee perfil, conductor y habilitaciones sin sobrescribir una edición que el usuario ya inició.
     fun cargar(correo: String, forzar: Boolean = false) {
         if (correo == this.correo && !forzar) return
         this.correo = correo
@@ -78,17 +84,21 @@ class DetalleConductorViewModel @JvmOverloads constructor(
         }
     }
 
+    // Repite la carga del registro actual aunque su identificador no haya cambiado.
     fun reintentar() {
         correo?.let { cargar(it, forzar = true) }
     }
 
+    // Aplica un cambio del formulario, marca que hay datos sin guardar y limpia los avisos anteriores.
     private fun editar(cambio: DetalleConductorUiState.() -> DetalleConductorUiState) =
         _estado.update { it.cambio().copy(modificado = true, error = null, aviso = null) }
 
+    // Los cambios de estos campos solo actualizan el formulario; se guardan cuando se confirma la acción.
     fun escribirNombre(texto: String) = editar { copy(nombre = texto) }
     fun escribirTelefono(texto: String) = editar { copy(telefono = texto) }
     fun escribirPassword(texto: String) = editar { copy(password = texto) }
 
+    // Valida los datos, actualiza el conductor y limpia la contraseña del formulario al guardar.
     fun guardar() {
         val correo = correo ?: return
         if (_estado.value.enviando) return
@@ -111,6 +121,7 @@ class DetalleConductorViewModel @JvmOverloads constructor(
         }
     }
 
+    // Solicita activar o desactivar al conductor y refleja ese dato en sus habilitaciones.
     fun cambiarActivo() {
         if (_estado.value.enviando) return
         _estado.update { it.copy(enviando = true, error = null, aviso = null) }

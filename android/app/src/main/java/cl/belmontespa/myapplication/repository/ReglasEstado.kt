@@ -1,3 +1,4 @@
+// Concentra las reglas que permiten al conductor iniciar y finalizar un viaje.
 package cl.belmontespa.myapplication.repository
 
 import cl.belmontespa.myapplication.model.EstadoViaje
@@ -5,6 +6,7 @@ import cl.belmontespa.myapplication.model.Inicio
 import cl.belmontespa.myapplication.model.ventanaDeInicio
 import java.time.LocalDateTime
 
+// Finalizar solo exige que esté en curso; iniciar también exige horario válido y recursos sin otro viaje en curso.
 internal fun conflictoDeEstado(
     actual: EstadoViaje,
     nuevo: EstadoViaje,

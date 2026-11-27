@@ -1,3 +1,9 @@
+/*
+ * Comprueba la cancelación que hace el administrador y el monto que se devuelve.
+ * Se ejecuta en un teléfono o emulador: puede usar Android, Room y la interfaz real.
+ * Cada @Test es un caso independiente. Primero prepara datos, luego ejecuta una acción y finalmente
+ * comprueba el resultado.
+ */
 package cl.belmontespa.myapplication.view.administrador
 
 import androidx.activity.compose.setContent
@@ -21,16 +27,20 @@ import org.junit.Assert.*
 
 class HU24ScreenTest {
     @get:Rule(order = 0) val entorno = EntornoPruebas()
+    // Esta regla abre la actividad y permite buscar controles y simular acciones en su interfaz Compose.
     @get:Rule(order = 1) val compose = createAndroidComposeRule<MainActivity>()
     private val sesiones get() = entorno.sesiones
     private val local get() = entorno.local
+    // Antes de cada caso prepara los objetos y ajustes que necesita esta prueba.
     @Before fun preparar() {
+        // Espera aquí a que termine la operación suspendida; así la preparación o la comprobación queda completa.
         runBlocking { sesiones.guardar(Sesion("prueba", "recepcion@belmontespa.cl", Rol.ADMINISTRADOR, System.currentTimeMillis() + 3_600_000)) }
     }
     private fun abrir(folio: String, escala: Float = 1f) {
         compose.activity.runOnUiThread {
             compose.activity.setContent {
                 var ruta by remember { mutableStateOf(PantallaDemo.CANCELAR_VIAJE to folio) }
+                // Cambia la escala del texto para comprobar que los campos y botones sigan siendo alcanzables.
                 CompositionLocalProvider(LocalDensity provides Density(LocalDensity.current.density, escala)) {
                     BelmonteTheme {
                         key(ruta) {
@@ -40,9 +50,11 @@ class HU24ScreenTest {
                 }
             }
         }
+        // La interfaz se actualiza de forma asíncrona: se espera esta condición antes de seguir tocando la pantalla.
         compose.waitUntil(15_000) { compose.onAllNodesWithTag("pantalla_contenido").fetchSemanticsNodes().isNotEmpty() }
     }
     private fun campo(etiqueta: Int) = compose.onNode(hasText(compose.activity.getString(etiqueta)) and hasSetTextAction())
+    // Simula un toque del usuario; las comprobaciones posteriores revisan qué cambió en la pantalla o los datos.
     private fun confirmar() = compose.onNodeWithText(compose.activity.getString(R.string.accion_confirmar)).performScrollTo().performClick()
     private fun esperarTexto(texto: String) = compose.waitUntil(15_000) { compose.onAllNodesWithText(texto).fetchSemanticsNodes().isNotEmpty() }
 
@@ -58,6 +70,7 @@ class HU24ScreenTest {
         compose.onNodeWithText("\$20.000").performScrollTo().assertIsDisplayed()
         runBlocking {
             val viaje = local.viaje("TR-1038")
+            // Estas comprobaciones comparan el resultado con lo esperado y detienen la prueba si no coincide.
             assertEquals("CANCELADO", viaje.estado); assertEquals("Nadie lo atendió", viaje.motivo)
             val pago = local.db.pagoDao().obtener(viaje.hashPago!!)!!
             assertEquals("REEMBOLSADO", pago.estadoPago); assertEquals(20_000, pago.montoReembolsado)

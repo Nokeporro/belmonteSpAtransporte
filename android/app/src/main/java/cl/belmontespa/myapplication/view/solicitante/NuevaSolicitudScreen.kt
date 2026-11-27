@@ -37,18 +37,22 @@ import cl.belmontespa.myapplication.viewmodel.solicitante.CAMPO_ORIGEN_COMUNA
 import cl.belmontespa.myapplication.viewmodel.solicitante.CAMPO_PASAJERO_NOMBRE
 import cl.belmontespa.myapplication.viewmodel.solicitante.NuevaSolicitudViewModel
 
+// Conecta fecha, lugares y pasajeros del formulario con la creación de una solicitud.
 @Composable
 fun NuevaSolicitudScreen(
     onNavegar: (PantallaDemo, String) -> Unit,
     onVolver: () -> Unit,
     viewModel: NuevaSolicitudViewModel = viewModel(),
 ) {
+    // Observa el estado mientras la pantalla está activa; Compose vuelve a dibujar lo que cambió.
     val estado by viewModel.estado.collectAsStateWithLifecycle()
     val contexto = LocalContext.current
     var buscaOrigen by rememberSaveable { mutableStateOf(true) }
+    // Recibe el resultado de la pantalla externa de búsqueda y recuerda si era origen o destino.
     val buscador = rememberLauncherForActivityResult(ActivityResultContracts.StartActivityForResult()) {
         viewModel.resultadoDeBusqueda(buscaOrigen, it.resultCode, it.data)
     }
+    // Atiende el resultado como una acción de navegación, fuera del dibujo de los componentes.
     LaunchedEffect(estado.creada) {
         estado.creada?.let { folio -> viewModel.consumirCreada(); onNavegar(PantallaDemo.DETALLE_SOLICITUD, folio) }
     }
@@ -99,6 +103,7 @@ fun NuevaSolicitudScreen(
     }
 }
 
+// Usa búsqueda real o lista demo y pide completar la comuna solo cuando el lugar seleccionado no la trae.
 @Composable
 private fun LugarDeSolicitud(
     valor: String,

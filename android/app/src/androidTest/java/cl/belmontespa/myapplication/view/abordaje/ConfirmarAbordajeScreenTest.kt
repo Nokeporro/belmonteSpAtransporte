@@ -1,3 +1,9 @@
+/*
+ * Comprueba el ingreso del documento y la confirmación de que el pasajero abordó.
+ * Se ejecuta en un teléfono o emulador: puede usar Android, Room y la interfaz real.
+ * Cada @Test es un caso independiente. Primero prepara datos, luego ejecuta una acción y finalmente
+ * comprueba el resultado.
+ */
 package cl.belmontespa.myapplication.view.abordaje
 
 import androidx.compose.ui.test.assertIsEnabled
@@ -22,6 +28,7 @@ import org.junit.Test
 class ConfirmarAbordajeScreenTest {
 
     @get:Rule
+    // Esta regla monta una interfaz Compose de prueba sin necesitar el recorrido completo de navegación.
     val compose = createComposeRule()
 
     private val textos = InstrumentationRegistry.getInstrumentation().targetContext
@@ -69,8 +76,10 @@ class ConfirmarAbordajeScreenTest {
     fun conDocumentoDejaConfirmar() {
         mostrar(ConfirmarAbordajeUiState(codigo = codigo, documento = "15.234.567-4"))
 
+        // Simula un toque del usuario; las comprobaciones posteriores revisan qué cambió en la pantalla o los datos.
         compose.onNode(botonConfirmar()).assertIsEnabled().performClick()
 
+        // Estas comprobaciones comparan el resultado con lo esperado y detienen la prueba si no coincide.
         assertEquals(listOf("confirmar"), llamadas)
     }
 
