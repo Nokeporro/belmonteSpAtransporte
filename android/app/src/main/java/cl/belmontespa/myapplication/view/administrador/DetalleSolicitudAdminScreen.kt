@@ -23,6 +23,7 @@ import cl.belmontespa.myapplication.view.components.EstiloChip
 import cl.belmontespa.myapplication.view.components.ResumenPago
 import cl.belmontespa.myapplication.view.components.TipoBoton
 import cl.belmontespa.myapplication.view.components.TonoAviso
+import cl.belmontespa.myapplication.view.components.VerMapaViaje
 import cl.belmontespa.myapplication.view.components.estiloChip
 import cl.belmontespa.myapplication.view.components.etiqueta
 import cl.belmontespa.myapplication.view.components.rememberAhora
@@ -65,6 +66,7 @@ fun DetalleSolicitudAdminScreen(
         Dato(R.string.campo_fecha_agenda, Formatos.fechaHoraDetalle(viaje.fhAgenda))
         Dato(R.string.campo_origen, viaje.origen.direccion)
         Dato(R.string.campo_destino, viaje.destino.direccion)
+        VerMapaViaje(viaje.folio, viaje.origen, viaje.destino)
         Dato(R.string.campo_nombre, viaje.nombreSolicitante)
         Dato(R.string.campo_empresa, viaje.razonSocial)
         Dato(R.string.campo_telefono, viaje.telefonoSolicitante?.let(Formatos::telefono))

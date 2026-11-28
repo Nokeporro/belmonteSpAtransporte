@@ -33,7 +33,8 @@ en Kotlin con Jetpack Compose.
   ilustran las 46 pantallas; si discrepan, gana el README. `docs/` guarda el material de origen:
   el Anexo de Requerimiento.
 - **Alcance:** lo descrito es obligatorio; lo que no se menciona no se implementa (p. ej. borrar
-  registros, pagos en línea, mapa embebido).
+  registros o pagos en línea). El detalle del viaje permite consultar su origen y destino en un
+  mapa integrado de referencia, además de abrir la navegación externa del Conductor.
 - **Rangos y hora:** "de A a B" incluye ambos extremos. "Ahora" es la hora del servidor en
   `America/Santiago`; las fechas no llevan zona.
 - **Códigos y etiquetas:** la API y la base usan códigos en mayúsculas (`EN_CURSO`); la app
@@ -258,7 +259,7 @@ necesariamente a la empresa que paga (`PASAJERO` no tiene FK a `EMPRESA`).
 - **RNF05 Compatibilidad:** Android 8.0 (API 26) o superior; el backend expone solo JSON REST.
 - **RNF06 Mantenibilidad:** `Controller-Service-Repository` en el backend y
   `Model-View-ViewModel` en Android; cada regla se cambia en un solo lugar.
-- **RNF07 Servicios externos:** Google Places, FCM y un correo transaccional por SMTP, dentro de
+- **RNF07 Servicios externos:** Google Places, FCM, OpenFreeMap para el mapa de consulta y un correo transaccional por SMTP, dentro de
   su cuota gratuita.
 - **RNF08 Privacidad:** nombres, teléfonos y direcciones no van a logs; solo los ven el
   Solicitante, el Administrador y el Conductor asignado. El documento del pasajero nunca se
@@ -906,6 +907,7 @@ remotas de los Repository (T14): mientras no tengan un `import`, no se declaran.
 | `kotlinx-serialization-json` / `kotlinx-coroutines` | 1.11.0 / 1.11.0 |
 | Firebase BoM / plugin `google-services` / Places SDK (Etapa 2: push y Google Places) | 35.0.2 (`firebase-messaging`) / 4.5.0 / 6.0.2 |
 | `com.google.android.gms:play-services-code-scanner` | 16.1.0 (`GmsBarcodeScanning`, `GmsBarcodeScannerOptions`) |
+| MapLibre Compose / motor OpenGL Android | 0.20.0 / 0.20.0 (mapa de consulta con OpenFreeMap) |
 | JUnit / `androidx.test` / MockWebServer (Etapa 2: pruebas JVM del interceptor y de `BelmonteApi`) | 4.13.2 / `runner` 1.7.0, `ext:junit` 1.3.0, `espresso-core` 3.7.0 / `okhttp3:mockwebserver` 5.5.0 |
 
 Plugins: `com.android.application`, `org.jetbrains.kotlin.plugin.compose`,
@@ -928,6 +930,7 @@ android/app/src/main/java/cl/belmontespa/myapplication/
 ├── ui/theme/      tema
 ├── session/       sesión en DataStore
 ├── navegador/     Intents a Google Maps o Waze
+├── mapa/          validación de coordenadas y GeoJSON del mapa de consulta
 ├── util/          formatos y validaciones
 ├── notification/  (Etapa 2)
 └── sync/          (Etapa 2) SincronizacionWorker
@@ -1140,8 +1143,34 @@ en ms.
 - **Navegar (CU-03):** `ACTION_VIEW` a Google Maps (`google.navigation:q={lat},{lng}`, paquete
   `com.google.android.apps.maps`) o Waze (`https://waze.com/ul?ll={lat},{lng}&navigate=yes`,
   `com.waze`), declarados en `<queries>`. La hoja "Abrir con" lista solo las instaladas (con una,
-  la abre directo). Sin mapa embebido ni permiso de ubicación. La clave de Places está
+  la abre directo). No requiere permiso de ubicación. La clave de Places está
   restringida a la Places API y al paquete con los SHA-1 de debug y release.
+
+**Mapa del viaje (integración de AppOpenMap).** Los detalles del Solicitante, del Administrador y
+del Conductor incluyen «Ver mapa». Abre una vista de consulta con MapLibre Compose 0.20.0 y el
+motor OpenGL, adaptada del ejemplo entregado en `AppOpenMap.zip`. Usa las coordenadas del viaje
+que ya fue autorizado y cargado, con un marcador de origen y otro de destino. Tocar un marcador
+o su dirección muestra el detalle del lugar. La cámara encuadra ambos puntos y permite volver
+a centrarlos.
+
+La línea une los puntos como referencia: no calcula calles, tiempos, tráfico ni indicaciones.
+Maps y Waze siguen resolviendo la navegación del Conductor. El mapa no modifica solicitudes,
+pagos, pasajeros, permisos ni datos de Room/MariaDB, y no reemplaza la selección de Google Places.
+Se abre como un diálogo de pantalla completa dentro del detalle, sin agregar destinos al catálogo
+de 46 pantallas. Al cerrarlo se conserva el detalle y se liberan los recursos del mapa.
+
+El fondo utiliza `https://tiles.openfreemap.org/styles/liberty`, como en el ejemplo, y requiere
+Internet; se conserva la atribución del proveedor incluida por MapLibre. No usa clave de Google
+Maps ni solicita ubicación del dispositivo. Si el estilo falla o tarda demasiado, muestra un
+aviso y permite reintentar; las direcciones permanecen disponibles. Coordenadas no válidas
+deshabilitan la apertura. Funciona en `debug`, `demo` y `release`, con `minSdk` 26 sin cambios.
+
+`mapa/RecorridoMapa.kt` prepara la geometría y `view/components/MapaViaje.kt` reúne el botón,
+el diálogo y el motor del mapa. `RecorridoMapaTest` verifica coordenadas, límites y geometría;
+`MapaViajeTest` verifica la apertura y el cierre sin depender de Internet. La comprobación
+opcional `MapaRealTest` usa el motor nativo y el proveedor real; se habilita pasando
+`-e mapaReal true` al ejecutor instrumentado, junto con su clase. Guarda una captura en el
+directorio externo propio de la app como `mapa-viaje.png` para revisar el resultado visual.
 
 ### Abordaje con código QR
 

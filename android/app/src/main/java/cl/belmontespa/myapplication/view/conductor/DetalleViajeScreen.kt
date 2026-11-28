@@ -58,6 +58,7 @@ import cl.belmontespa.myapplication.view.components.PantallaCargando
 import cl.belmontespa.myapplication.view.components.PantallaError
 import cl.belmontespa.myapplication.view.components.TipoBoton
 import cl.belmontespa.myapplication.view.components.TonoAviso
+import cl.belmontespa.myapplication.view.components.VerMapaViaje
 import cl.belmontespa.myapplication.view.components.estiloChip
 import cl.belmontespa.myapplication.view.components.etiqueta
 import cl.belmontespa.myapplication.view.components.etiquetaCalculada
@@ -253,6 +254,7 @@ private fun Datos(estado: DetalleViajeUiState) {
     viaje.telefonoSolicitante?.let { Dato(stringResource(R.string.campo_telefono), Formatos.telefono(it), mono = true) }
     Dato(stringResource(R.string.campo_origen), viaje.origen.direccion)
     Dato(stringResource(R.string.campo_destino), viaje.destino.direccion)
+    VerMapaViaje(viaje.folio, viaje.origen, viaje.destino)
     viaje.patenteMovil?.let { Dato(stringResource(R.string.campo_vehiculo), it, mono = true) }
     viaje.motivo?.let { Dato(stringResource(R.string.campo_motivo), it) }
 }

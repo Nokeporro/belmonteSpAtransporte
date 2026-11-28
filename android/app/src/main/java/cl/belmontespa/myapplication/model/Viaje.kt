@@ -4,7 +4,7 @@ package cl.belmontespa.myapplication.model
 import java.time.LocalDate
 import java.time.LocalDateTime
 
-// Además de la dirección visible guarda coordenadas para abrir la ruta en una app externa.
+// Además de la dirección visible guarda coordenadas para el mapa de consulta y la navegación externa.
 data class Ubicacion(
     val direccion: String,
     val comuna: String,

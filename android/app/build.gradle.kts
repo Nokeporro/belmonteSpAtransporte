@@ -160,6 +160,9 @@ dependencies {
     // Escáner de QR, búsqueda de lugares y avisos enviados mediante Firebase.
     implementation(libs.play.services.code.scanner)
     implementation(libs.places)
+    // Consulta visual de origen y destino; se crea únicamente al abrir «Ver mapa».
+    implementation(libs.maplibre.compose)
+    runtimeOnly(libs.maplibre.runtime)
     implementation(platform(libs.firebase.bom))
     implementation(libs.firebase.messaging)
 
