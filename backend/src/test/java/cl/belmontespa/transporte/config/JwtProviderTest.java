@@ -1,3 +1,8 @@
+/*
+ * Comprueba la firma y la vigencia del comprobante de sesión (JWT).
+ * Cada @Test es un caso independiente. Primero prepara datos, luego ejecuta una acción y finalmente
+ * comprueba el resultado.
+ */
 package cl.belmontespa.transporte.config;
 
 import static org.assertj.core.api.Assertions.assertThat;
@@ -27,6 +32,7 @@ class JwtProviderTest {
 
 		Jwt decodificado = jwt.decoder().decode(jwt.generar("ana@test.cl", "SOLICITANTE"));
 
+		// Compara el resultado real con lo esperado; cualquier diferencia hace fallar la prueba.
 		assertThat(decodificado.getSubject()).isEqualTo("ana@test.cl");
 		assertThat(decodificado.<String>getClaim("rol")).isEqualTo("SOLICITANTE");
 		assertThat(decodificado.getExpiresAt().getEpochSecond() - decodificado.getIssuedAt().getEpochSecond())

@@ -1,3 +1,4 @@
+// Construye las notificaciones visibles del sistema y las acciones que se ejecutan al tocarlas.
 package cl.belmontespa.myapplication.notificaciones
 
 import android.Manifest
@@ -15,6 +16,7 @@ import cl.belmontespa.myapplication.MainActivity
 import cl.belmontespa.myapplication.R
 
 object AvisosAndroid {
+    // Registra el canal que Android usa para agrupar avisos y permitir configurar sus permisos.
     fun crearCanal(contexto: Context) {
         contexto.getSystemService(NotificationManager::class.java).createNotificationChannel(
             NotificationChannel(NotificacionesFirebase.CANAL_AVISOS,
@@ -22,11 +24,13 @@ object AvisosAndroid {
         )
     }
 
+    // Extrae tipo y folio desde la orden que abrió la app y valida su contenido.
     fun leer(intent: Intent?): AvisoPush? = AvisoPush.deDatos(mapOf(
         "tipo" to intent?.getStringExtra("tipo").orEmpty(),
         "folio" to intent?.getStringExtra("folio").orEmpty(),
     ))
 
+    // Reutiliza la pantalla principal y agrega una identidad distinta para cada aviso.
     fun intent(contexto: Context, aviso: AvisoPush): Intent = Intent(contexto, MainActivity::class.java).apply {
         flags = Intent.FLAG_ACTIVITY_CLEAR_TOP or Intent.FLAG_ACTIVITY_SINGLE_TOP
         // La identidad distingue los PendingIntent de viajes distintos, aunque compartan requestCode.
@@ -36,6 +40,7 @@ object AvisosAndroid {
         putExtra("folio", aviso.folio)
     }
 
+    // Valida los datos, comprueba permisos y publica un aviso que se cierra al tocarlo.
     fun mostrar(contexto: Context, aviso: AvisoPush, titulo: String, mensaje: String): Boolean {
         if (AvisoPush.deDatos(mapOf("tipo" to aviso.tipo?.name.orEmpty(),
                 "folio" to aviso.folio.orEmpty())) == null) return false
@@ -44,6 +49,7 @@ object AvisosAndroid {
                 Manifest.permission.POST_NOTIFICATIONS) != PackageManager.PERMISSION_GRANTED) return false
         val manager = contexto.getSystemService(NotificationManager::class.java)
         if (!manager.areNotificationsEnabled()) return false
+        // Android conserva esta acción para ejecutarla cuando la persona toque la notificación.
         val accion = PendingIntent.getActivity(contexto, 0, intent(contexto, aviso),
             PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE)
         val notificacion = NotificationCompat.Builder(contexto, NotificacionesFirebase.CANAL_AVISOS)
@@ -52,6 +58,7 @@ object AvisosAndroid {
             .setContentText(mensaje)
             .setStyle(NotificationCompat.BigTextStyle().bigText(mensaje))
             .setPriority(NotificationCompat.PRIORITY_HIGH)
+            // Marca el contenido como privado para su presentación en la pantalla de bloqueo.
             .setVisibility(NotificationCompat.VISIBILITY_PRIVATE)
             .setAutoCancel(true)
             .setContentIntent(accion)

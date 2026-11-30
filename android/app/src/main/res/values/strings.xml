@@ -1,15 +1,30 @@
 <?xml version="1.0" encoding="utf-8"?>
+<!-- Textos de la interfaz: Kotlin los busca con R.string para mantener las frases en un solo lugar. -->
 <resources>
+    <!-- Consulta del recorrido: las indicaciones por calles siguen en Maps o Waze. -->
+    <string name="accion_ver_mapa">Ver mapa</string>
+    <string name="mapa_viaje_titulo">Mapa del viaje %1$s</string>
+    <string name="mapa_referencia">La línea es una referencia, no una ruta por calles. El fondo del mapa necesita Internet.</string>
+    <string name="mapa_direccion">%1$s: %2$s</string>
+    <string name="mapa_punto_detalle">%1$s\n%2$s, %3$s</string>
+    <string name="mapa_centrar">Centrar recorrido</string>
+    <string name="mapa_cargando">Cargando mapa…</string>
+    <string name="mapa_error">No pudimos cargar el mapa. Revisa tu conexión y vuelve a intentarlo. Puedes seguir consultando las direcciones.</string>
+    <string name="mapa_coordenadas_invalidas">El viaje no tiene coordenadas válidas para mostrar el mapa.</string>
+    <string name="mapa_descripcion">Mapa de referencia con el origen y el destino del viaje. También puedes consultar las direcciones mediante los botones superiores.</string>
+    <string name="accion_cerrar_mapa_punto">Cerrar</string>
     <string name="canal_avisos_nombre">Avisos de viajes</string>
     <string name="app_name">Belmonte</string>
     <string name="marca" translatable="false">BELMONTE</string>
     <string name="marca_lema">Traslados corporativos</string>
 
+    <!-- Acciones compartidas por varias pantallas. -->
     <string name="accion_volver">Volver</string>
     <string name="accion_reintentar">Reintentar</string>
     <string name="accion_actualizar">Actualizar</string>
     <string name="accion_cerrar_sesion">Cerrar sesión</string>
 
+    <!-- Nombres de las secciones de la navegación inferior. -->
     <string name="nav_mis_solicitudes">Mis solicitudes</string>
     <string name="nav_perfil">Perfil</string>
     <string name="nav_solicitudes">Solicitudes</string>
@@ -28,6 +43,7 @@
     <string name="aviso_modo_demo">Modo demostración: datos ficticios, sin conexión al servidor.</string>
     <string name="aviso_cambio_password_obligatorio">Debes cambiar la contraseña: entraste con una contraseña temporal.</string>
 
+    <!-- Mensajes que traducen los errores técnicos a instrucciones para el usuario. -->
     <string name="error_sin_conexion">Sin conexión. Revisa tu red e inténtalo de nuevo.</string>
     <string name="error_sin_datos_guardados">No hay datos guardados. Conéctate para cargarlos.</string>
     <string name="error_tiempo_agotado">El servidor no respondió a tiempo. Inténtalo de nuevo.</string>
@@ -58,6 +74,7 @@
     <string name="aviso_sin_pasajeros_asignar">Sin pasajeros: no se puede asignar.</string>
     <string name="iniciar_disponible_desde">Disponible desde las %1$s</string>
     <string name="iniciar_vencido">Vencido: avisa al Administrador</string>
+    <!-- plurals escoge singular o plural; %d se reemplaza por la cantidad que envía el código. -->
     <plurals name="faltan_por_abordar">
         <item quantity="one">Falta %d pasajero por abordar.</item>
         <item quantity="other">Faltan %d pasajeros por abordar.</item>

@@ -1,3 +1,8 @@
+/*
+ * Comprueba los formatos, campos obligatorios y límites que se aceptan al recibir datos.
+ * Cada @Test es un caso independiente. Primero prepara datos, luego ejecuta una acción y finalmente
+ * comprueba el resultado.
+ */
 package cl.belmontespa.transporte.validation;
 
 import static org.assertj.core.api.Assertions.assertThat;
@@ -41,6 +46,7 @@ class ValidacionesTest {
 		@Test
 		@DisplayName("el correo se recorta y pasa a minúsculas")
 		void correo() {
+			// Compara el resultado real con lo esperado; cualquier diferencia hace fallar la prueba.
 			assertThat(Normalizar.correo("  Ana.Perez@Test.CL ")).isEqualTo("ana.perez@test.cl");
 			assertThat(Normalizar.correo(null)).isNull();
 		}

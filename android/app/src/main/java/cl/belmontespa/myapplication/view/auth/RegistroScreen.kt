@@ -14,12 +14,14 @@ import cl.belmontespa.myapplication.view.components.ContenedorPantalla
 import cl.belmontespa.myapplication.view.components.TipoBoton
 import cl.belmontespa.myapplication.viewmodel.auth.RegistroViewModel
 
+// Muestra el alta del solicitante y su empresa; tras el registro ofrece volver al acceso con el correo escrito.
 @Composable
 fun RegistroScreen(
     onNavegar: (PantallaDemo, String) -> Unit,
     onVolver: () -> Unit,
     viewModel: RegistroViewModel = viewModel(),
 ) {
+    // Observa el estado mientras la pantalla está activa; Compose vuelve a dibujar lo que cambió.
     val estado by viewModel.estado.collectAsStateWithLifecycle()
     ContenedorPantalla(
         titulo = stringResource(PantallaDemo.REGISTRO.titulo),

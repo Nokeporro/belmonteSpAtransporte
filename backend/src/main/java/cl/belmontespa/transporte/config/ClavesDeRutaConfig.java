@@ -14,6 +14,9 @@ import org.springframework.web.servlet.config.annotation.InterceptorRegistry;
 import org.springframework.web.servlet.config.annotation.WebMvcConfigurer;
 
 @Configuration
+/**
+ * Revisa el formato de folios y huellas en las rutas antes de llegar al controlador.
+ */
 public class ClavesDeRutaConfig implements WebMvcConfigurer {
 
 	private static final Map<String, Predicate<String>> FORMATOS = Map.of(
@@ -22,10 +25,12 @@ public class ClavesDeRutaConfig implements WebMvcConfigurer {
 			"dniHash", Reglas::esDniHash);
 
 	@Override
+	// Instala una revisión común para identificadores de todas las rutas /api/v1.
 	public void addInterceptors(InterceptorRegistry registry) {
 		registry.addInterceptor(new HandlerInterceptor() {
 			@Override
 			@SuppressWarnings("unchecked")
+			// Examina variables de la ruta y corta con 404 si una clave tiene formato incorrecto.
 			public boolean preHandle(HttpServletRequest request, HttpServletResponse response, Object handler) {
 				Map<String, String> variables = (Map<String, String>) request
 						.getAttribute(HandlerMapping.URI_TEMPLATE_VARIABLES_ATTRIBUTE);

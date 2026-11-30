@@ -1,3 +1,8 @@
+/*
+ * Comprueba el registro de pasajeros, la protección del documento y la capacidad del vehículo.
+ * Cada @Test es un caso independiente. Primero prepara datos, luego ejecuta una acción y finalmente
+ * comprueba el resultado.
+ */
 package cl.belmontespa.transporte.service;
 
 import static org.assertj.core.api.Assertions.assertThat;
@@ -27,6 +32,7 @@ class PasajeroServiceTest {
 	private PasajeroRepository repositorio;
 	private PasajeroService servicio;
 
+	// Se ejecuta antes de cada caso para preparar los objetos o datos compartidos de esta clase.
 	@BeforeEach
 	void preparar() {
 		repositorio = mock(PasajeroRepository.class);
@@ -49,6 +55,7 @@ class PasajeroServiceTest {
 
 		String obtenido = hash(servicio, "12.345.678-5");
 
+		// Compara el resultado real con lo esperado; cualquier diferencia hace fallar la prueba.
 		assertThat(obtenido).isEqualTo(esperado).hasSize(43).matches("[A-Za-z0-9_-]{43}");
 	}
 
@@ -92,6 +99,7 @@ class PasajeroServiceTest {
 
 		assertThat(respuesta.dniHash()).isEqualTo("hash-existente");
 		assertThat(respuesta.nombre()).isNull();
+		// Comprueba que se llamó al colaborador simulado de la manera esperada.
 		verify(repositorio, never()).save(any(Pasajero.class));
 	}
 }

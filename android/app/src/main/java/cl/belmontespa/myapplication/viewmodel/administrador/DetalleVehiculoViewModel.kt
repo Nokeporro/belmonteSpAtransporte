@@ -22,6 +22,7 @@ import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
 
+// Datos que la pantalla observa: valores del formulario, carga, resultado y avisos.
 data class DetalleVehiculoUiState(
     val movil: Movil? = null,
     val habilitaciones: List<Habilitacion> = emptyList(),
@@ -32,18 +33,23 @@ data class DetalleVehiculoUiState(
     val aviso: Int? = null,
 )
 
+/** Muestra un vehículo, sus conductores habilitados y la acción de activarlo o desactivarlo.
+ * El ViewModel conserva estos datos cuando se redibuja la pantalla; la vista solo muestra el estado y envía acciones.
+ */
 class DetalleVehiculoViewModel @JvmOverloads constructor(
     application: Application,
     private val flota: FlotaRepository = FlotaRepository(application),
     private val cuentas: CuentaRepository = CuentaRepository(application),
 ) : AndroidViewModel(application) {
 
+    // Solo esta clase cambia _estado; la pantalla recibe una versión de solo lectura y se actualiza al cambiar.
     private val _estado = MutableStateFlow(DetalleVehiculoUiState())
     val estado: StateFlow<DetalleVehiculoUiState> = _estado.asStateFlow()
 
     private var patente: String? = null
     private var consulta: Job? = null
 
+    // Lee el perfil, el vehículo y las habilitaciones de la patente recibida.
     fun cargar(patente: String, forzar: Boolean = false) {
         if (patente == this.patente && !forzar) return
         this.patente = patente
@@ -69,10 +75,12 @@ class DetalleVehiculoViewModel @JvmOverloads constructor(
         }
     }
 
+    // Repite la carga del registro actual aunque su identificador no haya cambiado.
     fun reintentar() {
         patente?.let { cargar(it, forzar = true) }
     }
 
+    // Comprueba que el usuario sea administrador y solicita cambiar la condición activa del vehículo.
     fun cambiarActivo() {
         if (_estado.value.enviando) return
         _estado.update { it.copy(enviando = true, error = null, aviso = null) }

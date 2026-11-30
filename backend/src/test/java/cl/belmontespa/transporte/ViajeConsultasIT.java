@@ -1,3 +1,9 @@
+/*
+ * Comprueba qué viajes y qué datos puede consultar cada tipo de usuario.
+ * IT significa prueba de integración: recorre varias capas y usa la base de datos de pruebas.
+ * Cada @Test es un caso independiente. Primero prepara datos, luego ejecuta una acción y finalmente
+ * comprueba el resultado.
+ */
 package cl.belmontespa.transporte;
 
 import static org.assertj.core.api.Assertions.assertThat;
@@ -35,6 +41,7 @@ class ViajeConsultasIT extends IntegrationTest {
 	}
 
 	private void fijarAgenda(String folio, LocalDateTime fhAgenda) {
+		// Compara el resultado real con lo esperado; cualquier diferencia hace fallar la prueba.
 		assertThat(jdbc.update("UPDATE viaje SET fh_agenda = ? WHERE folio = ?", fhAgenda, folio)).isEqualTo(1);
 	}
 
@@ -217,6 +224,7 @@ class ViajeConsultasIT extends IntegrationTest {
 			api.agregarPasajeroOk(ana, folio, abordado);
 			api.agregarPasajeroOk(ana, folio, porAbordar);
 			LocalDateTime abordo = HOY.atTime(14, 5);
+			// Modifica la base directamente para preparar una situación que la prueba necesita reproducir.
 			assertThat(jdbc.update("""
 					UPDATE detalle_viaje_pasajero d
 					JOIN viaje v ON v.id_viaje = d.id_viaje

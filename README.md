@@ -9,7 +9,7 @@
 
 ## Indice
 
-- [Introduccion](#introduccion): [Cómo leer esta especificación](#cómo-leer-esta-especificación) · [Actores](#actores)
+- [Introduccion](#introduccion): [Cómo leer esta especificación](#cómo-leer-esta-especificación) · [Recorrido sencillo por el código](#recorrido-sencillo-por-el-código) · [Actores](#actores)
 - [Requisitos](#requisitos): [Casos de uso](#casos-de-uso) · [Requerimientos funcionales](#requerimientos-funcionales) · [Requisitos no funcionales](#requisitos-no-funcionales) · [Historias de usuario y backlog](#historias-de-usuario-y-backlog)
 - [Máquinas de estado](#máquinas-de-estado): [Viaje](#viaje) · [Abordaje](#abordaje) · [Pago](#pago) · [Conductor y vehículo](#conductor-y-vehículo)
 - [Modelo de datos](#modelo-de-datos)
@@ -43,6 +43,140 @@ en Kotlin con Jetpack Compose.
   `America/Santiago`; las fechas no llevan zona.
 - **Códigos y etiquetas:** la API y la base usan códigos en mayúsculas (`EN_CURSO`); la app
   muestra su etiqueta en español ([Textos y tema](#textos-y-tema)).
+
+### Recorrido sencillo por el código
+
+El proyecto tiene tres partes: `android/` es la aplicación del teléfono, `backend/` es el
+servidor que recibe sus pedidos y `database/` prepara los servicios y los datos de demostración.
+Los comentarios del código explican el propósito de cada pieza y las decisiones de sus pasos.
+Esta sección sirve como mapa para saber qué archivo abrir después.
+
+#### Un ejemplo: crear una solicitud
+
+1. Android abre [MainActivity.kt](android/app/src/main/java/cl/belmontespa/myapplication/MainActivity.kt).
+   Esta conecta la sesión con [BelmonteApp.kt](android/app/src/main/java/cl/belmontespa/myapplication/navigation/BelmonteApp.kt),
+   que organiza la navegación según el usuario.
+2. [NuevaSolicitudScreen.kt](android/app/src/main/java/cl/belmontespa/myapplication/view/solicitante/NuevaSolicitudScreen.kt)
+   dibuja los campos y botones. Cuando escribes o pulsas un botón, llama al ViewModel.
+3. [NuevaSolicitudViewModel.kt](android/app/src/main/java/cl/belmontespa/myapplication/viewmodel/solicitante/NuevaSolicitudViewModel.kt)
+   mantiene el formulario, revisa sus datos y pide guardar la solicitud. La pantalla observa
+   su estado para mostrar errores, carga o el resultado.
+4. [ViajeRepository.kt](android/app/src/main/java/cl/belmontespa/myapplication/repository/ViajeRepository.kt)
+   decide el camino: en `demo` trabaja con la base del teléfono; en el modo remoto llama al servidor.
+   Los archivos de `repository/api/` hacen las llamadas y los de `repository/dto/` preparan sus datos.
+5. En el servidor, [ViajeController.java](backend/src/main/java/cl/belmontespa/transporte/controller/ViajeController.java)
+   recibe la petición y la identidad de quien la envía. Delega las reglas del viaje en
+   [ViajeService.java](backend/src/main/java/cl/belmontespa/transporte/service/ViajeService.java).
+6. El servicio usa [ViajeRepository.java](backend/src/main/java/cl/belmontespa/transporte/repository/ViajeRepository.java)
+   para guardar o consultar el registro. Las clases de `model/` describen cómo se relacionan
+   los datos con las tablas de MariaDB.
+7. La respuesta vuelve por las mismas capas. El ViewModel actualiza su estado y la pantalla
+   muestra el resultado. Si falla un paso, el código convierte el fallo en un mensaje para el usuario.
+
+#### Dónde buscar cada responsabilidad
+
+Las rutas de Android de esta tabla parten de `android/app/src/main/java/cl/belmontespa/myapplication/`;
+las del servidor parten de `backend/src/main/java/cl/belmontespa/transporte/`.
+
+| Parte | Carpeta | Qué hace, con palabras simples |
+|---|---|---|
+| Android | `view/` y `ui/theme/` | Dibuja pantallas, controles, colores y textos. |
+| Android | `viewmodel/` | Conserva lo que muestra cada pantalla y responde a las acciones del usuario. |
+| Android | `navigation/` | Decide qué pantalla abrir y qué pantallas permite la sesión actual. |
+| Android | `repository/` | Coordina la lectura y el guardado; elige servidor o modo de demostración. |
+| Android | `model/` | Define los datos y estados que usa la aplicación. |
+| Android | `database/` y `dao/` | Organiza las tablas del teléfono y las operaciones para consultarlas. |
+| Android | `session/` | Guarda la sesión y comprueba cuándo vence. |
+| Android | `sync/` | Envía los cambios de estado del conductor que quedaron pendientes por falta de conexión. |
+| Android | `notificaciones/` | Registra el teléfono, recibe avisos y decide su destino al abrirlos. |
+| Android | `lugares/`, `navegador/` y `util/` | Integra lugares y navegación y reúne formatos, fechas y validaciones compartidas. |
+| Servidor | `config/` | Configura permisos, sesión, reloj e integraciones externas. |
+| Servidor | `controller/` | Recibe peticiones HTTP y devuelve respuestas. |
+| Servidor | `service/` | Aplica las reglas de solicitudes, flota, cuentas, pasajeros y pagos. |
+| Servidor | `repository/` y `model/` | Consulta y guarda los datos en MariaDB. |
+| Servidor | `dto/` y `validation/` | Define y revisa los datos de entrada y salida. |
+| Servidor | `client/` y `exception/` | Habla con servicios externos y prepara las respuestas cuando algo falla. |
+
+#### Palabras que aparecen en los comentarios
+
+| Palabra | Significado en este proyecto |
+|---|---|
+| Estado de pantalla | Los valores que se muestran en un momento: formulario, carga, error o resultado. |
+| Compose | La herramienta de Android que vuelve a dibujar los controles cuando cambia el estado observado. |
+| ViewModel | El objeto que mantiene los datos y las acciones de una pantalla mientras está en uso. |
+| Repository / repositorio | Una clase para obtener o guardar datos. En Android coordina las fuentes; en el backend consulta la base. |
+| API / petición HTTP | La forma en que la app pide una operación al servidor y recibe su respuesta. |
+| DTO / JSON | DTO es el objeto que transporta datos; JSON es el formato de texto usado para enviarlos. |
+| Room / DAO | Room organiza la base del teléfono; un DAO reúne operaciones para leer o escribir sus tablas. |
+| Flow / StateFlow | Una fuente que avisa cuando hay datos nuevos; la pantalla puede observar esos cambios. |
+| Corrutina / `suspend` | Trabajo que puede esperar una respuesta sin mantener ocupado el hilo que lo ejecuta. |
+| Transacción | Un grupo de cambios en la base que se confirma completo o se deshace si falla. |
+| Caché | Copia local de datos ya consultados, útil para volver a mostrarlos. |
+| Cola | Lista ordenada de cambios que todavía falta enviar al servidor. |
+| JWT / token FCM | El JWT acredita la sesión; el token FCM identifica el teléfono que recibirá avisos. |
+| Hash / HMAC | Huella calculada para comparar un dato sin guardar su texto original; HMAC además usa una clave. |
+| Trigger | Regla que la base ejecuta automáticamente cuando se inserta, cambia o elimina un registro. |
+| Migración | Archivo que crea o modifica tablas para pasar la base a una nueva versión. |
+
+#### Cómo leer las instrucciones de Kotlin y Java
+
+Estas formas se repiten en muchos archivos. Conocerlas ayuda a seguir los comentarios sin
+tener que aprender cada palabra de nuevo en cada pantalla.
+
+| Forma | Cómo leerla |
+|---|---|
+| `package` / `import` | Indican a qué grupo pertenece el archivo y qué herramientas de otros archivos utiliza. |
+| `class` / `data class` / `record` | Definen un tipo de objeto. Las dos últimas formas facilitan agrupar datos. |
+| `interface` / `implements` | Una interfaz describe operaciones disponibles; la clase que la implementa aporta sus pasos. |
+| `val` / `var` | En Kotlin, `val` conserva la misma referencia; `var` permite asignar otra. El contenido de un objeto mutable aún puede cambiar. |
+| `fun` / un método de Java | Definen una operación; lo escrito entre paréntesis son los datos que recibe. |
+| `return` | Termina la operación y entrega su resultado a quien la llamó. |
+| `private` / `public` | Limitan quién puede usar una parte del código: solo su clase o también otras clases. |
+| `override` / `@Override` | Esa operación está dando la versión que esta clase necesita de una operación heredada. |
+| `open` / `abstract` | En Kotlin, `open` permite reemplazar el comportamiento al heredar. Una operación `abstract` deja sus pasos a otra clase. |
+| `Tipo?` / `null` | En Kotlin, el signo `?` admite que el dato esté ausente; `null` representa esa ausencia. |
+| `dato?.accion()` | Solo ejecuta la acción si existe el dato. |
+| `valor ?: alternativa` | Usa el valor si existe; si es `null`, usa la alternativa. |
+| `if` / `when` / `switch` | Eligen qué pasos seguir según una condición o un valor. |
+| `map` / `filter` / `forEach` | Transforman una lista, seleccionan sus elementos o recorren cada uno para ejecutar una acción. |
+| `{ dato -> pasos }` | Bloque de instrucciones que se pasa a otra operación, por ejemplo la acción de un botón. |
+| `try` / `catch` / `finally` | Intentan una operación, tratan un fallo y ejecutan la limpieza que corresponda. |
+| `@...` | Añade información que una herramienta interpreta, como una ruta HTTP, una tabla o una prueba. |
+| `companion object` / `static` | Agrupan miembros que se usan desde el tipo, sin necesitar crear un objeto nuevo para cada acceso. |
+
+#### Base de datos y archivos generados
+
+Las migraciones de `backend/src/main/resources/db/migration/` se leen en orden. Los comentarios
+que ya contienen describen sus bloques; se conservan sin editar porque Flyway registra una
+huella de su contenido y la comprueba en los siguientes arranques.
+
+| Archivo | Para qué sirve |
+|---|---|
+| `V1__esquema.sql` | Crea las tablas iniciales, sus columnas y las relaciones entre registros. |
+| `V2__triggers.sql` | Agrega reglas automáticas de roles, viajes, pasajeros, pagos e historial. |
+| `V3__datos_iniciales.sql` | Carga estados, bancos, regiones, comunas y el administrador inicial de desarrollo. |
+| `V4__cuentas_flota_pagos.sql` | Separa la clave temporal, agrega revisión de cuentas y actividad de flota y amplía los pagos. |
+| `V5__viajes_abordaje.sql` | Agrega motivos, marcas de abordaje, códigos de vehículo y folios correlativos; actualiza las reglas de viajes. |
+| `database/demo.sql` | Reinicia los datos del negocio y carga ejemplos ficticios; se ejecuta por separado, no como migración. |
+
+`gradlew`, `gradlew.bat` y `gradle/wrapper/` son el lanzador estándar de Gradle: permiten usar la
+versión de compilación que fija el proyecto. Los esquemas JSON de Room, los archivos binarios,
+las fuentes y los dibujos exportados se conservan como artefactos; su explicación está en el
+código que los configura o genera. Para entender las maquetas, empieza por
+[generar_wireframes.py](mockups/generar_wireframes.py): sus componentes producen tanto el HTML
+como el SVG de las pantallas.
+
+#### Cómo leer las pruebas
+
+Cada `@Test` describe un caso: prepara una situación, ejecuta una acción y comprueba el resultado.
+`assertEquals`, `assertTrue` y `assertThat` hacen esas comprobaciones; una diferencia hace fallar
+la prueba. Los datos ficticios y los relojes controlados permiten repetirla sin esperar horas
+ni usar cuentas reales.
+
+En Android, `src/test/` contiene las pruebas de JVM y `src/androidTest/` las que necesitan un
+teléfono o emulador. En el backend, los archivos terminados en `IT` prueban varias capas juntas
+y usan un esquema de pruebas separado. Las clases de apoyo simulan respuestas o preparan
+datos para que cada caso se concentre en una regla.
 
 ### Actores
 
@@ -742,6 +876,7 @@ remotas de los Repository (T14): mientras no tengan un `import`, no se declaran.
 | `kotlinx-serialization-json` / `kotlinx-coroutines` | 1.11.0 / 1.11.0 |
 | OpenStreetMap (Etapa 2: mapa 2D, búsqueda de direcciones y ruta) | Biblioteca de mapas y servicio de rutas por fijar al implementar HU02 y HU10; la versión va en `libs.versions.toml` |
 | `com.google.android.gms:play-services-code-scanner` | 16.1.0 (`GmsBarcodeScanning`, `GmsBarcodeScannerOptions`) |
+| MapLibre Compose / motor OpenGL Android | 0.20.0 / 0.20.0 (mapa de consulta con OpenFreeMap) |
 | JUnit / `androidx.test` / MockWebServer (Etapa 2: pruebas JVM del interceptor y de `BelmonteApi`) | 4.13.2 / `runner` 1.7.0, `ext:junit` 1.3.0, `espresso-core` 3.7.0 / `okhttp3:mockwebserver` 5.5.0 |
 
 Plugins: `com.android.application`, `org.jetbrains.kotlin.plugin.compose`,
@@ -970,6 +1105,32 @@ en ms.
   "Reintentar". El servicio de rutas sobre los datos de OpenStreetMap se fija al implementarlo y
   se anota en [Tecnologías y código](#tecnologías-y-código).
 - **Atribución:** el mapa muestra "© OpenStreetMap contributors" (licencia ODbL).
+
+**Mapa del viaje (integración de AppOpenMap).** Los detalles del Solicitante, del Administrador y
+del Conductor incluyen «Ver mapa». Abre una vista de consulta con MapLibre Compose 0.20.0 y el
+motor OpenGL, adaptada del ejemplo entregado en `AppOpenMap.zip`. Usa las coordenadas del viaje
+que ya fue autorizado y cargado, con un marcador de origen y otro de destino. Tocar un marcador
+o su dirección muestra el detalle del lugar. La cámara encuadra ambos puntos y permite volver
+a centrarlos.
+
+La línea une los puntos como referencia: no calcula calles, tiempos, tráfico ni indicaciones.
+Maps y Waze siguen resolviendo la navegación del Conductor. El mapa no modifica solicitudes,
+pagos, pasajeros, permisos ni datos de Room/MariaDB, y no reemplaza la selección de Google Places.
+Se abre como un diálogo de pantalla completa dentro del detalle, sin agregar destinos al catálogo
+de 46 pantallas. Al cerrarlo se conserva el detalle y se liberan los recursos del mapa.
+
+El fondo utiliza `https://tiles.openfreemap.org/styles/liberty`, como en el ejemplo, y requiere
+Internet; se conserva la atribución del proveedor incluida por MapLibre. No usa clave de Google
+Maps ni solicita ubicación del dispositivo. Si el estilo falla o tarda demasiado, muestra un
+aviso y permite reintentar; las direcciones permanecen disponibles. Coordenadas no válidas
+deshabilitan la apertura. Funciona en `debug`, `demo` y `release`, con `minSdk` 26 sin cambios.
+
+`mapa/RecorridoMapa.kt` prepara la geometría y `view/components/MapaViaje.kt` reúne el botón,
+el diálogo y el motor del mapa. `RecorridoMapaTest` verifica coordenadas, límites y geometría;
+`MapaViajeTest` verifica la apertura y el cierre sin depender de Internet. La comprobación
+opcional `MapaRealTest` usa el motor nativo y el proveedor real; se habilita pasando
+`-e mapaReal true` al ejecutor instrumentado, junto con su clase. Guarda una captura en el
+directorio externo propio de la app como `mapa-viaje.png` para revisar el resultado visual.
 
 ### Abordaje con código QR
 

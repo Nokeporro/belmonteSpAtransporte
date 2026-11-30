@@ -1,3 +1,9 @@
+/*
+ * Comprueba la agenda del conductor y su actualización.
+ * Se ejecuta en un teléfono o emulador: puede usar Android, Room y la interfaz real.
+ * Cada @Test es un caso independiente. Primero prepara datos, luego ejecuta una acción y finalmente
+ * comprueba el resultado.
+ */
 package cl.belmontespa.myapplication.view.conductor
 
 import androidx.compose.ui.test.assertCountEquals
@@ -27,6 +33,7 @@ import org.junit.Test
 class MisViajesScreenTest {
 
     @get:Rule
+    // Esta regla monta una interfaz Compose de prueba sin necesitar el recorrido completo de navegación.
     val compose = createComposeRule()
 
     private val textos = InstrumentationRegistry.getInstrumentation().targetContext
@@ -132,6 +139,7 @@ class MisViajesScreenTest {
     fun elSelectorAbreElCalendario() {
         mostrar(estado())
 
+        // Simula un toque del usuario; las comprobaciones posteriores revisan qué cambió en la pantalla o los datos.
         compose.onNodeWithText(textos.getString(R.string.mis_viajes_hoy, "28-10-2026")).performClick()
 
         compose.onNodeWithText(textos.getString(R.string.accion_aceptar)).assertExists()
@@ -154,6 +162,7 @@ class MisViajesScreenTest {
 
         compose.onNodeWithText("Constanza Ríos +1").performClick()
 
+        // Estas comprobaciones comparan el resultado con lo esperado y detienen la prueba si no coincide.
         assertEquals(listOf("TR-1042"), tocados)
     }
 

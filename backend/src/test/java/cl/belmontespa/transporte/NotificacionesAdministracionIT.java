@@ -1,3 +1,9 @@
+/*
+ * Comprueba los avisos sobre solicitudes y cuentas nuevas enviados a administradores.
+ * IT significa prueba de integración: recorre varias capas y usa la base de datos de pruebas.
+ * Cada @Test es un caso independiente. Primero prepara datos, luego ejecuta una acción y finalmente
+ * comprueba el resultado.
+ */
 package cl.belmontespa.transporte;
 
 import static java.util.concurrent.TimeUnit.SECONDS;
@@ -78,6 +84,7 @@ class NotificacionesAdministracionIT extends IntegrationTest {
 		String folio = api.viaje(solicitante, agenda);
 
 		esperarEnvios(2);
+		// Compara el resultado real con lo esperado; cualquier diferencia hace fallar la prueba.
 		assertThat(fcm.envios()).hasSize(2);
 		assertThat(fcm.envios()).extracting(envio -> envio.token()).containsExactlyInAnyOrder(tokenAdmin, tokenOtroAdmin);
 		assertThat(fcm.envios()).allSatisfy(envio -> {
@@ -149,9 +156,11 @@ class NotificacionesAdministracionIT extends IntegrationTest {
 		ViajeDTORequest viaje = json.readValue(api.cuerpoViaje(
 				LocalDateTime.now(ClockConfig.ZONA).plusHours(3), "Providencia"), ViajeDTORequest.class);
 
+		// Ejecuta los cambios dentro de una transacción controlada para comprobar también qué ocurre al deshacerla.
 		String folio = new TransactionTemplate(transacciones).execute(tx -> {
 			var creado = viajes.crear(viaje, titular.correo());
 			assertThat(fcm.envios()).isEmpty();
+			// Fuerza deshacer la operación: los datos y los avisos pendientes no deben quedar confirmados.
 			tx.setRollbackOnly();
 			return creado.folio();
 		});

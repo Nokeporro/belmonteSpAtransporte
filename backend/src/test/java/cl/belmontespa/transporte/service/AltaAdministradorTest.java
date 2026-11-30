@@ -1,3 +1,8 @@
+/*
+ * Comprueba la duración válida de la contraseña inicial de un administrador.
+ * Cada @Test es un caso independiente. Primero prepara datos, luego ejecuta una acción y finalmente
+ * comprueba el resultado.
+ */
 package cl.belmontespa.transporte.service;
 
 import static org.assertj.core.api.Assertions.assertThat;
@@ -22,6 +27,7 @@ class AltaAdministradorTest {
         var usuarios = new UsuarioService(repos, encoder, reloj);
         var servicio = new AdministradorService(mock(AdministradorRepository.class), usuarios, 2, mock(EntityManager.class));
         var cuenta = servicio.nuevaEntidad(new AdministradorDTORequest("Administrador", "admin@test.cl", null, "Inicial12345")).getUsuario();
+        // Compara el resultado real con lo esperado; cualquier diferencia hace fallar la prueba.
         assertThat(cuenta.getPasswordHash()).isEqualTo("*");
         assertThat(cuenta.getPasswordTemporalExpira()).isEqualTo(LocalDateTime.now(reloj).plusHours(2).withNano(0));
         assertThat(encoder.matches("Inicial12345", cuenta.getPasswordTemporalHash())).isTrue();

@@ -16,6 +16,7 @@ import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
 
+// Datos que la pantalla observa: valores del formulario, carga, resultado y avisos.
 data class PerfilUiState(
     val cuenta: Cuenta? = null,
     val cargando: Boolean = true,
@@ -26,15 +27,20 @@ data class PerfilUiState(
     val cerrar: Boolean = false,
 )
 
+/** Muestra el perfil y coordina el cierre de sesión cuando existen cambios del conductor sin enviar.
+ * El ViewModel conserva estos datos cuando se redibuja la pantalla; la vista solo muestra el estado y envía acciones.
+ */
 class PerfilViewModel @JvmOverloads constructor(
     application: Application,
     private val cuentas: CuentaRepository = CuentaRepository(application),
     private val viajes: ViajeRepository = ViajeRepository(application),
 ) : AndroidViewModel(application) {
 
+    // Solo esta clase cambia _estado; la pantalla recibe una versión de solo lectura y se actualiza al cambiar.
     private val _estado = MutableStateFlow(PerfilUiState())
     val estado: StateFlow<PerfilUiState> = _estado.asStateFlow()
 
+    // Obtiene el perfil y conserva el último leído si falla una recarga.
     fun cargar(forzar: Boolean = false) {
         if (!forzar && _estado.value.cuenta != null) return
         _estado.update { it.copy(cargando = true, error = null) }
@@ -45,6 +51,7 @@ class PerfilViewModel @JvmOverloads constructor(
         }
     }
 
+    // Cuenta los cambios pendientes; si existen pide una decisión antes de solicitar el cierre.
     fun pedirCerrarSesion() {
         if (_estado.value.sincronizando) return
         viewModelScope.launch {
@@ -56,6 +63,7 @@ class PerfilViewModel @JvmOverloads constructor(
         }
     }
 
+    // Intenta enviar los pendientes y solo solicita el cierre si la sincronización termina bien.
     fun sincronizarYCerrar() {
         if (_estado.value.sincronizando) return
         _estado.update { it.copy(sincronizando = true, errorSincronizacion = null) }
@@ -71,16 +79,19 @@ class PerfilViewModel @JvmOverloads constructor(
         }
     }
 
+    // Emite la señal de cierre elegida por el usuario; aquí no borra directamente la cola.
     fun descartarYCerrar() {
         if (_estado.value.sincronizando) return
         _estado.update { it.copy(confirmandoCierre = false, errorSincronizacion = null, cerrar = true) }
     }
 
+    // Cierra el diálogo y conserva abierta la sesión.
     fun cancelarCierre() {
         if (_estado.value.sincronizando) return
         _estado.update { it.copy(confirmandoCierre = false, errorSincronizacion = null) }
     }
 
+    // Borra la señal de cierre una vez que la pantalla la atendió.
     fun consumirCierre() {
         _estado.update { it.copy(cerrar = false) }
     }

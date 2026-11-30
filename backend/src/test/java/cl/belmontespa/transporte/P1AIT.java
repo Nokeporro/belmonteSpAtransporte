@@ -1,3 +1,9 @@
+/*
+ * Comprueba las reglas compartidas de sesión, solicitudes, documentos y catálogos.
+ * IT significa prueba de integración: recorre varias capas y usa la base de datos de pruebas.
+ * Cada @Test es un caso independiente. Primero prepara datos, luego ejecuta una acción y finalmente
+ * comprueba el resultado.
+ */
 package cl.belmontespa.transporte;
 
 import static org.assertj.core.api.Assertions.assertThat;
@@ -19,8 +25,10 @@ class P1AIT extends IntegrationTest {
     @Test void conductorInactivoTieneElMismo401QueUnaClaveIncorrecta() {
         var conductor = api.conductor();
         var error = api.iniciarSesion(conductor.correo(), "ClaveIncorrecta1");
+        // Modifica la base directamente para preparar una situación que la prueba necesita reproducir.
         jdbc.update("UPDATE conductor c JOIN usuario u ON u.id_usuario=c.id_usuario SET c.activo=false WHERE u.correo=?", conductor.correo());
         var inactivo = api.iniciarSesion(conductor.correo(), Api.CLAVE);
+        // Compara el resultado real con lo esperado; cualquier diferencia hace fallar la prueba.
         assertThat(inactivo.status()).isEqualTo(401);
         assertThat(inactivo.texto("$.message")).isEqualTo(error.texto("$.message"));
     }

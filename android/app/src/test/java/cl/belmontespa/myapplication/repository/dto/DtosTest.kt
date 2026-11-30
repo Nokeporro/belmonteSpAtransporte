@@ -1,3 +1,9 @@
+/*
+ * Comprueba la conversión entre JSON, modelos y registros de la base local.
+ * Se ejecuta en la JVM, sin arrancar un teléfono; los colaboradores se simulan cuando hace falta.
+ * Cada @Test es un caso independiente. Primero prepara datos, luego ejecuta una acción y finalmente
+ * comprueba el resultado.
+ */
 package cl.belmontespa.myapplication.repository.dto
 
 import cl.belmontespa.myapplication.model.Catalogos
@@ -32,6 +38,7 @@ class DtosTest {
     fun unViajeConFraccionesDeSegundoYCamposNuevosSeLee() {
         val respuesta = json.decodeFromString<ViajeResponse>(viaje)
 
+        // Estas comprobaciones comparan el resultado con lo esperado y detienen la prueba si no coincide.
         assertEquals(LocalDateTime.of(2026, 11, 10, 9, 15, 0, 123_456_000), respuesta.fhAsignacion)
         assertNull(respuesta.fhInicio)
         assertEquals(2, respuesta.pasajeros.size)

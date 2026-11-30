@@ -1,3 +1,9 @@
+/*
+ * Comprueba la selección de un conductor y un vehículo que puedan atender el viaje.
+ * Se ejecuta en la JVM, sin arrancar un teléfono; los colaboradores se simulan cuando hace falta.
+ * Cada @Test es un caso independiente. Primero prepara datos, luego ejecuta una acción y finalmente
+ * comprueba el resultado.
+ */
 package cl.belmontespa.myapplication.viewmodel.administrador
 
 import cl.belmontespa.myapplication.model.Conductor
@@ -43,14 +49,19 @@ class AsignarViewModelTest {
 
     private val zona = ZoneId.of("America/Santiago")
     private val ahora = LocalDateTime.of(2026, 10, 28, 12, 0)
+    // Fija la hora de este escenario para repetir exactamente las mismas condiciones de vigencia y horarios.
     private val reloj = Clock.fixed(ahora.atZone(zona).toInstant(), zona)
     private val viajes = ViajeObservadoFalso()
     private val flota = FlotaFalsa()
 
+    // Antes de cada caso prepara los objetos y ajustes que necesita esta prueba.
     @Before
+    // El hilo principal se sustituye por uno controlado: la prueba decide cuándo avanza el trabajo pendiente.
     fun prepararHilo() = Dispatchers.setMain(UnconfinedTestDispatcher())
 
+    // Después de cada caso restaura los ajustes y libera los recursos para no afectar al siguiente.
     @After
+    // Se devuelve el hilo principal a su estado anterior para no afectar las pruebas siguientes.
     fun soltarHilo() = Dispatchers.resetMain()
 
     private fun crear() = AsignarViewModel(aplicacionFalsa(), viajes, flota, reloj)
@@ -119,6 +130,7 @@ class AsignarViewModelTest {
         vm.cargar("TR-1051")
 
         val estado = vm.estado.value
+        // Estas comprobaciones comparan el resultado con lo esperado y detienen la prueba si no coincide.
         assertFalse(estado.cargando)
         assertEquals("TR-1051", estado.viaje?.folio)
         assertEquals(listOf("ivan@ejemplo.cl", "paula@ejemplo.cl", "jorge@ejemplo.cl"), estado.conductores.map { it.correo })
@@ -328,6 +340,7 @@ class AsignarViewModelTest {
     @Test
     fun unSegundoToqueMientrasEnviaNoDuplicaLaAsignacion() {
         val vm = listoParaConfirmar()
+        // Esta señal permite detener y liberar una respuesta para comprobar qué ocurre durante un envío lento.
         val respuesta = CompletableDeferred<Resultado<Unit>>()
         viajes.respuestaAsignar = { respuesta.await() }
 

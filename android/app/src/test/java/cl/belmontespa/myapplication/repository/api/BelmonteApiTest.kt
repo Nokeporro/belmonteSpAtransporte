@@ -1,3 +1,9 @@
+/*
+ * Comprueba las rutas, los métodos HTTP y los datos enviados al servidor.
+ * Se ejecuta en la JVM, sin arrancar un teléfono; los colaboradores se simulan cuando hace falta.
+ * Cada @Test es un caso independiente. Primero prepara datos, luego ejecuta una acción y finalmente
+ * comprueba el resultado.
+ */
 package cl.belmontespa.myapplication.repository.api
 
 import cl.belmontespa.myapplication.repository.dto.ActivoRequest
@@ -18,6 +24,7 @@ import org.junit.Test
 
 class BelmonteApiTest {
 
+    // Este servidor local devuelve respuestas elegidas por la prueba, sin llamar al backend real.
     private val servidor = MockWebServer()
     private val sesiones = sesionesEnMemoria()
 
@@ -30,12 +37,15 @@ class BelmonteApiTest {
          "hashPago":null,"estadoPago":null,"motivo":"Cambio de planes","pasajeros":[]}
     """.trimIndent()
 
+    // Antes de cada caso prepara los objetos y ajustes que necesita esta prueba.
     @Before
     fun abrir() {
         servidor.start()
+        // Espera aquí a que termine la operación suspendida; así la preparación o la comprobación queda completa.
         runBlocking { sesiones.guardar(sesionDePrueba()) }
     }
 
+    // Después de cada caso restaura los ajustes y libera los recursos para no afectar al siguiente.
     @After
     fun cerrar() = servidor.shutdown()
 
@@ -43,11 +53,14 @@ class BelmonteApiTest {
 
     @Test
     fun elSolicitanteCancelaSinCuerpo() = runBlocking {
+        // Se deja preparada la respuesta que recibirá la próxima petición HTTP de la aplicación.
         servidor.enqueue(MockResponse().setBody(viaje))
 
         api().cancelarComoSolicitante("TR-1042")
 
+        // Lee la petición recibida por el servidor simulado para comprobar ruta, cabeceras o contenido enviado.
         val pedido = servidor.takeRequest()
+        // Estas comprobaciones comparan el resultado con lo esperado y detienen la prueba si no coincide.
         assertEquals("POST", pedido.method)
         assertEquals("/api/v1/viajes/TR-1042/cancelar", pedido.path)
         assertEquals(0L, pedido.bodySize)

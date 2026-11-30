@@ -1,3 +1,9 @@
+/*
+ * Comprueba los filtros y el listado de solicitudes para el administrador.
+ * Se ejecuta en un teléfono o emulador: puede usar Android, Room y la interfaz real.
+ * Cada @Test es un caso independiente. Primero prepara datos, luego ejecuta una acción y finalmente
+ * comprueba el resultado.
+ */
 package cl.belmontespa.myapplication.view.administrador
 
 import androidx.compose.ui.test.assertCountEquals
@@ -26,6 +32,7 @@ import org.junit.Test
 class SolicitudesScreenTest {
 
     @get:Rule
+    // Esta regla monta una interfaz Compose de prueba sin necesitar el recorrido completo de navegación.
     val compose = createComposeRule()
 
     private val textos = InstrumentationRegistry.getInstrumentation().targetContext
@@ -87,7 +94,9 @@ class SolicitudesScreenTest {
         )
 
         compose.onAllNodesWithText(textos.getString(R.string.accion_asignar)).assertCountEquals(2)
+        // Simula un toque del usuario; las comprobaciones posteriores revisan qué cambió en la pantalla o los datos.
         compose.onAllNodesWithText(textos.getString(R.string.accion_asignar))[0].performClick()
+        // Estas comprobaciones comparan el resultado con lo esperado y detienen la prueba si no coincide.
         assertEquals(listOf("TR-1047"), pedidos)
     }
 

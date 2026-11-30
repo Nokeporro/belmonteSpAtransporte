@@ -1,3 +1,9 @@
+/*
+ * Comprueba los formatos, campos obligatorios y límites que se aceptan al recibir datos.
+ * Se ejecuta en la JVM, sin arrancar un teléfono; los colaboradores se simulan cuando hace falta.
+ * Cada @Test es un caso independiente. Primero prepara datos, luego ejecuta una acción y finalmente
+ * comprueba el resultado.
+ */
 package cl.belmontespa.myapplication.util
 
 import cl.belmontespa.myapplication.model.NuevaSolicitud
@@ -16,6 +22,7 @@ class ValidacionesTest {
     private val pasajero = NuevoPasajero(TipoDocumento.PASAPORTE, "DEMO123", "Pasajero")
     private fun solicitud(fecha: LocalDateTime) = NuevaSolicitud(fecha, origen, destino, "la 1502", listOf(pasajero))
     @Test fun normalizaCorreoTelefonoRutYVuelo() {
+        // Estas comprobaciones comparan el resultado con lo esperado y detienen la prueba si no coincide.
         assertEquals("ana@test.cl", Validaciones.correo(" ANA@Test.cl "))
         assertEquals("+56955550101", Validaciones.telefono("(9) 5555-0101"))
         assertEquals("12345678-5", Validaciones.rut("12.345.678-5"))

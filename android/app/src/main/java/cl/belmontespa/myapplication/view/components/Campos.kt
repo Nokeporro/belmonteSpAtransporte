@@ -20,6 +20,7 @@ import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import cl.belmontespa.myapplication.ui.theme.EstilosMono
 
+// Dibuja un campo reutilizable, oculta contraseñas y asocia el error con el campo para accesibilidad.
 @Composable
 fun CampoTexto(
     valor: String,
@@ -61,8 +62,10 @@ fun CampoTexto(
     )
 }
 
+// Opciones de apariencia para una acción principal, secundaria o que requiere atención.
 enum class TipoBoton { PRINCIPAL, SECUNDARIO, PELIGRO }
 
+// Dibuja un botón grande del estilo elegido y deja al llamador decidir qué sucede al pulsarlo.
 @Composable
 fun BotonAncho(
     texto: String,

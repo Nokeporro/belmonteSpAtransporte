@@ -1,3 +1,9 @@
+/*
+ * Comprueba el recuento de pasajeros que abordaron y de quienes todavía faltan.
+ * Se ejecuta en la JVM, sin arrancar un teléfono; los colaboradores se simulan cuando hace falta.
+ * Cada @Test es un caso independiente. Primero prepara datos, luego ejecuta una acción y finalmente
+ * comprueba el resultado.
+ */
 package cl.belmontespa.myapplication.model
 
 import java.time.LocalDateTime
@@ -17,6 +23,7 @@ class ArqueoTest {
 
     @Test
     fun sinPasajerosNoHayArqueo() {
+        // Estas comprobaciones comparan el resultado con lo esperado y detienen la prueba si no coincide.
         assertNull(viaje(0).arqueo())
     }
 

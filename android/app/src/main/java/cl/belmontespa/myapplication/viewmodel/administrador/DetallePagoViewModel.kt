@@ -23,6 +23,7 @@ import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
 
+// Datos que la pantalla observa: valores del formulario, carga, resultado y avisos.
 data class DetallePagoUiState(
     val pago: Pago? = null,
     val cuenta: Cuenta? = null,
@@ -34,18 +35,23 @@ data class DetallePagoUiState(
     val esAdministrador: Boolean get() = cuenta?.rol == Rol.ADMINISTRADOR
 }
 
+/** Muestra un pago y permite al administrador cambiarlo únicamente a un estado admitido.
+ * El ViewModel conserva estos datos cuando se redibuja la pantalla; la vista solo muestra el estado y envía acciones.
+ */
 class DetallePagoViewModel @JvmOverloads constructor(
     application: Application,
     private val pagos: PagoRepository = PagoRepository(application),
     private val cuentas: CuentaRepository = CuentaRepository(application),
 ) : AndroidViewModel(application) {
 
+    // Solo esta clase cambia _estado; la pantalla recibe una versión de solo lectura y se actualiza al cambiar.
     private val _estado = MutableStateFlow(DetallePagoUiState())
     val estado: StateFlow<DetallePagoUiState> = _estado.asStateFlow()
 
     private var hash: String? = null
     private var consulta: Job? = null
 
+    // Lee el pago y el perfil actual para saber si se deben ofrecer acciones administrativas.
     fun cargar(hash: String, forzar: Boolean = false) {
         if (hash == this.hash && !forzar) return
         this.hash = hash
@@ -62,14 +68,17 @@ class DetallePagoViewModel @JvmOverloads constructor(
         }
     }
 
+    // Repite la carga del registro actual aunque su identificador no haya cambiado.
     fun reintentar() {
         hash?.let { cargar(it, forzar = true) }
     }
 
+    // Actualiza la información que puede haber cambiado mientras la pantalla no estaba visible.
     fun alVolverAPrimerPlano() {
         if (!_estado.value.cargando) reintentar()
     }
 
+    // Comprueba el rol y la transición permitida antes de guardar y mostrar el pago actualizado.
     fun cambiarEstado(nuevo: EstadoPago) {
         val hash = hash ?: return
         if (_estado.value.enviando) return

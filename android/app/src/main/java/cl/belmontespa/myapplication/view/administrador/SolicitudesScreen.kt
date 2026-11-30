@@ -54,12 +54,15 @@ import cl.belmontespa.myapplication.viewmodel.administrador.SolicitudFila
 import cl.belmontespa.myapplication.viewmodel.administrador.SolicitudesUiState
 import cl.belmontespa.myapplication.viewmodel.administrador.SolicitudesViewModel
 
+// Conecta filtros y acciones de las solicitudes administrativas con sus destinos de navegación.
 @Composable
 fun SolicitudesScreen(
     onNavegar: (PantallaDemo, String) -> Unit,
     viewModel: SolicitudesViewModel = viewModel(),
 ) {
+    // Observa el estado mientras la pantalla está activa; Compose vuelve a dibujar lo que cambió.
     val estado by viewModel.estado.collectAsStateWithLifecycle()
+    // Al volver a la app recalcula datos que dependen de la hora o que pudieron cambiar afuera.
     LifecycleEventEffect(Lifecycle.Event.ON_RESUME) { viewModel.alVolverAPrimerPlano() }
     SolicitudesContenido(
         estado = estado,
@@ -74,6 +77,7 @@ fun SolicitudesScreen(
     )
 }
 
+// Dibuja contador de cuentas, filtros y lista; permite seguir viendo las filas si solo falló la actualización.
 @Composable
 fun SolicitudesContenido(
     estado: SolicitudesUiState,
@@ -124,6 +128,7 @@ fun SolicitudesContenido(
     }
 }
 
+// Ofrece los estados del viaje como botones de filtro y avisa al ViewModel al elegir otro.
 @OptIn(ExperimentalLayoutApi::class)
 @Composable
 private fun Filtros(seleccionado: FiltroSolicitudes, onFiltro: (FiltroSolicitudes) -> Unit) {
@@ -141,6 +146,7 @@ private fun Filtros(seleccionado: FiltroSolicitudes, onFiltro: (FiltroSolicitude
     }
 }
 
+// Dibuja la solicitud y añade el acceso directo a Asignar únicamente cuando la fila lo permite.
 @OptIn(ExperimentalLayoutApi::class)
 @Composable
 private fun FilaSolicitud(fila: SolicitudFila, onVerDetalle: () -> Unit, onAsignar: () -> Unit) {
@@ -189,6 +195,7 @@ private val FiltroSolicitudes.etiqueta: Int
         FiltroSolicitudes.TODAS -> R.string.filtro_todas
     }
 
+// Elige un texto específico para Pendientes y uno general para los demás filtros vacíos.
 @StringRes
 private fun textoVacio(filtro: FiltroSolicitudes): Int =
     if (filtro == FiltroSolicitudes.PENDIENTES) R.string.vacio_solicitudes_pendientes else R.string.aviso_sin_resultados

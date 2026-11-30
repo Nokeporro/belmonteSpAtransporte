@@ -1,3 +1,9 @@
+/*
+ * Comprueba la confirmación de cancelación y la consulta previa del pago.
+ * Se ejecuta en la JVM, sin arrancar un teléfono; los colaboradores se simulan cuando hace falta.
+ * Cada @Test es un caso independiente. Primero prepara datos, luego ejecuta una acción y finalmente
+ * comprueba el resultado.
+ */
 package cl.belmontespa.myapplication.viewmodel.solicitante
 
 import cl.belmontespa.myapplication.model.ErrorApp
@@ -32,19 +38,25 @@ import org.junit.Test
 
 @OptIn(ExperimentalCoroutinesApi::class)
 class ConfirmarCancelacionViewModelTest {
+    // Este ejecutor usa el reloj de pruebas: las tareas avanzan cuando el caso lo indica.
     private val dispatcher = StandardTestDispatcher()
+    // Fija la hora de este escenario para repetir exactamente las mismas condiciones de vigencia y horarios.
     private val clock = Clock.fixed(Instant.parse("2026-10-23T15:00:00Z"), ZoneId.of("America/Santiago"))
     private val ahora = LocalDateTime.now(clock)
     private lateinit var repos: ReposP1Falsos
     private lateinit var vm: ConfirmarCancelacionViewModel
 
+    // Antes de cada caso prepara los objetos y ajustes que necesita esta prueba.
     @Before fun preparar() {
+        // El hilo principal se sustituye por uno controlado: la prueba decide cuándo avanza el trabajo pendiente.
         Dispatchers.setMain(dispatcher)
         repos = ReposP1Falsos()
         repos.viajeActual.value = viajeDePrueba(ahora.plusHours(3))
         vm = ConfirmarCancelacionViewModel(aplicacionFalsa(), repos.viajes, repos.pagos, clock)
     }
 
+    // Se devuelve el hilo principal a su estado anterior para no afectar las pruebas siguientes.
+    // Después de cada caso restaura los ajustes y libera los recursos para no afectar al siguiente.
     @After fun cerrar() { Dispatchers.resetMain() }
 
     private fun conPago(estado: EstadoPago = EstadoPago.PAGADO) {
@@ -52,8 +64,11 @@ class ConfirmarCancelacionViewModelTest {
         repos.viajeActual.value = repos.viajeActual.value!!.copy(hashPago = "pago-prueba", estadoPago = estado)
     }
 
+    // El caso usa corrutinas y un reloj de pruebas para controlar las esperas sin bloquear tiempo real.
     @Test fun cargaElPagoAntesDeConfirmar() = runTest(dispatcher) {
+        // Ejecuta las tareas pendientes de este instante del reloj de prueba, para poder revisar el resultado.
         conPago(); vm.cargar("TR-1051"); runCurrent()
+        // Estas comprobaciones comparan el resultado con lo esperado y detienen la prueba si no coincide.
         assertEquals(50_001, vm.estado.value.pago?.monto)
         assertEquals(EstadoPago.PAGADO, vm.estado.value.pago?.estado)
         assertNull(vm.estado.value.error); assertFalse(vm.estado.value.cargando)
@@ -61,6 +76,7 @@ class ConfirmarCancelacionViewModelTest {
 
     @Test fun dobleToqueCancelaUnaVezYSoloEnviaElFolio() = runTest(dispatcher) {
         conPago(); vm.cargar("TR-1051"); runCurrent()
+        // Esta señal permite detener y liberar una respuesta para comprobar qué ocurre durante un envío lento.
         repos.espera = CompletableDeferred()
         vm.confirmar(); vm.confirmar(); runCurrent()
         assertEquals(1, repos.cancelaciones); assertTrue(vm.estado.value.enviando)

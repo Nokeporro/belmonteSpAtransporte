@@ -13,12 +13,16 @@ import org.springframework.transaction.annotation.Transactional;
 import org.springframework.web.server.ResponseStatusException;
 
 @Service
+/**
+ * Centraliza las cuentas y sus cambios de perfil y contraseña para todos los roles.
+ */
 public class UsuarioService extends CrudService<Usuario, String, UsuarioDTORequest, UsuarioDTOResponse> {
 
 	private final UsuarioRepository usuarioRepository;
 	private final PasswordEncoder passwordEncoder;
 	private final java.time.Clock clock;
 
+	// Spring entrega las dependencias compartidas al crear el servicio durante el inicio del backend.
 	public UsuarioService(UsuarioRepository usuarioRepository, PasswordEncoder passwordEncoder, java.time.Clock clock) {
 		this.usuarioRepository = usuarioRepository;
 		this.passwordEncoder = passwordEncoder;
@@ -26,17 +30,20 @@ public class UsuarioService extends CrudService<Usuario, String, UsuarioDTOReque
 	}
 
 	@Override
+	// Indica qué acceso a la base debe usar el flujo compartido de CrudService.
 	protected JpaRepository<Usuario, Long> repositorio() {
 		return usuarioRepository;
 	}
 
 	@Override
+	// Traduce la clave pública de la API a una búsqueda; Optional expresa que puede no existir.
 	protected Optional<Usuario> buscar(String correo) {
 		return usuarioRepository.findByCorreoIgnoreCase(correo);
 	}
 
 	@Override
 	@Transactional
+	// Bloquea la fila de la cuenta para coordinar cambios de perfil simultáneos.
 	public UsuarioDTOResponse actualizar(String correo, UsuarioDTORequest request) {
 		Usuario usuario = usuarioRepository.bloquearPorCorreo(correo)
 				.orElseThrow(() -> new ResponseStatusException(HttpStatus.NOT_FOUND));
@@ -45,12 +52,14 @@ public class UsuarioService extends CrudService<Usuario, String, UsuarioDTOReque
 	}
 
 	@Override
+	// Mantiene fijo el correo y exige contraseña actual para establecer una nueva.
 	protected void reemplazar(Usuario usuario, UsuarioDTORequest request) {
 		if (!usuario.getCorreo().equalsIgnoreCase(request.correo())) {
 			throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "correo: Debe coincidir con el de la ruta.");
 		}
 		if (request.password() != null && !request.password().isBlank()) {
 			String actual = request.passwordActual();
+			// Cambiar contraseña requiere conocer la habitual o una temporal aún vigente.
 			boolean normal = actual != null && passwordEncoder.matches(actual, usuario.getPasswordHash());
 			boolean temporal = actual != null && usuario.getPasswordTemporalHash() != null
 					&& usuario.getPasswordTemporalExpira() != null
@@ -62,24 +71,29 @@ public class UsuarioService extends CrudService<Usuario, String, UsuarioDTOReque
 	}
 
 	@Override
+	// Convierte el registro guardado al paquete de datos que se puede devolver a la app.
 	protected UsuarioDTOResponse aResponse(Usuario usuario) {
 		return UsuarioDTOResponse.from(usuario);
 	}
 
+	// Crea una cuenta con la huella BCrypt de su contraseña habitual y obtiene la clave interna al guardar.
 	Usuario nuevo(String nombre, String correo, String telefono, String password) {
 		Usuario usuario = prepararAlta(nombre, correo, telefono, password);
 		usuario.setPasswordHash(passwordEncoder.encode(password));
 		return usuarioRepository.saveAndFlush(usuario);
 	}
 
+	// Crea una cuenta sin contraseña habitual utilizable y con una temporal de duración limitada.
 	Usuario nuevoConTemporal(String nombre, String correo, String telefono, String password, long horas) {
 		Usuario usuario = prepararAlta(nombre, correo, telefono, password);
+		// Esta marca no es una huella BCrypt válida: la cuenta solo puede usar la temporal.
 		usuario.setPasswordHash("*");
 		usuario.setPasswordTemporalHash(passwordEncoder.encode(password));
 		usuario.setPasswordTemporalExpira(java.time.LocalDateTime.now(clock).plusHours(horas).withNano(0));
 		return usuarioRepository.saveAndFlush(usuario);
 	}
 
+	// Exige contraseña inicial y correo no registrado antes de preparar la cuenta.
 	private Usuario prepararAlta(String nombre, String correo, String telefono, String password) {
 		if (password == null || password.isBlank()) {
 			throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "La contraseña es obligatoria");
@@ -94,6 +108,7 @@ public class UsuarioService extends CrudService<Usuario, String, UsuarioDTOReque
 		return usuario;
 	}
 
+	// Actualiza datos y, al guardar una nueva contraseña, borra cualquier temporal anterior.
 	void reemplazarDatos(Usuario usuario, String nombre, String correo, String telefono, String password) {
 		if (!usuario.getCorreo().equalsIgnoreCase(correo) && usuarioRepository.existsByCorreoIgnoreCase(correo)) {
 			throw new ResponseStatusException(HttpStatus.CONFLICT, "El correo ya está registrado");

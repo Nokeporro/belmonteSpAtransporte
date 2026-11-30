@@ -55,6 +55,7 @@ import cl.belmontespa.myapplication.viewmodel.administrador.CAMPO_REEMBOLSO
 import cl.belmontespa.myapplication.viewmodel.administrador.CancelarViajeUiState
 import cl.belmontespa.myapplication.viewmodel.administrador.CancelarViajeViewModel
 
+// Conecta la cancelación administrativa y pide confirmar la salida si se escribió un motivo.
 @Composable
 fun CancelarViajeScreen(
     folio: String,
@@ -62,10 +63,14 @@ fun CancelarViajeScreen(
     onVolver: () -> Unit,
     viewModel: CancelarViajeViewModel = viewModel(),
 ) {
+    // Observa el estado mientras la pantalla está activa; Compose vuelve a dibujar lo que cambió.
     val estado by viewModel.estado.collectAsStateWithLifecycle()
     var confirmarSalida by remember { mutableStateOf(false) }
+    // Carga al entrar o cambiar de registro, sin repetir la consulta por cada redibujado.
     LaunchedEffect(folio) { viewModel.cargar(folio) }
+    // Atiende el resultado como una acción de navegación, fuera del dibujo de los componentes.
     LaunchedEffect(estado.cancelado) { if (estado.cancelado) onNavegar(PantallaDemo.DETALLE_ADMIN, folio) }
+    // El botón Atrás también respeta la confirmación de cambios sin guardar.
     BackHandler(enabled = estado.modificado) { confirmarSalida = true }
     if (confirmarSalida) {
         AlertDialog(
@@ -89,6 +94,7 @@ fun CancelarViajeScreen(
     )
 }
 
+// Dibuja el motivo y pide un monto cuando corresponde reembolsar un viaje vencido.
 @OptIn(ExperimentalLayoutApi::class)
 @Composable
 fun CancelarViajeContenido(
@@ -176,6 +182,7 @@ fun CancelarViajeContenido(
     }
 }
 
+// Explica si la cancelación devolverá un monto, anulará el pago pendiente o no cambiará el pago.
 @Composable
 private fun EfectoEnElPago(estado: CancelarViajeUiState, tieneHash: Boolean) {
     val pago = estado.pago
@@ -190,6 +197,7 @@ private fun EfectoEnElPago(estado: CancelarViajeUiState, tieneHash: Boolean) {
     }
 }
 
+// Muestra una etiqueta y su valor, usando letra monoespaciada para fechas y montos.
 @Composable
 private fun Dato(etiqueta: String, valor: String, mono: Boolean = false) {
     Column {

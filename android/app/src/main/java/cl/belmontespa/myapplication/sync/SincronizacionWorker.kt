@@ -1,3 +1,4 @@
+// Trabajo que Android puede ejecutar aunque la pantalla que creó el cambio ya no esté abierta.
 package cl.belmontespa.myapplication.sync
 
 import android.content.Context
@@ -9,6 +10,7 @@ import cl.belmontespa.myapplication.session.SesionStore
 import cl.belmontespa.myapplication.util.Reloj
 
 class SincronizacionWorker(contexto: Context, parametros: WorkerParameters) : CoroutineWorker(contexto, parametros) {
+    // Construye el acceso a datos y traduce el resultado: solo un problema transitorio pide reintento automático.
     override suspend fun doWork(): Result {
         val local = SoporteLocal(AppDatabase.getDatabase(applicationContext), SesionStore.getInstance(applicationContext), Reloj.santiago)
         return when (SincronizadorDeCola(local).enviar()) {

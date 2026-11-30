@@ -19,6 +19,7 @@ import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import cl.belmontespa.myapplication.R
 
+// Muestra el indicador de espera y, si se recibió, un texto que explica la carga.
 @Composable
 fun PantallaCargando(
     modifier: Modifier = Modifier,
@@ -46,6 +47,7 @@ fun PantallaCargando(
     }
 }
 
+// Muestra el problema y entrega al usuario un botón para volver a intentar la carga.
 @Composable
 fun PantallaError(
     texto: String,

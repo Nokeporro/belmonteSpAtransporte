@@ -1,3 +1,9 @@
+/*
+ * Comprueba el registro de un pago asociado a un viaje.
+ * IT significa prueba de integración: recorre varias capas y usa la base de datos de pruebas.
+ * Cada @Test es un caso independiente. Primero prepara datos, luego ejecuta una acción y finalmente
+ * comprueba el resultado.
+ */
 package cl.belmontespa.transporte;
 
 import static org.assertj.core.api.Assertions.assertThat;
@@ -22,6 +28,7 @@ class HU19IT extends IntegrationTest {
         String folio = api.viaje(solicitante);
         var alta = Api.exigir(api.pagar(api.admin(), folio, 12, "TRANSFERENCIA", 1), "alta", 201);
         String hash = alta.texto("$.hash");
+        // Compara el resultado real con lo esperado; cualquier diferencia hace fallar la prueba.
         assertThat(hash).matches("[0-9a-f]{32}");
         assertThat(alta.texto("$.folio")).isEqualTo(folio);
         assertThat(alta.texto("$.estadoPago")).isEqualTo("PENDIENTE");
@@ -61,10 +68,13 @@ class HU19IT extends IntegrationTest {
     @Test
     void dosRegistrosSimultaneosCreanUnPagoSinHuerfanos() throws Exception {
         String folio = api.viaje(api.solicitante()); String token = api.admin(); long antes = pagos();
+        // Las tareas esperan esta señal para comenzar juntas y reproducir dos peticiones que compiten por los mismos datos.
         var inicio = new CountDownLatch(1);
+        // Usa hilos separados para que las dos operaciones puedan avanzar al mismo tiempo.
         try (var ejecutor = Executors.newFixedThreadPool(2)) {
             var uno = ejecutor.submit(() -> { inicio.await(); return api.pagar(token, folio, 12, "TRANSFERENCIA", 100).status(); });
             var dos = ejecutor.submit(() -> { inicio.await(); return api.pagar(token, folio, 12, "TRANSFERENCIA", 200).status(); });
+            // Libera la señal de espera para que las operaciones preparadas puedan continuar.
             inicio.countDown();
             assertThat(List.of(uno.get(30, TimeUnit.SECONDS), dos.get(30, TimeUnit.SECONDS))).containsExactlyInAnyOrder(201, 409);
         }

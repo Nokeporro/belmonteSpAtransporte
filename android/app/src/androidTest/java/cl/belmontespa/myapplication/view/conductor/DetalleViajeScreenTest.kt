@@ -1,3 +1,9 @@
+/*
+ * Comprueba los datos, la navegación y las acciones del viaje del conductor.
+ * Se ejecuta en un teléfono o emulador: puede usar Android, Room y la interfaz real.
+ * Cada @Test es un caso independiente. Primero prepara datos, luego ejecuta una acción y finalmente
+ * comprueba el resultado.
+ */
 package cl.belmontespa.myapplication.view.conductor
 
 import androidx.compose.ui.test.assertCountEquals
@@ -39,6 +45,7 @@ import org.junit.Test
 class DetalleViajeScreenTest {
 
     @get:Rule
+    // Esta regla monta una interfaz Compose de prueba sin necesitar el recorrido completo de navegación.
     val compose = createComposeRule()
 
     private val textos = InstrumentationRegistry.getInstrumentation().targetContext
@@ -166,6 +173,7 @@ class DetalleViajeScreenTest {
 
         compose.onNodeWithText(texto(R.string.accion_iniciar)).assertIsNotEnabled()
         compose.onNodeWithText(textos.getString(R.string.iniciar_disponible_desde, "13:30")).assertExists()
+        // Estas comprobaciones comparan el resultado con lo esperado y detienen la prueba si no coincide.
         assertEquals(agenda.minusHours(1), v.disponibleDesde())
     }
 
@@ -232,6 +240,7 @@ class DetalleViajeScreenTest {
         val avisos = Avisos()
         mostrar(estado(opciones = listOf(AppNavegacion.GOOGLE_MAPS, AppNavegacion.WAZE)), avisos)
 
+        // Simula un toque del usuario; las comprobaciones posteriores revisan qué cambió en la pantalla o los datos.
         compose.onNodeWithText("Waze").performClick()
 
         assertEquals(listOf("elegir:WAZE"), avisos.llamadas)

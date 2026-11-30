@@ -1,3 +1,9 @@
+/*
+ * Comprueba quién recibe cada aviso y cuándo corresponde enviarlo.
+ * IT significa prueba de integración: recorre varias capas y usa la base de datos de pruebas.
+ * Cada @Test es un caso independiente. Primero prepara datos, luego ejecuta una acción y finalmente
+ * comprueba el resultado.
+ */
 package cl.belmontespa.transporte;
 
 import static java.util.concurrent.TimeUnit.SECONDS;
@@ -57,6 +63,7 @@ class NotificacionesIT extends IntegrationTest {
 
 			var resp = Api.exigir(api.recuperarPassword(api.admin(), ana.correo()), "recuperar contraseña", 200);
 
+			// Compara el resultado real con lo esperado; cualquier diferencia hace fallar la prueba.
 			assertThat(resp.texto("$.passwordTemporal")).matches("[A-Za-z0-9]{12}");
 			assertThat(api.iniciarSesion(ana.correo(), resp.texto("$.passwordTemporal")).status()).isEqualTo(200);
 			dejarPasarEnvios();
@@ -313,9 +320,11 @@ class NotificacionesIT extends IntegrationTest {
 			api.fijarAgenda(folio, LocalDateTime.now(ClockConfig.ZONA));
 
 			for (String estado : List.of("EN_CURSO", "FINALIZADO")) {
+				// Ejecuta los cambios dentro de una transacción controlada para comprobar también qué ocurre al deshacerla.
 				new TransactionTemplate(transacciones).executeWithoutResult(tx -> {
 					viajes.cambiarEstado(folio, new CambiarEstadoViajeDTORequest(estado), flota.conductor().correo());
 					assertThat(fcm.envios()).isEmpty();
+					// Fuerza deshacer la operación: los datos y los avisos pendientes no deben quedar confirmados.
 					tx.setRollbackOnly();
 				});
 				dejarPasarEnvios();

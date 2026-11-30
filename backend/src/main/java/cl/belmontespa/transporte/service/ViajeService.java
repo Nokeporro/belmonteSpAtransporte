@@ -35,6 +35,10 @@ import org.springframework.transaction.annotation.Transactional;
 import org.springframework.web.server.ResponseStatusException;
 
 @Service
+/**
+ * Aplica reglas de horarios, asignación, estados y cancelaciones del viaje.
+ * @Transactional confirma cada operación completa o deshace sus cambios si falla.
+ */
 public class ViajeService extends CrudService<Viaje, String, ViajeDTORequest, ViajeDTOResponse> {
 
 	static final String PENDIENTE = "PENDIENTE";
@@ -59,6 +63,7 @@ public class ViajeService extends CrudService<Viaje, String, ViajeDTORequest, Vi
 	private final EntityManager entityManager;
 	private final Clock clock;
 
+	// Spring entrega las dependencias compartidas al crear el servicio durante el inicio del backend.
 	public ViajeService(ViajeRepository viajeRepository, EstadoSolicitudRepository estadoSolicitudRepository,
 			DetalleViajePasajeroRepository detalleViajePasajeroRepository,
 			DetalleMovilConductorRepository detalleMovilConductorRepository, AdministradorRepository administradorRepository,
@@ -81,26 +86,31 @@ public class ViajeService extends CrudService<Viaje, String, ViajeDTORequest, Vi
 	}
 
 	@Override
+	// Indica qué acceso a la base debe usar el flujo compartido de CrudService.
 	protected JpaRepository<Viaje, Long> repositorio() {
 		return viajeRepository;
 	}
 
 	@Override
+	// Traduce la clave pública de la API a una búsqueda; Optional expresa que puede no existir.
 	protected Optional<Viaje> buscar(String folio) {
 		return viajeRepository.findByFolio(folio);
 	}
 
 	@Override
+	// Impide el alta genérica: crear un viaje necesita el correo del solicitante autenticado.
 	protected Viaje nuevaEntidad(ViajeDTORequest request) {
 		throw new IllegalStateException("Usar ViajeService.crear(request, correoSolicitante)");
 	}
 
 	@Override
+	// Incluye la lista de pasajeros al construir la respuesta completa del viaje.
 	protected ViajeDTOResponse aResponse(Viaje viaje) {
 		return ViajeDTOResponse.from(viaje, detalleViajePasajeroRepository.findByIdViaje(viaje.getIdViaje()));
 	}
 
 	@Transactional
+	// Crea una solicitud pendiente, valida aprobación, horario y recorrido y avisa a administración.
 	public ViajeDTOResponse crear(ViajeDTORequest request, String correoSolicitante) {
 		Viaje viaje = new Viaje();
 		viaje.setSolicitante(solicitanteService.buscarOFallar(correoSolicitante));
@@ -108,6 +118,7 @@ public class ViajeService extends CrudService<Viaje, String, ViajeDTORequest, Vi
 			throw new ResponseStatusException(HttpStatus.FORBIDDEN, "La cuenta debe estar aprobada");
 		}
 		LocalDateTime ahora = LocalDateTime.now(clock);
+		// La agenda usa minutos completos para comparar y mostrar el mismo horario.
 		LocalDateTime agenda = request.fhAgenda().withSecond(0).withNano(0);
 		if (agenda.isBefore(ahora.plusHours(2)) || agenda.isAfter(ahora.plusDays(90))) {
 			throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "fhAgenda: Debe estar entre 2 horas y 90 días desde ahora.");
@@ -121,18 +132,23 @@ public class ViajeService extends CrudService<Viaje, String, ViajeDTORequest, Vi
 		viaje.setEstado(estado(PENDIENTE));
 		viaje.setFhAgenda(agenda);
 		viaje.setNumeroVuelo(request.numeroVuelo());
+		// Fuerza el guardado para que la base genere el folio antes de preparar respuesta y avisos.
 		viajeRepository.saveAndFlush(viaje);
+		// Relee folio, fecha y cantidad que la base completa automáticamente.
 		entityManager.refresh(viaje);
 		avisarAdministradores(AvisosDeViaje.nuevaSolicitud(viaje.getFolio(), viaje.getFhAgenda()));
 		return aResponse(viaje);
 	}
 
 	@Transactional
+	// Asigna o cambia la flota tras validar disponibilidad, habilitación, capacidad y cruces de agenda.
 	public ViajeDTOResponse asignar(String folio, AsignarViajeDTORequest request) {
+		// El bloqueo dura hasta confirmar o deshacer la operación y coordina cambios sobre el mismo viaje.
 		Viaje viaje = viajeRepository.bloquearPorFolio(folio)
 				.orElseThrow(() -> new ResponseStatusException(HttpStatus.NOT_FOUND));
 		Conductor conductor = conductorService.bloquear(request.correoConductor());
 		Movil movil = movilService.bloquear(request.patente());
+		// Relee la flota bloqueada para validar datos actuales y no una copia anterior.
 		entityManager.refresh(conductor, jakarta.persistence.LockModeType.PESSIMISTIC_WRITE);
 		entityManager.refresh(movil, jakarta.persistence.LockModeType.PESSIMISTIC_WRITE);
 		exigirEstado(viaje, PENDIENTE, ASIGNADO);
@@ -147,9 +163,11 @@ public class ViajeService extends CrudService<Viaje, String, ViajeDTORequest, Vi
 		Conductor anterior = viaje.getConductor();
 		boolean cambiaConductor = anterior == null || !anterior.getIdUsuario().equals(conductor.getIdUsuario());
 		boolean cambiaMovil = viaje.getMovil() == null || !viaje.getMovil().getIdMovil().equals(movil.getIdMovil());
+		// Repetir la asignación actual no cambia fechas ni vuelve a enviar avisos.
 		if (!cambiaConductor && !cambiaMovil) {
 			return aResponse(viaje);
 		}
+		// Al reasignar solo exige disponibilidad de la parte que se cambia.
 		if (cambiaConductor) {
 			if (!conductor.isActivo()) {
 				throw conflicto("El conductor no está activo");
@@ -166,6 +184,7 @@ public class ViajeService extends CrudService<Viaje, String, ViajeDTORequest, Vi
 				throw conflicto("El móvil no está disponible");
 			}
 		}
+		// Estar disponibles no basta: el conductor debe estar autorizado para este vehículo.
 		if (!detalleMovilConductorRepository.existsById(
 				new DetalleMovilConductorId(movil.getIdMovil(), conductor.getIdUsuario()))) {
 			throw conflicto("El conductor no está habilitado para el móvil");
@@ -184,6 +203,7 @@ public class ViajeService extends CrudService<Viaje, String, ViajeDTORequest, Vi
 		viaje.setEstado(estado(ASIGNADO));
 		viaje.setFhAsignacion(ahora);
 		viaje.setMotivo(null);
+		// Las marcas de subida del vehículo anterior no sirven para el nuevo vehículo.
 		if (cambiaMovil) {
 			limpiarAbordaje(viaje);
 		}
@@ -195,20 +215,24 @@ public class ViajeService extends CrudService<Viaje, String, ViajeDTORequest, Vi
 		return aResponse(viaje);
 	}
 
+	// Quita horas de subida al cambiar vehículo o rechazar: el nuevo traslado necesita otro registro.
 	private void limpiarAbordaje(Viaje viaje) {
 		detalleViajePasajeroRepository.findByIdViaje(viaje.getIdViaje())
 				.forEach(detalle -> detalle.setFhAbordaje(null));
 	}
 
+	// Entrega a FirebaseClient un aviso preparado y el destino del dispositivo que lo recibirá.
 	private void avisar(String tokenFcm, AvisosDeViaje.Aviso aviso) {
 		firebaseClient.notificar(tokenFcm, aviso.titulo(), aviso.mensaje(), aviso.datos());
 	}
 
+	// Hace llegar un aviso a todas las cuentas administradoras con un dispositivo registrado.
 	private void avisarAdministradores(AvisosDeViaje.Aviso aviso) {
 		AvisosAdministracion.notificar(administradorRepository, firebaseClient,
 				aviso.titulo(), aviso.mensaje(), aviso.datos());
 	}
 
+	// Busca otro viaje activo a menos de dos horas; exactamente dos horas de separación sí se permiten.
 	private static boolean haySolape(Viaje viaje, List<Viaje> deLaMismaFlota) {
 		LocalDateTime desde = viaje.getFhAgenda().minusHours(2);
 		LocalDateTime hasta = viaje.getFhAgenda().plusHours(2);
@@ -218,14 +242,17 @@ public class ViajeService extends CrudService<Viaje, String, ViajeDTORequest, Vi
 				.anyMatch(otro -> otro.getFhAgenda().isAfter(desde) && otro.getFhAgenda().isBefore(hasta));
 	}
 
+	// Construye el error 409 para una acción incompatible con la situación actual.
 	private static ResponseStatusException conflicto(String mensaje) {
 		return new ResponseStatusException(HttpStatus.CONFLICT, mensaje);
 	}
 
+	// Permite iniciar desde una hora antes hasta una hora después de la agenda, incluidos ambos límites.
 	static boolean dentroDeLaVentanaDeInicio(LocalDateTime fhAgenda, LocalDateTime ahora) {
 		return !ahora.isBefore(fhAgenda.minusHours(1)) && !ahora.isAfter(fhAgenda.plusHours(1));
 	}
 
+	// Valida el horario y exige que conductor y vehículo no tengan otro viaje en curso.
 	private void exigirPuedeIniciar(Viaje viaje, LocalDateTime ahora) {
 		if (!dentroDeLaVentanaDeInicio(viaje.getFhAgenda(), ahora)) {
 			throw conflicto("El viaje está fuera de la ventana de inicio");
@@ -238,6 +265,7 @@ public class ViajeService extends CrudService<Viaje, String, ViajeDTORequest, Vi
 		}
 	}
 
+	// Busca un viaje en curso distinto del que se está evaluando.
 	private static boolean hayOtroEnCurso(Viaje viaje, List<Viaje> deLaMismaFlota) {
 		return deLaMismaFlota.stream()
 				.filter(otro -> !otro.getIdViaje().equals(viaje.getIdViaje()))
@@ -245,6 +273,7 @@ public class ViajeService extends CrudService<Viaje, String, ViajeDTORequest, Vi
 	}
 
 	@Transactional
+	// El conductor asignado inicia o finaliza; actualiza disponibilidad de flota y avisa al cliente.
 	public ViajeDTOResponse cambiarEstado(String folio, CambiarEstadoViajeDTORequest request, String correoConductor) {
 		Viaje viaje = viajeRepository.bloquearPorFolio(folio)
 				.orElseThrow(() -> new ResponseStatusException(HttpStatus.NOT_FOUND));
@@ -274,6 +303,7 @@ public class ViajeService extends CrudService<Viaje, String, ViajeDTORequest, Vi
 	}
 
 	@Transactional
+	// Devuelve a pendientes, guarda motivo, quita flota y avisa para volver a asignar.
 	public ViajeDTOResponse rechazar(String folio, RechazarViajeDTORequest request, String correoConductor) {
 		Viaje viaje = viajeRepository.bloquearPorFolio(folio)
 				.orElseThrow(() -> new ResponseStatusException(HttpStatus.NOT_FOUND));
@@ -294,6 +324,7 @@ public class ViajeService extends CrudService<Viaje, String, ViajeDTORequest, Vi
 	}
 
 	@Transactional
+	// El dueño cancela pendientes o asignados no vencidos y recibe la devolución que corresponda.
 	public ViajeDTOResponse cancelar(String folio, String correoSolicitante) {
 		Viaje viaje = viajeRepository.bloquearPorFolio(folio)
 				.orElseThrow(() -> new ResponseStatusException(HttpStatus.NOT_FOUND));
@@ -305,6 +336,7 @@ public class ViajeService extends CrudService<Viaje, String, ViajeDTORequest, Vi
 			throw conflicto("El viaje está vencido. Contacta al Administrador.");
 		}
 		viaje.setEstado(estado(CANCELADO));
+		// Conserva el estado para avisar del pago solo si la cancelación lo modifica.
 		String estadoPagoAnterior = estadoDelPago(viaje);
 		if (viaje.getPago() != null) {
 			pagoService.cancelarPorSolicitante(viaje.getPago());
@@ -314,6 +346,7 @@ public class ViajeService extends CrudService<Viaje, String, ViajeDTORequest, Vi
 	}
 
 	@Transactional
+	// Cancela con motivo y calcula la devolución según el pago y si el horario ya venció.
 	public ViajeDTOResponse cancelarPorAdministrador(String folio, CancelarViajeDTORequest request) {
 		Viaje viaje = viajeRepository.bloquearPorFolio(folio)
 				.orElseThrow(() -> new ResponseStatusException(HttpStatus.NOT_FOUND));
@@ -332,10 +365,12 @@ public class ViajeService extends CrudService<Viaje, String, ViajeDTORequest, Vi
 		return aResponse(viaje);
 	}
 
+	// Obtiene el estado para comparar antes y después; null significa que no hay pago.
 	private static String estadoDelPago(Viaje viaje) {
 		return viaje.getPago() == null ? null : viaje.getPago().getEstadoPago().getEstado();
 	}
 
+	// Avisa a los afectados y notifica del pago solo si cambió su estado.
 	private void avisarCancelacion(Viaje viaje, String estadoPagoAnterior, boolean avisarAlSolicitante) {
 		String folio = viaje.getFolio();
 		Map<String, String> datos = Map.of("tipo", "VIAJE", "folio", folio);
@@ -356,6 +391,7 @@ public class ViajeService extends CrudService<Viaje, String, ViajeDTORequest, Vi
 	}
 
 	@Transactional(readOnly = true)
+	// Consulta viajes por estado si se pidió y aplica filtros y orden comunes.
 	public List<ViajeDTOResponse> listarDelAdministrador(FiltroViajes filtro) {
 		List<Viaje> viajes = filtro.estado() == null
 				? viajeRepository.findAll()
@@ -364,12 +400,14 @@ public class ViajeService extends CrudService<Viaje, String, ViajeDTORequest, Vi
 	}
 
 	@Transactional(readOnly = true)
+	// Limita la consulta a los viajes propios del cliente autenticado.
 	public List<ViajeDTOResponse> listarDeSolicitante(String correoSolicitante, FiltroViajes filtro) {
 		Long idUsuario = solicitanteService.buscarOFallar(correoSolicitante).getIdUsuario();
 		return filtrados(viajeRepository.findBySolicitanteIdUsuario(idUsuario), filtro);
 	}
 
 	@Transactional(readOnly = true)
+	// Consulta la agenda del conductor para el día pedido o el actual si no hay fecha.
 	public List<ViajeDTOResponse> listarDelConductor(String correoConductor, FiltroViajes filtro) {
 		Long idUsuario = conductorService.buscarOFallar(correoConductor).getIdUsuario();
 		List<Viaje> suyos = viajeRepository.findByConductorIdUsuario(idUsuario);
@@ -385,14 +423,17 @@ public class ViajeService extends CrudService<Viaje, String, ViajeDTORequest, Vi
 				.toList();
 	}
 
+	// Incluye viajes del día y, al consultar hoy, uno que siga en curso desde un día anterior.
 	private static boolean enLaAgenda(Viaje viaje, LocalDate dia, LocalDate hoy) {
 		String estado = viaje.getEstado().getNombreEstado();
 		LocalDate agendado = viaje.getFhAgenda().toLocalDate();
 		boolean delDia = AGENDA.contains(estado) && agendado.equals(dia);
+		// Un viaje que cruza la medianoche sigue visible hasta que el conductor lo termina.
 		boolean enCursoAnterior = EN_CURSO.equals(estado) && dia.equals(hoy) && agendado.isBefore(hoy);
 		return delDia || enCursoAnterior;
 	}
 
+	// Aplica estado y fecha opcionales y ordena los resultados que verá la app.
 	private List<ViajeDTOResponse> filtrados(List<Viaje> viajes, FiltroViajes filtro) {
 		return viajes.stream()
 				.filter(viaje -> filtro.estado() == null
@@ -403,6 +444,7 @@ public class ViajeService extends CrudService<Viaje, String, ViajeDTORequest, Vi
 				.toList();
 	}
 
+	// Devuelve conductor y vehículo a disponibles cuando termina el viaje.
 	private void liberar(Viaje viaje) {
 		if (viaje.getConductor() != null) {
 			conductorService.cambiarEstado(viaje.getConductor(), ConductorService.DISPONIBLE);
@@ -412,6 +454,7 @@ public class ViajeService extends CrudService<Viaje, String, ViajeDTORequest, Vi
 		}
 	}
 
+	// Detiene con 409 si el estado del viaje no está entre los permitidos.
 	private void exigirEstado(Viaje viaje, String... permitidos) {
 		String actual = viaje.getEstado().getNombreEstado();
 		for (String permitido : permitidos) {
@@ -422,6 +465,7 @@ public class ViajeService extends CrudService<Viaje, String, ViajeDTORequest, Vi
 		throw new ResponseStatusException(HttpStatus.CONFLICT, "El viaje está " + actual);
 	}
 
+	// Busca el estado del catálogo; si falta, los datos iniciales de la base están incompletos.
 	private EstadoSolicitud estado(String nombre) {
 		return estadoSolicitudRepository.findByNombreEstado(nombre)
 				.orElseThrow(() -> new IllegalStateException("Falta el estado de solicitud " + nombre));

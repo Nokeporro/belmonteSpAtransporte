@@ -1,3 +1,4 @@
+// Formatos enviados y recibidos por la API de flota; los nombres de campos deben respetar el contrato JSON.
 package cl.belmontespa.myapplication.repository.dto
 
 import cl.belmontespa.myapplication.model.Conductor
@@ -9,6 +10,7 @@ import java.time.LocalDateTime
 import kotlinx.serialization.Serializable
 
 @Serializable
+// La contraseña puede omitirse al editar para conservar la que ya tiene el conductor.
 data class ConductorRequest(val nombre: String, val correo: String, val telefono: String?, val password: String?)
 
 @Serializable
@@ -24,6 +26,7 @@ data class ConductorResponse(
 )
 
 @Serializable
+// La baja es un cambio de actividad, sin borrar registros.
 data class ActivoRequest(val activo: Boolean)
 
 @Serializable
@@ -43,6 +46,7 @@ data class MovilResponse(
 data class HabilitacionRequest(val patente: String, val correoConductor: String)
 
 @Serializable
+// Incluye los datos de ambas partes para evitar consultas adicionales al mostrar una autorización.
 data class HabilitacionResponse(
     val patente: String,
     val correoConductor: String,
@@ -54,12 +58,15 @@ data class HabilitacionResponse(
     val activoConductor: Boolean,
 )
 
+// Convierte los códigos de conductor, vehículo o habilitación a los tipos que maneja la app.
 fun ConductorResponse.aModelo() = Conductor(
     nombre, correo, telefono, fechaRegistro, activo, EstadoConductor.valueOf(estadoConductor), viajesAsignados.toInt(), folioEnCurso,
 )
 
+// Convierte los códigos de conductor, vehículo o habilitación a los tipos que maneja la app.
 fun MovilResponse.aModelo() = Movil(patente, capacidad, gpsSerial, activo, EstadoMovil.valueOf(estadoMovil), codigoAbordaje)
 
+// Convierte los códigos de conductor, vehículo o habilitación a los tipos que maneja la app.
 fun HabilitacionResponse.aModelo() = Habilitacion(
     patente,
     capacidad,

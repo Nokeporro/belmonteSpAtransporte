@@ -1,3 +1,5 @@
+// Administra conductores, vehículos y las parejas autorizadas a trabajar juntas.
+// En demo aplica las validaciones y guarda en el teléfono; en uso remoto delega al servidor.
 package cl.belmontespa.myapplication.repository
 
 import android.app.Application
@@ -26,15 +28,18 @@ open class FlotaRepository(private val local: SoporteLocal) {
     private val remoto by lazy { FlotaRemoto(local) }
 
     private val random = SecureRandom()
+    // Entrega al administrador las cuentas conductoras junto con su situación en la agenda.
     open suspend fun listarConductores(): Resultado<List<Conductor>> = if (!local.modoLocal) remoto.listarConductores() else local.ejecutar {
         local.sesion(Rol.ADMINISTRADOR).obtener { return@ejecutar it }
         Resultado.Exito(local.db.usuarioDao().observarPorRol("CONDUCTOR").first().map { local.conductorDe(it) })
     }
+    // Comprueba el rol administrador y devuelve un solo conductor, si existe.
     open suspend fun obtenerConductor(correo: String): Resultado<Conductor> = if (!local.modoLocal) remoto.obtenerConductor(correo) else local.ejecutar {
         local.sesion(Rol.ADMINISTRADOR).obtener { return@ejecutar it }
         val conductor = local.conductor(correo) ?: return@ejecutar noEncontrado
         Resultado.Exito(conductor)
     }
+    // Valida los datos y evita correos repetidos; el conductor nace activo y disponible.
     open suspend fun registrarConductor(cuenta: NuevaCuenta): Resultado<Conductor> = if (!local.modoLocal) remoto.registrarConductor(cuenta) else local.ejecutar {
         local.sesion(Rol.ADMINISTRADOR).obtener { return@ejecutar it }
         val errores = Validaciones.conductor(cuenta)
@@ -46,6 +51,7 @@ open class FlotaRepository(private val local: SoporteLocal) {
         local.db.usuarioDao().insertar(u)
         Resultado.Exito(local.conductorDe(u))
     }
+    // Conserva la contraseña anterior cuando el formulario no trae una nueva.
     open suspend fun actualizarConductor(correo: String, nombre: String, telefono: String?, password: String?): Resultado<Conductor> = if (!local.modoLocal) remoto.actualizarConductor(correo, nombre, telefono, password) else local.ejecutar {
         local.sesion(Rol.ADMINISTRADOR).obtener { return@ejecutar it }
         val correoNormalizado = Validaciones.correo(correo)
@@ -58,6 +64,7 @@ open class FlotaRepository(private val local: SoporteLocal) {
         val conductor = local.conductor(correoNormalizado) ?: return@ejecutar noEncontrado
         Resultado.Exito(conductor)
     }
+    // No permite desactivar a alguien que aún tiene viajes asignados o en curso.
     open suspend fun cambiarActivoConductor(correo: String, activo: Boolean): Resultado<Conductor> = if (!local.modoLocal) remoto.cambiarActivoConductor(correo, activo) else local.ejecutar {
         local.sesion(Rol.ADMINISTRADOR).obtener { return@ejecutar it }
         val u = local.buscarUsuario(Validaciones.correo(correo)) ?: return@ejecutar noEncontrado
@@ -70,21 +77,25 @@ open class FlotaRepository(private val local: SoporteLocal) {
         val conductor = local.conductor(u.correo) ?: return@ejecutar noEncontrado
         Resultado.Exito(conductor)
     }
+    // Devuelve los vehículos ordenados por patente para su administración.
     open suspend fun listarMoviles(): Resultado<List<Movil>> = if (!local.modoLocal) remoto.listarMoviles() else local.ejecutar {
         local.sesion(Rol.ADMINISTRADOR).obtener { return@ejecutar it }
         Resultado.Exito(local.db.movilDao().observarTodos().first().map(::aMovil))
     }
+    // Busca un vehículo por patente y comprueba los permisos del usuario.
     open suspend fun obtenerMovil(patente: String): Resultado<Movil> = if (!local.modoLocal) remoto.obtenerMovil(patente) else local.ejecutar {
         local.sesion(Rol.ADMINISTRADOR).obtener { return@ejecutar it }
         val movil = local.db.movilDao().obtener(patente) ?: return@ejecutar noEncontrado
         Resultado.Exito(aMovil(movil))
     }
+    // Valida la patente y capacidad, y crea un código aleatorio para el abordaje de ese vehículo.
     open suspend fun registrarMovil(movil: NuevoMovil): Resultado<Movil> = if (!local.modoLocal) remoto.registrarMovil(movil) else local.ejecutar {
         local.sesion(Rol.ADMINISTRADOR).obtener { return@ejecutar it }
         val errores = Validaciones.movil(movil)
         if (errores.isNotEmpty()) return@ejecutar invalido(errores)
         val patente = Validaciones.patente(movil.patente)
         if (local.db.movilDao().obtener(patente) != null) return@ejecutar conflicto("La patente ya está registrada.")
+        // Ocho bytes aleatorios se escriben como 16 caracteres hexadecimales para imprimir el QR.
         val bytes = ByteArray(8).also(random::nextBytes)
         val codigo = bytes.joinToString("") { "%02X".format(it.toInt() and 0xff) }
         val nuevo = MovilEntity(patente, movil.capacidad, movil.gpsSerial, true, "DISPONIBLE",
@@ -92,6 +103,7 @@ open class FlotaRepository(private val local: SoporteLocal) {
         local.db.movilDao().insertar(nuevo)
         Resultado.Exito(aMovil(nuevo))
     }
+    // Exige resolver los viajes activos antes de dar de baja el vehículo.
     open suspend fun cambiarActivoMovil(patente: String, activo: Boolean): Resultado<Movil> = if (!local.modoLocal) remoto.cambiarActivoMovil(patente, activo) else local.ejecutar {
         local.sesion(Rol.ADMINISTRADOR).obtener { return@ejecutar it }
         val m = local.db.movilDao().obtener(Validaciones.patente(patente)) ?: return@ejecutar noEncontrado
@@ -102,6 +114,7 @@ open class FlotaRepository(private val local: SoporteLocal) {
         local.db.movilDao().guardar(nuevo)
         Resultado.Exito(aMovil(nuevo))
     }
+    // Aplica filtros opcionales de patente y conductor y ordena las relaciones resultantes.
     open suspend fun listarHabilitaciones(patente: String? = null, correo: String? = null): Resultado<List<Habilitacion>> = if (!local.modoLocal) remoto.listarHabilitaciones(patente, correo) else local.ejecutar {
         local.sesion(Rol.ADMINISTRADOR).obtener { return@ejecutar it }
         val p = patente?.takeIf { it.isNotBlank() }?.let(Validaciones::patente)
@@ -119,6 +132,7 @@ open class FlotaRepository(private val local: SoporteLocal) {
         }
         Resultado.Exito(habilitaciones.sortedWith(compareBy<Habilitacion> { it.patente }.thenBy { it.nombreConductor }.thenBy { it.correoConductor }))
     }
+    // Autoriza una pareja conductor/vehículo; si ya existe, devuelve la misma relación sin duplicarla.
     open suspend fun habilitar(patente: String, correoConductor: String): Resultado<Habilitacion> = if (!local.modoLocal) remoto.habilitar(patente, correoConductor) else local.ejecutar {
         local.sesion(Rol.ADMINISTRADOR).obtener { return@ejecutar it }
         val p = Validaciones.patente(patente)
@@ -134,6 +148,7 @@ open class FlotaRepository(private val local: SoporteLocal) {
         Resultado.Exito(habilitacion(m, u))
     }
 
+    // Reúne los datos de ambos participantes para mostrar una autorización completa.
     private fun habilitacion(movil: MovilEntity, conductor: UsuarioEntity) =
         Habilitacion(movil.patente, movil.capacidad, EstadoMovil.valueOf(movil.estadoMovil), movil.activo,
             conductor.correo, conductor.nombre, EstadoConductor.valueOf(conductor.estadoConductor!!), conductor.activo)

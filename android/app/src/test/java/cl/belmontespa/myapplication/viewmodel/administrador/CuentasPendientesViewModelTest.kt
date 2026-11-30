@@ -1,3 +1,9 @@
+/*
+ * Comprueba la revisión de cuentas y la actualización del contador de pendientes.
+ * Se ejecuta en la JVM, sin arrancar un teléfono; los colaboradores se simulan cuando hace falta.
+ * Cada @Test es un caso independiente. Primero prepara datos, luego ejecuta una acción y finalmente
+ * comprueba el resultado.
+ */
 package cl.belmontespa.myapplication.viewmodel.administrador
 
 import cl.belmontespa.myapplication.R
@@ -27,6 +33,7 @@ import org.junit.Test
 
 @OptIn(ExperimentalCoroutinesApi::class)
 class CuentasPendientesViewModelTest {
+    // Este ejecutor usa el reloj de pruebas: las tareas avanzan cuando el caso lo indica.
     private val dispatcher = StandardTestDispatcher()
     private lateinit var repos: ReposP1Falsos
     private lateinit var vm: CuentasPendientesViewModel
@@ -34,7 +41,9 @@ class CuentasPendientesViewModelTest {
     private fun cuenta(correo: String) = Solicitante("Persona Pendiente", correo, null, LocalDateTime.of(2026, 10, 24, 12, 0),
         "Empresa Original", "12345678-5", EstadoSolicitante.PENDIENTE)
 
+    // Antes de cada caso prepara los objetos y ajustes que necesita esta prueba.
     @Before fun preparar() {
+        // El hilo principal se sustituye por uno controlado: la prueba decide cuándo avanza el trabajo pendiente.
         Dispatchers.setMain(dispatcher)
         repos = ReposP1Falsos()
         repos.perfil = repos.perfil.copy(rol = Rol.ADMINISTRADOR)
@@ -42,15 +51,21 @@ class CuentasPendientesViewModelTest {
         vm = CuentasPendientesViewModel(aplicacionFalsa(), repos.cuentas)
     }
 
+    // Se devuelve el hilo principal a su estado anterior para no afectar las pruebas siguientes.
+    // Después de cada caso restaura los ajustes y libera los recursos para no afectar al siguiente.
     @After fun cerrar() { Dispatchers.resetMain() }
 
+    // El caso usa corrutinas y un reloj de pruebas para controlar las esperas sin bloquear tiempo real.
     @Test fun cargaLasCuentasPendientesConSuEmpresa() = runTest(dispatcher) {
+        // Ejecuta las tareas pendientes de este instante del reloj de prueba, para poder revisar el resultado.
         vm.cargar(); runCurrent()
+        // Estas comprobaciones comparan el resultado con lo esperado y detienen la prueba si no coincide.
         assertEquals(repos.pendientesRevision, vm.estado.value.pendientes); assertNull(vm.estado.value.error)
         assertEquals("Empresa Original", vm.estado.value.pendientes.first().razonSocial)
     }
 
     @Test fun dobleToqueSoloRevisaUnaVezYQuitaLaCuentaConfirmada() = runTest(dispatcher) {
+        // Esta señal permite detener y liberar una respuesta para comprobar qué ocurre durante un envío lento.
         vm.cargar(); runCurrent(); repos.espera = CompletableDeferred()
         vm.aprobar("a@test.cl"); vm.rechazar("a@test.cl"); runCurrent()
         assertEquals(1, repos.revisionesCuenta); assertTrue(vm.estado.value.enviando)

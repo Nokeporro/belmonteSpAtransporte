@@ -1,3 +1,9 @@
+/*
+ * Comprueba la apertura de Google Maps o Waze mediante los mensajes de Android.
+ * Se ejecuta en un teléfono o emulador: puede usar Android, Room y la interfaz real.
+ * Cada @Test es un caso independiente. Primero prepara datos, luego ejecuta una acción y finalmente
+ * comprueba el resultado.
+ */
 package cl.belmontespa.myapplication.navegador
 
 import android.content.Intent
@@ -21,6 +27,7 @@ class NavegadorAndroidTest {
     fun googleMapsSeAbreConSuEsquemaYSuPaquete() {
         val intent = navegador.intent(AppNavegacion.GOOGLE_MAPS, punto)
 
+        // Estas comprobaciones comparan el resultado con lo esperado y detienen la prueba si no coincide.
         assertEquals(Intent.ACTION_VIEW, intent.action)
         assertEquals("google.navigation:q=-33.410000,-70.570000", intent.data.toString())
         assertEquals("com.google.android.apps.maps", intent.`package`)

@@ -1,3 +1,8 @@
+/*
+ * Comprueba el intervalo de tiempo en que se puede iniciar un viaje.
+ * Cada @Test es un caso independiente. Primero prepara datos, luego ejecuta una acción y finalmente
+ * comprueba el resultado.
+ */
 package cl.belmontespa.transporte.service;
 
 import static org.assertj.core.api.Assertions.assertThat;
@@ -14,6 +19,7 @@ class VentanaInicioTest {
 	@Test
 	@DisplayName("los dos bordes, una hora antes y una hora después, están dentro")
 	void bordesIncluidos() {
+		// Compara el resultado real con lo esperado; cualquier diferencia hace fallar la prueba.
 		assertThat(ViajeService.dentroDeLaVentanaDeInicio(AGENDA, AGENDA.minusHours(1))).isTrue();
 		assertThat(ViajeService.dentroDeLaVentanaDeInicio(AGENDA, AGENDA.plusHours(1))).isTrue();
 	}

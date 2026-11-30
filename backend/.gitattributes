@@ -1,3 +1,4 @@
+# Conserva saltos de línea LF en el lanzador Unix, CRLF en scripts de Windows y trata los JAR como archivos binarios.
 /gradlew text eol=lf
 *.bat text eol=crlf
 *.jar binary

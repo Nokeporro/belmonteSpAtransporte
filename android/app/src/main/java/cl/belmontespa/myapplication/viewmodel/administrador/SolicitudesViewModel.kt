@@ -24,6 +24,7 @@ import kotlinx.coroutines.flow.catch
 import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
 
+// Opciones visibles del filtro; TODAS usa null para consultar sin limitar el estado.
 enum class FiltroSolicitudes(val estado: EstadoViaje?) {
     PENDIENTES(EstadoViaje.PENDIENTE),
     ASIGNADO(EstadoViaje.ASIGNADO),
@@ -33,12 +34,14 @@ enum class FiltroSolicitudes(val estado: EstadoViaje?) {
     TODAS(null),
 }
 
+// Añade al viaje la información calculada que necesita cada tarjeta de la lista.
 data class SolicitudFila(
     val viaje: Viaje,
     val retraso: Retraso?,
     val puedeAsignar: Boolean,
 )
 
+// Datos que la pantalla observa: valores del formulario, carga, resultado y avisos.
 data class SolicitudesUiState(
     val filtro: FiltroSolicitudes = FiltroSolicitudes.PENDIENTES,
     val filas: List<SolicitudFila> = emptyList(),
@@ -47,6 +50,9 @@ data class SolicitudesUiState(
     val error: ErrorApp? = null,
 )
 
+/** Mantiene las solicitudes del administrador con filtro, avisos de retraso y cantidad de cuentas por aprobar.
+ * El ViewModel conserva estos datos cuando se redibuja la pantalla; la vista solo muestra el estado y envía acciones.
+ */
 class SolicitudesViewModel @JvmOverloads constructor(
     application: Application,
     private val guardado: SavedStateHandle,
@@ -55,17 +61,20 @@ class SolicitudesViewModel @JvmOverloads constructor(
     private val clock: Clock = Reloj.santiago,
 ) : AndroidViewModel(application) {
 
+    // Solo esta clase cambia _estado; la pantalla recibe una versión de solo lectura y se actualiza al cambiar.
     private val _estado = MutableStateFlow(SolicitudesUiState(filtro = filtroGuardado()))
     val estado: StateFlow<SolicitudesUiState> = _estado.asStateFlow()
 
     private var observacion: Job? = null
 
+    // Conserva la última lista para recalcular retrasos sin necesitar otra consulta.
     private var ultimos: List<Viaje> = emptyList()
 
     init {
         actualizar()
     }
 
+    // Guarda el filtro elegido para recuperarlo al recrear la pantalla y vuelve a pedir los viajes.
     fun elegirFiltro(filtro: FiltroSolicitudes) {
         if (filtro == _estado.value.filtro) return
         guardado[CLAVE_FILTRO] = filtro.name
@@ -75,6 +84,7 @@ class SolicitudesViewModel @JvmOverloads constructor(
         viewModelScope.launch { avisarSiFalla(viajes.refrescarViajes(FiltroViajes(estado = filtro.estado))) }
     }
 
+    // Reinicia la observación y solicita datos recientes junto con el conteo de cuentas pendientes.
     fun actualizar() {
         _estado.update { it.copy(error = null) }
         observar(_estado.value.filtro)
@@ -84,11 +94,13 @@ class SolicitudesViewModel @JvmOverloads constructor(
         }
     }
 
+    // Recalcula los retrasos con la hora actual y actualiza el contador de cuentas por revisar.
     fun alVolverAPrimerPlano() {
         _estado.update { it.copy(filas = filas(ultimos)) }
         viewModelScope.launch { actualizarCuentasPendientes() }
     }
 
+    // Cuenta las solicitudes de cuenta pendientes sin cambiar el filtro de viajes.
     private suspend fun actualizarCuentasPendientes() {
         when (val resultado = cuentas.listarSolicitantesPendientes()) {
             is Resultado.Exito -> _estado.update { it.copy(cuentasPorAprobar = resultado.valor.size) }
@@ -96,6 +108,7 @@ class SolicitudesViewModel @JvmOverloads constructor(
         }
     }
 
+    // Escucha la lista del filtro elegido y reemplaza la escucha anterior para evitar duplicados.
     private fun observar(filtro: FiltroSolicitudes) {
         observacion?.cancel()
         observacion = viewModelScope.launch {
@@ -108,6 +121,7 @@ class SolicitudesViewModel @JvmOverloads constructor(
         }
     }
 
+    // Añade a cada viaje su retraso y si se puede mostrar el botón de asignación.
     private fun filas(lista: List<Viaje>): List<SolicitudFila> = lista.map { viaje ->
         SolicitudFila(
             viaje = viaje,
@@ -116,12 +130,14 @@ class SolicitudesViewModel @JvmOverloads constructor(
         )
     }
 
+    // Convierte un fallo del repositorio en el aviso visible y termina la carga.
     private fun avisarSiFalla(resultado: Resultado<*>) {
         if (resultado is Resultado.Fallo) {
             _estado.update { it.copy(error = resultado.error, cargando = false) }
         }
     }
 
+    // Recupera el filtro guardado; si no existe o ya no es válido comienza en Pendientes.
     private fun filtroGuardado(): FiltroSolicitudes =
         guardado.get<String>(CLAVE_FILTRO)
             ?.let { nombre -> FiltroSolicitudes.entries.firstOrNull { it.name == nombre } }

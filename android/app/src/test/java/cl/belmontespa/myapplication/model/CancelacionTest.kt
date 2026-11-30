@@ -1,3 +1,9 @@
+/*
+ * Comprueba los estados y horarios que permiten cancelar una solicitud.
+ * Se ejecuta en la JVM, sin arrancar un teléfono; los colaboradores se simulan cuando hace falta.
+ * Cada @Test es un caso independiente. Primero prepara datos, luego ejecuta una acción y finalmente
+ * comprueba el resultado.
+ */
 package cl.belmontespa.myapplication.model
 
 import java.time.LocalDateTime
@@ -9,6 +15,7 @@ class CancelacionTest {
     @Test fun pendientesYAsignadosSonCancelablesHastaUnaHoraInclusive() {
         for (estado in listOf(EstadoViaje.PENDIENTE, EstadoViaje.ASIGNADO)) {
             val viaje = viajeDePrueba(agenda, estado = estado)
+            // Estas comprobaciones comparan el resultado con lo esperado y detienen la prueba si no coincide.
             assertTrue(viaje.cancelablePorSolicitante(agenda.minusDays(1)))
             assertTrue(viaje.cancelablePorSolicitante(agenda.plusHours(1)))
             assertFalse(viaje.cancelablePorSolicitante(agenda.plusHours(1).plusNanos(1)))

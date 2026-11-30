@@ -1,3 +1,4 @@
+// Implementación real de la búsqueda de direcciones con Google Places, restringida a Chile.
 package cl.belmontespa.myapplication.lugares
 
 import android.app.Application
@@ -26,11 +27,13 @@ class LugaresPlaces private constructor(private val aplicacion: Application) : S
 
     override val disponible: Boolean get() = habilitadoPorDefecto
 
+    // Inicializa Places si hace falta y abre su buscador de lugares de Chile.
     override fun intentDeBusqueda(contexto: Context): Intent {
         iniciar()
         return PlaceAutocomplete.createIntent(contexto) { setCountries(listOf(PAIS)) }
     }
 
+    // Recupera el identificador y el token de la búsqueda solo cuando hubo una selección válida.
     override fun resultadoDeBusqueda(codigo: Int, datos: Intent?): ResultadoDeBusqueda = when {
         codigo == PlaceAutocompleteActivity.RESULT_OK && datos != null -> {
             val prediccion = PlaceAutocomplete.getPredictionFromIntent(datos)
@@ -45,7 +48,9 @@ class LugaresPlaces private constructor(private val aplicacion: Application) : S
         else -> ResultadoDeBusqueda.Cancelado
     }
 
+    // Consulta los campos necesarios y traduce errores de conexión al mismo formato que usa el resto de la app.
     override suspend fun obtener(placeId: String): Resultado<LugarCrudo> {
+        // El token agrupa la selección y el detalle en la misma búsqueda; se consume solo una vez.
         val token = sesion
         sesion = null
         return try {
@@ -65,12 +70,14 @@ class LugaresPlaces private constructor(private val aplicacion: Application) : S
         }
     }
 
+    // Configura Places una sola vez con la clave de esta variante y el idioma español de Chile.
     private fun iniciar() {
         if (!Places.isInitialized()) {
             Places.initializeWithNewPlacesApiEnabled(aplicacion, BuildConfig.PLACES_API_KEY, Locale.forLanguageTag("es-CL"))
         }
     }
 
+    // Descarta lugares sin coordenadas y reúne los componentes de dirección recibidos.
     private fun Place.aLugarCrudo(): LugarCrudo? {
         val punto = location ?: return null
         return LugarCrudo(
@@ -85,6 +92,7 @@ class LugaresPlaces private constructor(private val aplicacion: Application) : S
 
     companion object {
         private const val PAIS = "CL"
+        // Pide únicamente los datos que después necesita una solicitud de traslado.
         private val CAMPOS = listOf(
             Place.Field.DISPLAY_NAME,
             Place.Field.ADDRESS_COMPONENTS,
@@ -99,6 +107,7 @@ class LugaresPlaces private constructor(private val aplicacion: Application) : S
         @Volatile
         private var instancia: LugaresPlaces? = null
 
+        // Comparte una instancia para conservar el token entre elegir un lugar y consultar su detalle.
         fun de(application: Application): LugaresPlaces =
             instancia ?: synchronized(this) { instancia ?: LugaresPlaces(application).also { instancia = it } }
     }

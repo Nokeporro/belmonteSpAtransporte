@@ -1,3 +1,9 @@
+/*
+ * Comprueba el uso de una hora controlada para obtener resultados repetibles.
+ * IT significa prueba de integración: recorre varias capas y usa la base de datos de pruebas.
+ * Cada @Test es un caso independiente. Primero prepara datos, luego ejecuta una acción y finalmente
+ * comprueba el resultado.
+ */
 package cl.belmontespa.transporte;
 
 import static org.assertj.core.api.Assertions.assertThat;
@@ -28,6 +34,7 @@ class RelojIT extends IntegrationTest {
 	}
 
 	private static void assertCerca(LocalDateTime real, LocalDateTime esperado, String que) {
+		// Compara el resultado real con lo esperado; cualquier diferencia hace fallar la prueba.
 		assertThat(Duration.between(esperado, real).abs()).as(que).isLessThan(TOLERANCIA);
 	}
 

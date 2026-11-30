@@ -20,13 +20,16 @@ import cl.belmontespa.myapplication.view.components.TipoBoton
 import cl.belmontespa.myapplication.view.components.TonoAviso
 import cl.belmontespa.myapplication.viewmodel.auth.NotificacionViewModel
 
+// Muestra avisos y enlaces al detalle apropiado para el rol; en demo ofrece escenarios del conductor.
 @Composable
 fun NotificacionScreen(
     onNavegar: (PantallaDemo, String) -> Unit,
     onVolver: () -> Unit,
     viewModel: NotificacionViewModel = viewModel(),
 ) {
+    // Observa el estado mientras la pantalla está activa; Compose vuelve a dibujar lo que cambió.
     val estado by viewModel.estado.collectAsStateWithLifecycle()
+    // Carga al entrar o cambiar de registro, sin repetir la consulta por cada redibujado.
     LaunchedEffect(Unit) { viewModel.cargar() }
     val detalle = when (estado.cuenta?.rol) {
         Rol.ADMINISTRADOR -> PantallaDemo.DETALLE_ADMIN

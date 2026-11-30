@@ -14,6 +14,9 @@ import org.springframework.stereotype.Component;
 
 @Slf4j
 @Component
+/**
+ * Prepara el correo de aprobación o rechazo de cuenta y programa el envío fuera de la petición principal.
+ */
 public class EmailClient {
 
 	private final JavaMailSender mailSender;
@@ -21,6 +24,7 @@ public class EmailClient {
 	private final Executor executor;
 
 	@Autowired
+	// Admite que el servicio externo no esté configurado y crea un ejecutor para trabajar en segundo plano.
 	public EmailClient(ObjectProvider<JavaMailSender> mailSender, @Value("${app.mail.from}") String remitente) {
 		this(mailSender.getIfAvailable(), remitente, Executors.newVirtualThreadPerTaskExecutor());
 	}
@@ -31,6 +35,7 @@ public class EmailClient {
 		this.executor = executor;
 	}
 
+	// Prepara el mensaje de revisión; si no hay servidor de correo configurado, omite el envío.
 	public void enviarCuentaRevisada(String correo, String nombre, String razonSocial, boolean aprobado) {
 		if (mailSender == null) {
 			log.info("Correo no configurado (define SPRING_MAIL_HOST): no se envió el resultado de revisión a {}", correo);
@@ -48,6 +53,7 @@ public class EmailClient {
 	}
 
 	@PreDestroy
+	// Al apagar el backend cierra el ejecutor que procesa los envíos pendientes.
 	void cerrar() {
 		if (executor instanceof ExecutorService servicio) {
 			servicio.close();

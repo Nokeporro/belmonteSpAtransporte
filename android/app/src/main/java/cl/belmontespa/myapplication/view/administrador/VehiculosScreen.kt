@@ -19,12 +19,15 @@ import cl.belmontespa.myapplication.view.components.estiloChip
 import cl.belmontespa.myapplication.view.components.etiqueta
 import cl.belmontespa.myapplication.viewmodel.administrador.VehiculosViewModel
 
+// Lista la flota con capacidad y estado y ofrece abrir el detalle o registrar otro vehículo.
 @Composable
 fun VehiculosScreen(
     onNavegar: (PantallaDemo, String) -> Unit,
     viewModel: VehiculosViewModel = viewModel(),
 ) {
+    // Observa el estado mientras la pantalla está activa; Compose vuelve a dibujar lo que cambió.
     val estado by viewModel.estado.collectAsStateWithLifecycle()
+    // Carga al entrar o cambiar de registro, sin repetir la consulta por cada redibujado.
     LaunchedEffect(Unit) { viewModel.cargar() }
     ContenedorPantalla(
         titulo = stringResource(PantallaDemo.VEHICULOS.titulo),

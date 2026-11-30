@@ -1,3 +1,8 @@
+/*
+ * Construye viajes ficticios reutilizables para que cada prueba cambie solo los datos que necesita
+ * verificar.
+ * Se ejecuta en la JVM, sin arrancar un teléfono; los colaboradores se simulan cuando hace falta.
+ */
 package cl.belmontespa.myapplication.model
 
 import java.time.LocalDateTime

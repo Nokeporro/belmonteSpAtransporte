@@ -1,4 +1,5 @@
 <?xml version="1.0" encoding="utf-8"?>
+<!-- Aplica las exclusiones de datos locales tanto al respaldo en la nube como al traslado a otro teléfono. -->
 <data-extraction-rules>
     <cloud-backup>
         <exclude domain="sharedpref" path="notificaciones.xml" />

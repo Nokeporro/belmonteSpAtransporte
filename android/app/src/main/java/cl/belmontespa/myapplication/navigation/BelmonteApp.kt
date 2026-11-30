@@ -24,6 +24,7 @@ import cl.belmontespa.myapplication.model.Rol
 import cl.belmontespa.myapplication.notificaciones.AvisoPush
 import kotlinx.coroutines.flow.first
 
+// Monta la navegación completa y la barra inferior según la sesión y el rol del usuario.
 @Composable
 fun BelmonteApp(
     estadoSesion: EstadoSesion?,
@@ -34,6 +35,7 @@ fun BelmonteApp(
 ) {
     val entrada by navController.currentBackStackEntryAsState()
     val destinoActual = entrada?.destination
+    // La barra inferior solo tiene secciones cuando la sesión es normal; su contenido depende del rol.
     val items = (estadoSesion as? EstadoSesion.Autenticada)?.sesion?.rol?.let(::itemsBarra).orEmpty()
     val mostrarBarra = items.any { destinoActual?.esRuta(it.ruta) == true }
     val rol = (estadoSesion as? EstadoSesion.Autenticada)?.sesion?.rol
@@ -43,6 +45,7 @@ fun BelmonteApp(
     val volver: () -> Unit = { navController.popBackStack() }
     val navegar: (PantallaDemo, String) -> Unit = { pantalla, id -> navController.irA(pantalla, id, rol) }
 
+    // Esta tarea se repite si cambia la sesión o llega un aviso; espera a que exista una ruta antes de navegar.
     LaunchedEffect(estadoSesion, aviso) {
         snapshotFlow { entrada }.first { it != null }
         val anterior = previa
@@ -56,6 +59,7 @@ fun BelmonteApp(
                 val grafo = grafoDeSesion(destino, estado)
                 val yaEstaAhi = if (grafo != null) navController.currentDestination?.esRuta(grafo) == true else actual == destino
                 if (!yaEstaAhi) {
+                    // Al cambiar de sesión limpia las pantallas anteriores para que Atrás no vuelva a una cuenta cerrada.
                     navController.navigate(grafo ?: destino.ruta()) {
                         popUpTo(navController.graph.id) { inclusive = true }
                         launchSingleTop = true
@@ -76,6 +80,7 @@ fun BelmonteApp(
         }
     }
 
+    // Scaffold reparte el espacio entre la barra inferior y el contenido, respetando las zonas seguras del teléfono.
     Scaffold(
         contentWindowInsets = WindowInsets.safeDrawing.only(WindowInsetsSides.Horizontal + WindowInsetsSides.Bottom),
         bottomBar = {
@@ -88,6 +93,7 @@ fun BelmonteApp(
         },
     ) { padding ->
         val acciones = AccionesNav(estadoSesion, navegar, volver, cerrar)
+        // NavHost muestra una sola ruta del conjunto de pantallas registrado a continuación.
         NavHost(navController, startDestination = PantallaDemo.INICIO.ruta, modifier = Modifier.padding(padding)) {
             pantallaInicio()
             grafoAcceso(acciones)
@@ -99,33 +105,39 @@ fun BelmonteApp(
 }
 
 
+// Las pantallas raíz son las secciones principales; las demás pueden llevar el identificador de un registro.
 private val pantallasRaiz = setOf(
     PantallaDemo.INICIO, PantallaDemo.LOGIN,
     PantallaDemo.MIS_SOLICITUDES, PantallaDemo.PERFIL_SOLICITANTE,
     PantallaDemo.SOLICITUDES, PantallaDemo.CONDUCTORES, PantallaDemo.VEHICULOS, PantallaDemo.PERFIL_ADMIN,
     PantallaDemo.MIS_VIAJES, PantallaDemo.PERFIL_CONDUCTOR,
 )
+// Formularios que se retiran del historial al guardar, para no volver a un envío ya completado.
 private val formulariosConSalida = setOf(
     PantallaDemo.NUEVA_SOLICITUD, PantallaDemo.AGREGAR_PASAJERO, PantallaDemo.CONFIRMAR_CANCELACION,
     PantallaDemo.CANCELAR_VIAJE, PantallaDemo.ASIGNAR, PantallaDemo.REGISTRAR_CONDUCTOR,
     PantallaDemo.REGISTRAR_VEHICULO, PantallaDemo.REGISTRAR_PAGO, PantallaDemo.CONFIRMAR_ABORDAJE,
 )
+// Detalles del mismo viaje que pueden reemplazarse al regresar desde un formulario.
 private val detallesDeViaje = setOf(
     PantallaDemo.DETALLE_SOLICITUD, PantallaDemo.SOLICITUD_SIN_PASAJEROS,
     PantallaDemo.DETALLE_ADMIN, PantallaDemo.SIN_PASAJEROS_ADMIN,
 )
+// Destinos considerados resultados de un formulario ya confirmado.
 private val detallesTrasGuardar = setOf(
     PantallaDemo.DETALLE_SOLICITUD, PantallaDemo.DETALLE_ADMIN, PantallaDemo.DETALLE_VIAJE,
     PantallaDemo.DETALLE_CONDUCTOR, PantallaDemo.DETALLE_VEHICULO, PantallaDemo.DETALLE_PAGO,
     PantallaDemo.SOLICITUD_CANCELADA, PantallaDemo.ABORDADO,
 )
 
+// Convierte la pantalla abierta en un destino con identificador; las pantallas raíz no se tratan como detalles.
 internal fun NavBackStackEntry?.destino(): Destino? {
     val pantalla = PantallaDemo.deRuta(this?.destination?.route) ?: return null
     if (pantalla in pantallasRaiz) return null
     return Destino(pantalla, this?.arguments?.getString(PantallaDemo.ARGUMENTO_ID).orEmpty())
 }
 
+// Elige cómo navegar: volver al inicio del rol, reemplazar una lista o abrir un detalle.
 private fun NavHostController.irA(pantalla: PantallaDemo, id: String, rol: Rol?) {
     when (pantalla) {
         PantallaDemo.LOGIN, PantallaDemo.LOGIN_DEMO -> navigate(rutaDeInicio(id, rol)) {
@@ -141,9 +153,11 @@ private fun NavHostController.irA(pantalla: PantallaDemo, id: String, rol: Rol?)
     }
 }
 
+// Lleva al inicio de un rol autenticado o al acceso con el correo previamente escrito.
 private fun rutaDeInicio(correo: String, rol: Rol?): String =
     if (rol != null) Rutas.grafoDe(rol) else Destino(PantallaDemo.LOGIN, correo).ruta()
 
+// Añade un destino al historial y retira formularios ya guardados para que Atrás no repita la edición.
 private fun NavHostController.apilar(destino: Destino) {
     val actual = currentBackStackEntry.destino()
     val anterior = previousBackStackEntry.destino()
@@ -160,11 +174,13 @@ private fun NavHostController.apilar(destino: Destino) {
     }
 }
 
+// Detecta el regreso de un formulario al mismo viaje para no dejar dos copias del detalle en el historial.
 internal fun reemplazaDetalleAnterior(formulario: Destino?, anterior: Destino?, destino: Destino): Boolean =
     formulario?.pantalla in formulariosConSalida && destino.pantalla in detallesDeViaje &&
         anterior != null && anterior.pantalla in detallesDeViaje && anterior.id == destino.id
 
 
+// Comprueba acceso por rol; una contraseña temporal solo permite la pantalla de cambio obligatorio.
 internal fun permitePantalla(pantalla: PantallaDemo, estado: EstadoSesion?): Boolean = when (estado) {
     is EstadoSesion.Autenticada -> (pantalla.rol == null || pantalla.rol == estado.sesion.rol) &&
         !(estado.sesion.rol == Rol.CONDUCTOR && pantalla in listOf(PantallaDemo.CAMBIAR_PASSWORD, PantallaDemo.DETALLE_PAGO))
@@ -173,6 +189,7 @@ internal fun permitePantalla(pantalla: PantallaDemo, estado: EstadoSesion?): Boo
     null -> false
 }
 
+// Distingue el cierre voluntario del vencimiento de sesión y decide la siguiente pantalla.
 internal fun destinoPorSesion(anterior: EstadoSesion?, estado: EstadoSesion, cierreManual: Boolean): Destino = when (estado) {
     EstadoSesion.SinSesion -> {
         val teniaSesion = anterior is EstadoSesion.Autenticada || anterior is EstadoSesion.Temporal
@@ -182,20 +199,24 @@ internal fun destinoPorSesion(anterior: EstadoSesion?, estado: EstadoSesion, cie
     is EstadoSesion.Autenticada -> Destino(inicioDe(estado.sesion.rol))
 }
 
+// Traduce un aviso a una pantalla permitida para el rol indicado.
 internal fun destinoDeAviso(aviso: AvisoPush, rol: Rol): Destino? = aviso.destino(rol)
 
+// Define qué lista se abre primero para cada tipo de usuario.
 internal fun inicioDe(rol: Rol): PantallaDemo = when (rol) {
     Rol.SOLICITANTE -> PantallaDemo.MIS_SOLICITUDES
     Rol.ADMINISTRADOR -> PantallaDemo.SOLICITUDES
     Rol.CONDUCTOR -> PantallaDemo.MIS_VIAJES
 }
 
+// Elige el grupo de rutas de acceso o del rol autenticado.
 internal fun grafoDeSesion(destino: Destino, estado: EstadoSesion): String? = when {
     destino.pantalla == PantallaDemo.LOGIN -> Rutas.GRAFO_ACCESO
     estado is EstadoSesion.Autenticada -> Rutas.grafoDe(estado.sesion.rol)
     else -> null
 }
 
+// Mantiene la pantalla actual solo si la nueva sesión sigue permitiéndola y no se cambió de cuenta.
 internal fun conservarPantalla(anterior: EstadoSesion?, estado: EstadoSesion, actual: Destino?): Boolean {
     val cambioDeCuenta = anterior is EstadoSesion.Autenticada && estado is EstadoSesion.Autenticada &&
         anterior.sesion.correo != estado.sesion.correo

@@ -1,3 +1,4 @@
+# Excluye archivos generados y ajustes de los editores. Un patrón con ! vuelve a permitir un archivo necesario, como el lanzador de Gradle.
 HELP.md
 .gradle
 build/

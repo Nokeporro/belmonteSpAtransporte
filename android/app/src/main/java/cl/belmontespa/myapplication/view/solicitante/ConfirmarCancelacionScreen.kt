@@ -19,6 +19,7 @@ import cl.belmontespa.myapplication.view.components.TonoAviso
 import cl.belmontespa.myapplication.view.components.rememberAhora
 import cl.belmontespa.myapplication.viewmodel.solicitante.ConfirmarCancelacionViewModel
 
+// Presenta el efecto de cancelar sobre el pago y habilita la confirmación mientras el viaje siga siendo cancelable.
 @Composable
 fun ConfirmarCancelacionScreen(
     folio: String,
@@ -26,9 +27,13 @@ fun ConfirmarCancelacionScreen(
     onVolver: () -> Unit,
     viewModel: ConfirmarCancelacionViewModel = viewModel(),
 ) {
+    // Observa el estado mientras la pantalla está activa; Compose vuelve a dibujar lo que cambió.
     val estado by viewModel.estado.collectAsStateWithLifecycle()
+    // Carga al entrar o cambiar de registro, sin repetir la consulta por cada redibujado.
     LaunchedEffect(folio) { viewModel.cargar(folio) }
+    // Atiende el resultado como una acción de navegación, fuera del dibujo de los componentes.
     LaunchedEffect(estado.cancelada) { if (estado.cancelada) onNavegar(PantallaDemo.SOLICITUD_CANCELADA, folio) }
+    // El reloj se actualiza mientras se ve la pantalla para no dejar habilitada una acción vencida.
     val ahora = rememberAhora(viewModel::ahora)
     ContenedorPantalla(
         titulo = stringResource(PantallaDemo.CONFIRMAR_CANCELACION.titulo),
@@ -46,6 +51,7 @@ fun ConfirmarCancelacionScreen(
         val cancelable = viaje?.cancelablePorSolicitante(ahora) == true
         if (viaje != null && !cancelable) Aviso(stringResource(R.string.cancelacion_no_disponible), TonoAviso.AVISO)
         else Aviso(stringResource(R.string.aviso_cancelar_solicitud), TonoAviso.AVISO)
+        // Muestra el efecto previsto en el pago antes de que el usuario confirme la cancelación.
         if (viaje != null) PagoDeCancelacion(viaje, estado.pago, confirmando = true)
         Accion(
             R.string.accion_confirmar, viewModel::confirmar, TipoBoton.PELIGRO,

@@ -1,3 +1,9 @@
+/*
+ * Comprueba las reglas del negocio aplicadas a la base local del modo de demostración.
+ * Se ejecuta en un teléfono o emulador: puede usar Android, Room y la interfaz real.
+ * Cada @Test es un caso independiente. Primero prepara datos, luego ejecuta una acción y finalmente
+ * comprueba el resultado.
+ */
 package cl.belmontespa.myapplication.repository
 
 import androidx.datastore.core.DataStore
@@ -56,7 +62,9 @@ class RepositoriosT06Test {
     private lateinit var local: SoporteLocal
     private lateinit var viajes: ViajeRepository
     private lateinit var operaciones: OperacionesViajeLocal
+    // Fija la hora de este escenario para repetir exactamente las mismas condiciones de vigencia y horarios.
     private val reloj = Clock.fixed(Instant.parse("2026-10-21T15:00:00Z"), ZoneId.of("America/Santiago"))
+    // Antes de cada caso prepara los objetos y ajustes que necesita esta prueba.
     @Before fun crear() {
         db = Room.inMemoryDatabaseBuilder(ApplicationProvider.getApplicationContext(), AppDatabase::class.java).addCallback(SemillaDemo(reloj)).build()
         sesiones = SesionStore(PreferenciasRepositorio(), reloj)
@@ -64,10 +72,13 @@ class RepositoriosT06Test {
         operaciones = OperacionesViajeLocal(local)
         viajes = ViajeRepository(local)
     }
+    // Después de cada caso restaura los ajustes y libera los recursos para no afectar al siguiente.
     @After fun cerrar() { db.close() }
+    // Espera aquí a que termine la operación suspendida; así la preparación o la comprobación queda completa.
     @Test fun hu28AltaNormalizadaSoloConTemporalYExigeCambioAntesDeOperar() = runBlocking {
         entrar(Rol.ADMINISTRADOR); val cuentas = CuentaRepository(local)
         val administrador = (cuentas.registrarAdministrador(NuevaCuenta("  Nueva Administradora  ", "  ADMIN@TEST.CL  ", "9 5555-0101", "Inicial12345")) as Resultado.Exito).valor
+        // Estas comprobaciones comparan el resultado con lo esperado y detienen la prueba si no coincide.
         assertEquals("Nueva Administradora", administrador.nombre); assertEquals("admin@test.cl", administrador.correo)
         assertEquals("+56955550101", administrador.telefono); assertEquals(Rol.ADMINISTRADOR, administrador.rol)
         val usuario = local.usuario(administrador.correo)
@@ -111,6 +122,7 @@ class RepositoriosT06Test {
         entrar(Rol.ADMINISTRADOR); val cuentas = CuentaRepository(local)
         val alta = NuevaCuenta("Administrador", "nuevo@test.cl", null, "Inicial12345")
         val respuestas = coroutineScope {
+            // Inicia una operación que puede coincidir con otra; así se comprueba lo que ocurre antes de que ambas terminen.
             listOf(async { cuentas.registrarAdministrador(alta) }, async { cuentas.registrarAdministrador(alta.copy(correo = alta.correo.uppercase())) }).map { it.await() }
         }
         assertEquals(1, respuestas.count { it is Resultado.Exito }); assertEquals(1, respuestas.count { it is Resultado.Fallo })

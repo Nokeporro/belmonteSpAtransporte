@@ -1,3 +1,9 @@
+/*
+ * Comprueba la lectura y validación del código del vehículo.
+ * Se ejecuta en la JVM, sin arrancar un teléfono; los colaboradores se simulan cuando hace falta.
+ * Cada @Test es un caso independiente. Primero prepara datos, luego ejecuta una acción y finalmente
+ * comprueba el resultado.
+ */
 package cl.belmontespa.myapplication.model
 
 import org.junit.Assert.assertEquals
@@ -10,6 +16,7 @@ class CodigoAbordajeTest {
 
     @Test
     fun unQrConPatenteDeDosLetrasYCuatroDigitosEsValido() {
+        // Estas comprobaciones comparan el resultado con lo esperado y detienen la prueba si no coincide.
         assertEquals(CodigoAbordaje("AB1234", "7F3A9C21B04E58D6"), CodigoAbordaje.desdeQr("BELMONTE-ABORDAJE:AB1234:7F3A9C21B04E58D6"))
     }
 

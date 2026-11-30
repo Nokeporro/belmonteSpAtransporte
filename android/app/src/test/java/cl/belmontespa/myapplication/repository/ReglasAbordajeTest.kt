@@ -1,3 +1,9 @@
+/*
+ * Comprueba las condiciones locales que permiten registrar un abordaje.
+ * Se ejecuta en la JVM, sin arrancar un teléfono; los colaboradores se simulan cuando hace falta.
+ * Cada @Test es un caso independiente. Primero prepara datos, luego ejecuta una acción y finalmente
+ * comprueba el resultado.
+ */
 package cl.belmontespa.myapplication.repository
 
 import cl.belmontespa.myapplication.model.EstadoViaje
@@ -13,6 +19,7 @@ class ReglasAbordajeTest {
 
     @Test
     fun unViajeAsignadoEsCandidatoDentroDeLaVentanaConAmbosExtremosIncluidos() {
+        // Estas comprobaciones comparan el resultado con lo esperado y detienen la prueba si no coincide.
         assertTrue(esCandidatoDeAbordaje(EstadoViaje.ASIGNADO, agenda, agenda))
         assertTrue(esCandidatoDeAbordaje(EstadoViaje.ASIGNADO, agenda, agenda.minusHours(1)))
         assertTrue(esCandidatoDeAbordaje(EstadoViaje.ASIGNADO, agenda, agenda.plusHours(1)))

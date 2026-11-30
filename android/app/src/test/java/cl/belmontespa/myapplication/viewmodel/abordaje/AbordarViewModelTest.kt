@@ -1,3 +1,9 @@
+/*
+ * Comprueba la lectura del QR y el ingreso manual de los datos de abordaje.
+ * Se ejecuta en la JVM, sin arrancar un teléfono; los colaboradores se simulan cuando hace falta.
+ * Cada @Test es un caso independiente. Primero prepara datos, luego ejecuta una acción y finalmente
+ * comprueba el resultado.
+ */
 package cl.belmontespa.myapplication.viewmodel.abordaje
 
 import cl.belmontespa.myapplication.model.CodigoAbordaje
@@ -17,6 +23,7 @@ class AbordarViewModelTest {
     fun unQrDeUnVehiculoBelmonteDejaElCodigoListo() {
         vm.alLeer("BELMONTE-ABORDAJE:KXJR42:7F3A9C21B04E58D6")
 
+        // Estas comprobaciones comparan el resultado con lo esperado y detienen la prueba si no coincide.
         assertEquals(esperado, vm.estado.value.listo)
         assertNull(vm.estado.value.aviso)
     }

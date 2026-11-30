@@ -1,3 +1,8 @@
+/*
+ * Comprueba los destinatarios de los avisos de administración.
+ * Cada @Test es un caso independiente. Primero prepara datos, luego ejecuta una acción y finalmente
+ * comprueba el resultado.
+ */
 package cl.belmontespa.transporte.service;
 
 import static org.mockito.Mockito.*;
@@ -31,6 +36,7 @@ class AvisosAdministracionTest {
 		AvisosAdministracion.notificar(administradores, firebase,
 				"Cuenta por aprobar", "Hay una cuenta nueva por revisar", datos);
 
+		// Comprueba que se llamó al colaborador simulado de la manera esperada.
 		verify(firebase).notificar("token-uno", "Cuenta por aprobar", "Hay una cuenta nueva por revisar", datos);
 		verify(firebase).notificar("token-dos", "Cuenta por aprobar", "Hay una cuenta nueva por revisar", datos);
 		verifyNoMoreInteractions(firebase);

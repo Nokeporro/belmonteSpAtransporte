@@ -1,3 +1,9 @@
+/*
+ * Comprueba el recorrido de las pantallas de ejemplo y su uso con texto ampliado.
+ * Se ejecuta en un teléfono o emulador: puede usar Android, Room y la interfaz real.
+ * Cada @Test es un caso independiente. Primero prepara datos, luego ejecuta una acción y finalmente
+ * comprueba el resultado.
+ */
 package cl.belmontespa.myapplication.navigation
 
 import androidx.activity.compose.setContent
@@ -35,6 +41,7 @@ import org.junit.Test
 
 class RecorridoT06Test {
     @get:Rule(order = 0) val entorno = EntornoPruebas()
+    // Esta regla abre la actividad y permite buscar controles y simular acciones en su interfaz Compose.
     @get:Rule(order = 1) val compose = createAndroidComposeRule<MainActivity>()
     private val sesiones get() = entorno.sesiones
     private val local get() = entorno.local
@@ -44,9 +51,11 @@ class RecorridoT06Test {
 
     @Test fun las46VariantesCarganConDatosDemoSinErrores() {
         var seleccion by mutableStateOf(PantallaDemo.REGISTRO to "")
+        // Espera aquí a que termine la operación suspendida; así la preparación o la comprobación queda completa.
         val pagos = runBlocking { local.db.pagoDao().observarTodos().first() }
         runBlocking {
             sesiones.guardar(sesion(Rol.SOLICITANTE))
+            // Estas comprobaciones comparan el resultado con lo esperado y detienen la prueba si no coincide.
             assertTrue(operaciones.cancelar("TR-1051", null, null) is Resultado.Exito)
         }
         val horaAbordaje = runBlocking { local.db.viajePasajeroDao().obtenerDelViaje("TR-1042").first { it.fhAbordaje != null }.fhAbordaje!! }
@@ -82,6 +91,7 @@ class RecorridoT06Test {
             }
             compose.runOnIdle { seleccion = pantalla to id }
             if (pantalla.ordinal > 2) {
+                // La interfaz se actualiza de forma asíncrona: se espera esta condición antes de seguir tocando la pantalla.
                 compose.waitUntil(15_000) { compose.onAllNodesWithTag("pantalla_contenido").fetchSemanticsNodes().isNotEmpty() }
                 compose.onAllNodesWithTag("pantalla_error").assertCountEquals(0)
             } else compose.waitForIdle()
@@ -127,6 +137,7 @@ class RecorridoT06Test {
         }
         compose.waitUntil(15_000) { compose.onAllNodesWithTag("pantalla_contenido").fetchSemanticsNodes().isNotEmpty() }
         val (origen, destinoLugar) = DatosDemo.lugares.take(2)
+        // Simula un toque del usuario; las comprobaciones posteriores revisan qué cambió en la pantalla o los datos.
         compose.onNodeWithText(compose.activity.getString(R.string.campo_origen)).performScrollTo().performClick()
         compose.onNodeWithText("${origen.direccion} · ${origen.comuna}").performClick()
         compose.onNodeWithText(compose.activity.getString(R.string.campo_destino)).performScrollTo().performClick()

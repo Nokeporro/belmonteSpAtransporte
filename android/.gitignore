@@ -1,3 +1,4 @@
+# Excluye cachés, resultados de compilación y ajustes privados del equipo Android; local.properties puede contener la clave de Places.
 *.iml
 .gradle
 .kotlin/

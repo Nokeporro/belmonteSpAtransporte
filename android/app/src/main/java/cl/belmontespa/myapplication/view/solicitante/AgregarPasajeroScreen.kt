@@ -17,6 +17,7 @@ import cl.belmontespa.myapplication.view.components.SelectorOpciones
 import cl.belmontespa.myapplication.view.components.etiqueta
 import cl.belmontespa.myapplication.viewmodel.solicitante.AgregarPasajeroViewModel
 
+// Reúne nombre y documento y vuelve al detalle del viaje cuando el pasajero quedó agregado.
 @Composable
 fun AgregarPasajeroScreen(
     folio: String,
@@ -24,7 +25,9 @@ fun AgregarPasajeroScreen(
     onVolver: () -> Unit,
     viewModel: AgregarPasajeroViewModel = viewModel(),
 ) {
+    // Observa el estado mientras la pantalla está activa; Compose vuelve a dibujar lo que cambió.
     val estado by viewModel.estado.collectAsStateWithLifecycle()
+    // Atiende el resultado como una acción de navegación, fuera del dibujo de los componentes.
     LaunchedEffect(estado.agregado) { if (estado.agregado) onNavegar(PantallaDemo.DETALLE_SOLICITUD, folio) }
     ContenedorPantalla(
         titulo = stringResource(PantallaDemo.AGREGAR_PASAJERO.titulo),

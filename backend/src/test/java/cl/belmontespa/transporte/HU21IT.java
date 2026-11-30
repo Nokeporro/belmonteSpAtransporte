@@ -1,3 +1,9 @@
+/*
+ * Comprueba la consulta del pago por el dueño de la solicitud.
+ * IT significa prueba de integración: recorre varias capas y usa la base de datos de pruebas.
+ * Cada @Test es un caso independiente. Primero prepara datos, luego ejecuta una acción y finalmente
+ * comprueba el resultado.
+ */
 package cl.belmontespa.transporte;
 
 import static org.assertj.core.api.Assertions.assertThat;
@@ -19,6 +25,7 @@ class HU21IT extends IntegrationTest {
             if (List.of("RECHAZADO", "ANULADO").contains(estado))
                 Api.exigir(api.cambiarEstadoPago(hash, api.admin(), estado), "cambiar estado", 200);
             var viaje = Api.exigir(api.get("/viajes/" + folio, sol.token()), "consultar solicitud", 200);
+            // Compara el resultado real con lo esperado; cualquier diferencia hace fallar la prueba.
             assertThat(viaje.texto("$.hashPago")).isEqualTo(hash);
             assertThat(viaje.texto("$.estadoPago")).isEqualTo(estado);
             var pago = Api.exigir(api.get("/pagos/" + hash, sol.token()), "consultar pago propio", 200);

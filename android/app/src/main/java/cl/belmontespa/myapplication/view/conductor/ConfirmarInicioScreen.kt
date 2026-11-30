@@ -41,15 +41,20 @@ import cl.belmontespa.myapplication.view.components.texto
 import cl.belmontespa.myapplication.viewmodel.conductor.ConfirmarInicioUiState
 import cl.belmontespa.myapplication.viewmodel.conductor.ConfirmarInicioViewModel
 
+// Carga el viaje, actualiza sus reglas al volver a primer plano y regresa al detalle cuando se inicia.
 @Composable
 fun ConfirmarInicioScreen(
     folio: String,
     onVolver: () -> Unit,
     viewModel: ConfirmarInicioViewModel = viewModel(),
 ) {
+    // Observa el estado mientras la pantalla está activa; Compose vuelve a dibujar lo que cambió.
     val estado by viewModel.estado.collectAsStateWithLifecycle()
+    // Carga al entrar o cambiar de registro, sin repetir la consulta por cada redibujado.
     LaunchedEffect(folio) { viewModel.cargar(folio) }
+    // Atiende el resultado como una acción de navegación, fuera del dibujo de los componentes.
     LaunchedEffect(estado.iniciado) { if (estado.iniciado) onVolver() }
+    // Al volver a la app recalcula datos que dependen de la hora o que pudieron cambiar afuera.
     LifecycleEventEffect(Lifecycle.Event.ON_RESUME) { viewModel.alVolverAPrimerPlano() }
     ConfirmarInicioContenido(
         folio = folio,
@@ -60,6 +65,7 @@ fun ConfirmarInicioScreen(
     )
 }
 
+// Advierte cuántos pasajeros faltan y muestra el horario permitido antes de confirmar el inicio.
 @Composable
 fun ConfirmarInicioContenido(
     folio: String,

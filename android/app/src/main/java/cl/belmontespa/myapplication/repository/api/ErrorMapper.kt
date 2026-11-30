@@ -1,3 +1,4 @@
+// Convierte fallos de red y respuestas HTTP en errores que las pantallas pueden explicar.
 package cl.belmontespa.myapplication.repository.api
 
 import cl.belmontespa.myapplication.model.ErrorApp
@@ -14,15 +15,18 @@ object ErrorMapper {
     private val json = Json { ignoreUnknownKeys = true }
     private val LINEA_DE_CAMPO = Regex("""^([\w.]+): (.+)$""")
 
+    // Distingue un rechazo del servidor, una conexión fallida y un problema inesperado.
     fun aErrorApp(error: Throwable): ErrorApp = when (error) {
         is HttpException -> desdeHttp(error.code(), error.response()?.errorBody()?.string())
         is IOException -> ErrorApp.SinConexion
         else -> ErrorApp.Inesperado
     }
 
+    // Lee el mensaje JSON si tiene un formato reconocible; un cuerpo inválido no provoca otro fallo.
     fun mensajeDe(cuerpo: String?): String? =
         cuerpo?.let { runCatching { json.decodeFromString<ErrorApi>(it).message }.getOrNull() }
 
+    // Asocia cada estado HTTP conocido con una respuesta estable de la app.
     fun desdeHttp(codigo: Int, cuerpo: String?): ErrorApp {
         val mensaje = mensajeDe(cuerpo)
         return when (codigo) {
@@ -35,6 +39,7 @@ object ErrorMapper {
         }
     }
 
+    // Convierte líneas como campo: motivo en errores de formulario; usa un mensaje general si el formato no coincide.
     private fun campos(mensaje: String?): Map<String, String> {
         val lineas = mensaje?.lines()?.filter { it.isNotBlank() }.orEmpty()
         val encontradas = lineas.mapNotNull { LINEA_DE_CAMPO.matchEntire(it)?.destructured }
@@ -44,6 +49,7 @@ object ErrorMapper {
         return encontradas.associate { (campo, motivo) -> campo to motivo }
     }
 
+    // Reconoce el motivo de un 403 para conducir al usuario a aprobación o cambio de contraseña.
     private fun motivo(mensaje: String?): MotivoSinPermiso = when {
         mensaje == null -> MotivoSinPermiso.GENERAL
         "espera la aprobación" in mensaje -> MotivoSinPermiso.CUENTA_PENDIENTE

@@ -22,6 +22,7 @@ import androidx.compose.ui.unit.dp
 import cl.belmontespa.myapplication.R
 import cl.belmontespa.myapplication.ui.theme.EstilosMono
 
+// Dibuja título, subtítulo y acciones; el botón Atrás aparece solo si se recibió una acción para volver.
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
 fun BarraSuperior(

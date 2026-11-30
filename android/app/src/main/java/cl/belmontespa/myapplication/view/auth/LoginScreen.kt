@@ -47,6 +47,7 @@ import cl.belmontespa.myapplication.view.components.TonoAviso
 import cl.belmontespa.myapplication.viewmodel.auth.LoginUiState
 import cl.belmontespa.myapplication.viewmodel.auth.LoginViewModel
 
+// Conecta las credenciales y los avisos del acceso con el ViewModel, incluido el correo recibido al registrarse.
 @Composable
 fun LoginScreen(
     onCrearCuenta: () -> Unit,
@@ -56,6 +57,7 @@ fun LoginScreen(
     mostrarSesionExpirada: Boolean = false,
     modoDemoForzado: Boolean? = null,
 ) {
+    // Observa el estado mientras la pantalla está activa; Compose vuelve a dibujar lo que cambió.
     val estado by viewModel.estado.collectAsStateWithLifecycle()
     LaunchedEffect(correoInicial) {
         if (correoInicial.isNotBlank()) viewModel.cambiarCorreo(correoInicial)
@@ -73,6 +75,7 @@ fun LoginScreen(
     )
 }
 
+// Dibuja el acceso y las acciones públicas; solicita confirmación si se cambia de cuenta con pendientes.
 @Composable
 fun LoginContenido(
     estado: LoginUiState,
@@ -175,6 +178,7 @@ fun LoginContenido(
     }
 }
 
+// Vista de ejemplo para Android Studio: usa datos fijos y acciones vacías, sin iniciar sesión realmente.
 @Preview(showBackground = true)
 @Composable
 private fun LoginDemoPreview() {

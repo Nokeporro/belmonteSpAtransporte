@@ -19,6 +19,9 @@ import org.springframework.transaction.annotation.Transactional;
 import org.springframework.web.server.ResponseStatusException;
 
 @Service
+/**
+ * Administra vehículos, disponibilidad y códigos de puerta para registrar la subida de pasajeros.
+ */
 public class MovilService extends CrudService<Movil, String, MovilDTORequest, MovilDTOResponse> {
 
 	static final String DISPONIBLE = "DISPONIBLE";
@@ -31,6 +34,7 @@ public class MovilService extends CrudService<Movil, String, MovilDTORequest, Mo
 	private final ViajeRepository viajeRepository;
 	private final SecureRandom random = new SecureRandom();
 
+	// Spring entrega las dependencias compartidas al crear el servicio durante el inicio del backend.
 	public MovilService(MovilRepository movilRepository, EstadoMovilRepository estadoMovilRepository,
 			ViajeRepository viajeRepository) {
 		this.movilRepository = movilRepository;
@@ -39,21 +43,25 @@ public class MovilService extends CrudService<Movil, String, MovilDTORequest, Mo
 	}
 
 	@Override
+	// Indica qué acceso a la base debe usar el flujo compartido de CrudService.
 	protected JpaRepository<Movil, Long> repositorio() {
 		return movilRepository;
 	}
 
 	@Override
+	// Define el orden de lectura para que la lista se presente de forma estable.
 	protected Sort orden() {
 		return Sort.by("patente");
 	}
 
 	@Override
+	// Traduce la clave pública de la API a una búsqueda; Optional expresa que puede no existir.
 	protected Optional<Movil> buscar(String patente) {
 		return movilRepository.findByPatente(patente);
 	}
 
 	@Override
+	// Rechaza patentes repetidas y prepara un vehículo disponible con código aleatorio de abordaje.
 	protected Movil nuevaEntidad(MovilDTORequest request) {
 		if (movilRepository.findByPatente(request.patente()).isPresent()) {
 			throw new ResponseStatusException(HttpStatus.CONFLICT, "La patente ya está registrada");
@@ -68,20 +76,24 @@ public class MovilService extends CrudService<Movil, String, MovilDTORequest, Mo
 	}
 
 	@Override
+	// Convierte el registro guardado al paquete de datos que se puede devolver a la app.
 	protected MovilDTOResponse aResponse(Movil movil) {
 		return MovilDTOResponse.from(movil);
 	}
 
+	// Cambia disponibilidad del vehículo dentro del inicio o término de un viaje.
 	void cambiarEstado(Movil movil, String nombreEstado) {
 		movil.setEstadoMovil(estado(nombreEstado));
 	}
 
+	// Busca por patente y reserva la fila hasta terminar la operación de base de datos.
 	Movil bloquear(String patente) {
 		return movilRepository.bloquearPorPatente(patente)
 				.orElseThrow(() -> new ResponseStatusException(HttpStatus.NOT_FOUND));
 	}
 
 	@Transactional
+	// Desactiva o reactiva sin borrar, pero no permite desactivar con viajes asignados o en curso.
 	public MovilDTOResponse cambiarActivo(String patente, boolean activo) {
 		Movil movil = bloquear(patente);
 		if (movil.isActivo() != activo) {
@@ -94,12 +106,14 @@ public class MovilService extends CrudService<Movil, String, MovilDTORequest, Mo
 		return aResponse(movil);
 	}
 
+	// Convierte ocho bytes aleatorios en dieciséis caracteres hexadecimales para el código de la puerta.
 	private String codigoAbordaje() {
 		byte[] bytes = new byte[BYTES_CODIGO_ABORDAJE];
 		random.nextBytes(bytes);
 		return HexFormat.of().withUpperCase().formatHex(bytes);
 	}
 
+	// Busca el estado del catálogo; si falta, los datos iniciales de la base están incompletos.
 	private EstadoMovil estado(String nombre) {
 		return estadoMovilRepository.findByNombre(nombre)
 				.orElseThrow(() -> new IllegalStateException("Falta el estado de móvil " + nombre));

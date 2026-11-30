@@ -1,3 +1,5 @@
+// Gestiona los pagos mediante el servidor o las reglas locales de la demo.
+// Un pago pertenece a un viaje; los cambios deben mantener ambos registros de acuerdo.
 package cl.belmontespa.myapplication.repository
 
 import android.app.Application
@@ -18,6 +20,7 @@ open class PagoRepository(private val local: SoporteLocal) {
 
     private val remoto by lazy { PagoRemoto(local) }
 
+    // Los conductores no ven pagos; el solicitante solo puede consultar los de sus propios viajes.
     open suspend fun obtenerPago(hash: String): Resultado<Pago> = if (!local.modoLocal) remoto.obtenerPago(hash) else local.ejecutar {
         val s = local.sesion().obtener { return@ejecutar it }
         if (s.rol == Rol.CONDUCTOR) return@ejecutar sinPermiso()
@@ -25,6 +28,7 @@ open class PagoRepository(private val local: SoporteLocal) {
         local.alcance(p.folio).obtener { return@ejecutar it }
         Resultado.Exito(aPago(p))
     }
+    // Solo el administrador registra un pago, con monto positivo y banco del catálogo; nace pendiente.
     open suspend fun registrarPago(pago: NuevoPago): Resultado<Pago> = if (!local.modoLocal) remoto.registrarPago(pago) else local.ejecutar {
         local.sesion(Rol.ADMINISTRADOR).obtener { return@ejecutar it }
         val v = local.buscarViaje(pago.folio) ?: return@ejecutar noEncontrado
@@ -39,6 +43,7 @@ open class PagoRepository(private val local: SoporteLocal) {
         local.db.viajeDao().guardar(v.copy(hashPago = p.hash, estadoPago = p.estadoPago))
         Resultado.Exito(aPago(p))
     }
+    // Valida el cambio permitido; si se anula el pago, también cancela el viaje pendiente o asignado.
     open suspend fun cambiarEstadoPago(hash: String, estado: EstadoPago): Resultado<Pago> = if (!local.modoLocal) remoto.cambiarEstadoPago(hash, estado) else local.ejecutar {
         local.sesion(Rol.ADMINISTRADOR).obtener { return@ejecutar it }
         val p = local.db.pagoDao().obtener(hash) ?: return@ejecutar noEncontrado

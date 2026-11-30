@@ -1,3 +1,4 @@
+// Traduce las operaciones de perfil y administración de cuentas a llamadas al servidor.
 package cl.belmontespa.myapplication.repository.api
 
 import cl.belmontespa.myapplication.model.Cuenta
@@ -22,6 +23,7 @@ import kotlinx.coroutines.flow.first
 internal class CuentaRemoto(private val local: SoporteLocal) {
     private val api get() = ApiClient.de(local.sesiones)
 
+    // Combina el perfil común con la empresa si es solicitante y tiene sesión completa.
     suspend fun obtenerPerfil(): Resultado<Cuenta> = intentar {
         val sesion = local.sesion(permitirTemporal = true).obtener { return@intentar it }
         val temporal = local.sesiones.estado.first() is EstadoSesion.Temporal
@@ -30,6 +32,7 @@ internal class CuentaRemoto(private val local: SoporteLocal) {
         Resultado.Exito(usuario.aCuenta(sesion.rol, solicitante))
     }
 
+    // Actualiza el perfil conectado y vuelve a reunir la información específica del solicitante.
     suspend fun actualizarCuentaPropia(nombre: String, telefono: String?): Resultado<Cuenta> = intentar {
         val sesion = local.sesion().obtener { return@intentar it }
         val usuario = api.actualizarUsuario(
@@ -40,6 +43,7 @@ internal class CuentaRemoto(private val local: SoporteLocal) {
         Resultado.Exito(usuario.aCuenta(sesion.rol, solicitante))
     }
 
+    // Cambia la clave y vuelve a iniciar sesión para obtener permisos completos con la nueva contraseña.
     suspend fun cambiarPassword(passwordActual: String, passwordNueva: String): Resultado<Unit> = intentar {
         val sesion = local.sesion(permitirTemporal = true).obtener { return@intentar it }
         if (sesion.rol == Rol.CONDUCTOR) return@intentar sinPermiso()
@@ -56,23 +60,28 @@ internal class CuentaRemoto(private val local: SoporteLocal) {
         } catch (e: CancellationException) {
             throw e
         } catch (_: Exception) {
+            // Si la clave cambió pero el nuevo acceso falla, obliga a iniciar sesión de nuevo.
             local.sesiones.borrar()
         }
         Resultado.Exito(Unit)
     }
 
+    // Pide solo las cuentas que todavía esperan la revisión del administrador.
     suspend fun listarSolicitantesPendientes(): Resultado<List<Solicitante>> = llamar {
         api.solicitantes("PENDIENTE").map { it.aModelo() }
     }
 
+    // Envía la aprobación para el correo normalizado.
     suspend fun aprobarSolicitante(correo: String): Resultado<Solicitante> = llamar {
         api.aprobarSolicitante(Validaciones.correo(correo)).aModelo()
     }
 
+    // Envía el rechazo para el correo normalizado.
     suspend fun rechazarSolicitante(correo: String): Resultado<Solicitante> = llamar {
         api.rechazarSolicitante(Validaciones.correo(correo)).aModelo()
     }
 
+    // Envía los datos del administrador y convierte su respuesta al modelo de cuenta.
     suspend fun registrarAdministrador(cuenta: NuevaCuenta): Resultado<Cuenta> = llamar {
         api.registrarAdministrador(
             AdministradorRequest(

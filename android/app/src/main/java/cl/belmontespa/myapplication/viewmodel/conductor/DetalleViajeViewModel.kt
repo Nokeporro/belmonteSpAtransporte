@@ -38,6 +38,7 @@ import kotlinx.coroutines.flow.firstOrNull
 import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
 
+// Datos que la pantalla observa: valores del formulario, carga, resultado y avisos.
 data class DetalleViajeUiState(
     val cargando: Boolean = true,
     val viaje: Viaje? = null,
@@ -55,13 +56,16 @@ data class DetalleViajeUiState(
     val sinAppDeNavegacion: Boolean = false,
     val sinConexion: Boolean = false,
 ) {
+    // El viaje vigente incorpora el estado local pendiente para que la pantalla refleje lo hecho sin conexión.
     val vigente: Viaje? get() = viaje?.vigente()
     private val estado: EstadoViaje? get() = vigente?.estado
 
+    // Distingue un cambio rechazado por el servidor de uno que solo espera conexión.
     val enConflicto: Boolean get() = viaje?.cambioPendiente?.enConflicto == true
     val pendiente: Boolean get() = viaje?.cambioPendiente?.let { !it.enConflicto } == true
     val bannerSinConexion: Boolean get() = sinConexion && pendiente
 
+    // Un conflicto bloquea las acciones hasta descartar el cambio que no se pudo aceptar.
     val conControles: Boolean get() = !enConflicto && (estado == EstadoViaje.ASIGNADO || estado == EstadoViaje.EN_CURSO)
     val puedeIniciar: Boolean get() = inicio == Inicio.HABILITADO && !enviando && !pendiente && !enConflicto
     val puedeFinalizar: Boolean get() = estado == EstadoViaje.EN_CURSO && !enviando && !enConflicto
@@ -71,6 +75,9 @@ data class DetalleViajeUiState(
     val disponibleDesde: LocalDateTime? get() = viaje?.takeIf { inicio == Inicio.ANTES_DE_LA_VENTANA }?.disponibleDesde()
 }
 
+/** Coordina las acciones del conductor: navegar, finalizar, rechazar y resolver cambios pendientes de sincronizar.
+ * El ViewModel conserva estos datos cuando se redibuja la pantalla; la vista solo muestra el estado y envía acciones.
+ */
 class DetalleViajeViewModel @JvmOverloads constructor(
     application: Application,
     private val viajes: ViajeRepository = ViajeRepository(application),
@@ -79,11 +86,13 @@ class DetalleViajeViewModel @JvmOverloads constructor(
     avisos: Flow<AvisoPush> = AvisosEntrantes.flujo,
 ) : AndroidViewModel(application) {
 
+    // Solo esta clase cambia _estado; la pantalla recibe una versión de solo lectura y se actualiza al cambiar.
     private val _estado = MutableStateFlow(DetalleViajeUiState())
     val estado: StateFlow<DetalleViajeUiState> = _estado.asStateFlow()
 
     private var folio: String? = null
     private var observacion: Job? = null
+    // Permite saber si todavía se espera una respuesta antes de mostrar que el viaje no existe.
     private var refrescosEnCurso = 0
 
     init {
@@ -92,6 +101,7 @@ class DetalleViajeViewModel @JvmOverloads constructor(
         }
     }
 
+    // Cambia al folio indicado y reconstruye la observación del detalle.
     fun cargar(folio: String) {
         if (folio == this.folio) return
         this.folio = folio
@@ -99,15 +109,18 @@ class DetalleViajeViewModel @JvmOverloads constructor(
         iniciar()
     }
 
+    // Limpia el error y vuelve a iniciar la observación y la consulta del viaje.
     fun actualizar() {
         _estado.update { it.copy(error = null) }
         iniciar()
     }
 
+    // Recalcula los controles horarios al volver a la pantalla sin tener que modificar el viaje.
     fun alVolverAPrimerPlano() {
         _estado.update { actual -> actual.viaje?.let { actual.derivado(it) } ?: actual }
     }
 
+    // Busca el punto de la ruta y abre la única app disponible o pide elegir si hay varias.
     fun navegar() {
         val punto = _estado.value.vigente?.puntoDeNavegacion() ?: return
         val apps = navegador.instaladas()
@@ -118,6 +131,7 @@ class DetalleViajeViewModel @JvmOverloads constructor(
         }
     }
 
+    // Muestra Maps o Waze disponibles y avisa si no hay ninguna aplicación para abrir la ruta.
     fun mostrarOpciones() {
         if (_estado.value.vigente?.puntoDeNavegacion() == null) return
         val apps = navegador.instaladas()
@@ -127,6 +141,7 @@ class DetalleViajeViewModel @JvmOverloads constructor(
         }
     }
 
+    // Acepta una app ofrecida y abre el punto que corresponde al estado vigente del viaje.
     fun elegir(app: AppNavegacion) {
         val actual = _estado.value
         if (actual.opcionesDeNavegacion?.contains(app) != true) return
@@ -135,23 +150,28 @@ class DetalleViajeViewModel @JvmOverloads constructor(
         if (punto != null) abrir(app, punto)
     }
 
+    // Cierra el selector de aplicaciones sin iniciar navegación.
     fun cerrarOpciones() {
         _estado.update { it.copy(opcionesDeNavegacion = null) }
     }
 
+    // Pide a Android abrir la app elegida y muestra un aviso si no pudo hacerlo.
     private fun abrir(app: AppNavegacion, punto: Ubicacion) {
         val abierta = navegador.abrir(app, punto)
         _estado.update { it.copy(opcionesDeNavegacion = null, sinAppDeNavegacion = !abierta) }
     }
 
+    // Abre la confirmación solamente si el viaje permite finalizar.
     fun pedirFinalizar() {
         if (_estado.value.puedeFinalizar) _estado.update { it.copy(confirmandoFin = true) }
     }
 
+    // Cierra el diálogo de finalización sin modificar el viaje.
     fun descartarFinalizar() {
         _estado.update { it.copy(confirmandoFin = false) }
     }
 
+    // Solicita Finalizado; el repositorio decide si lo envía o lo deja pendiente por falta de conexión.
     fun confirmarFinalizar() {
         val folio = folio ?: return
         if (!_estado.value.puedeFinalizar) return
@@ -159,6 +179,7 @@ class DetalleViajeViewModel @JvmOverloads constructor(
         viewModelScope.launch { terminarEnvio(viajes.cambiarEstado(folio, EstadoViaje.FINALIZADO)) }
     }
 
+    // Descarta un cambio local que entró en conflicto con el servidor.
     fun descartarCambio() {
         val folio = folio ?: return
         val actual = _estado.value
@@ -170,18 +191,22 @@ class DetalleViajeViewModel @JvmOverloads constructor(
         }
     }
 
+    // Abre el formulario de rechazo si la asignación todavía se puede rechazar.
     fun pedirRechazo() {
         if (_estado.value.puedeRechazar) _estado.update { it.copy(rechazando = true) }
     }
 
+    // Guarda el motivo y limpia el error de ese campo.
     fun escribirMotivo(texto: String) {
         _estado.update { it.copy(motivo = texto, errores = it.errores - CAMPO_MOTIVO) }
     }
 
+    // Cierra el rechazo sin enviarlo y quita sus errores de campo.
     fun descartarRechazo() {
         _estado.update { it.copy(rechazando = false, errores = emptyMap()) }
     }
 
+    // Valida el motivo, solicita el rechazo y marca el éxito para volver a la agenda.
     fun confirmarRechazo() {
         val folio = folio ?: return
         val actual = _estado.value
@@ -198,6 +223,7 @@ class DetalleViajeViewModel @JvmOverloads constructor(
         }
     }
 
+    // Reabre el formulario si el servidor rechazó el motivo y separa los demás errores.
     private fun terminarRechazo(resultado: Resultado<Unit>) {
         val error = (resultado as? Resultado.Fallo)?.error
         val deMotivo = (error as? ErrorApp.Validacion)?.errores?.get(CAMPO_MOTIVO)
@@ -214,6 +240,7 @@ class DetalleViajeViewModel @JvmOverloads constructor(
         }
     }
 
+    // Distingue éxito, fallo y cambio en cola; ante un conflicto consulta el estado real otra vez.
     private fun terminarEnvio(resultado: Resultado<Unit>) {
         when (resultado) {
             is Resultado.Exito -> _estado.update { it.copy(enviando = false) }
@@ -225,6 +252,7 @@ class DetalleViajeViewModel @JvmOverloads constructor(
         }
     }
 
+    // Observa el viaje guardado y evita tratar su ausencia inicial como un error mientras llega la consulta.
     private fun iniciar() {
         val folio = folio ?: return
         refrescosEnCurso++
@@ -252,6 +280,7 @@ class DetalleViajeViewModel @JvmOverloads constructor(
         consultar(folio)
     }
 
+    // Cuenta una consulta nueva antes de pedir la actualización del viaje.
     private fun refrescar() {
         val folio = folio ?: return
         refrescosEnCurso++
@@ -275,6 +304,7 @@ class DetalleViajeViewModel @JvmOverloads constructor(
         }
     }
 
+    // Calcula retraso, pasajeros abordados y botones usando el viaje y su posible cambio pendiente.
     private fun DetalleViajeUiState.derivado(viaje: Viaje): DetalleViajeUiState {
         val vigente = viaje.vigente()
         val navegable = vigente.puntoDeNavegacion() != null

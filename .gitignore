@@ -1,3 +1,4 @@
+# Estos patrones indican a Git qué archivos locales o generados no debe agregar al repositorio.
 # Variables de entonrno
 .env
 .env.*

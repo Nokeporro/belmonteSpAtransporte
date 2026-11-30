@@ -1,1 +1,2 @@
+// Nombre con que Gradle identifica este proyecto de servidor.
 rootProject.name = 'transporte'

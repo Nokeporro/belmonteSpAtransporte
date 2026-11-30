@@ -29,13 +29,17 @@ import cl.belmontespa.myapplication.view.components.TipoBoton
 import cl.belmontespa.myapplication.view.components.TonoAviso
 import cl.belmontespa.myapplication.viewmodel.administrador.CuentasPendientesViewModel
 
+// Lista los solicitantes por revisar y pide confirmar la cuenta y la decisión antes de enviarla.
 @Composable
 fun CuentasPendientesScreen(
     onVolver: () -> Unit,
     viewModel: CuentasPendientesViewModel = viewModel(),
 ) {
+    // Observa el estado mientras la pantalla está activa; Compose vuelve a dibujar lo que cambió.
     val estado by viewModel.estado.collectAsStateWithLifecycle()
+    // Carga al entrar o cambiar de registro, sin repetir la consulta por cada redibujado.
     LaunchedEffect(Unit) { viewModel.cargar() }
+    // Guarda en memoria la cuenta elegida y si se quiere aprobar; todavía no envía la decisión.
     var revision by remember { mutableStateOf<Pair<Solicitante, Boolean>?>(null) }
     ContenedorPantalla(
         titulo = stringResource(PantallaDemo.CUENTAS_PENDIENTES.titulo),

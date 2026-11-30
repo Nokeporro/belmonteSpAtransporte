@@ -1,9 +1,13 @@
+// Modelos que transportan los datos de cuenta entre repositorios y pantallas.
+// Los campos que pueden ser null representan información opcional o que no aplica a ese rol.
 package cl.belmontespa.myapplication.model
 
 import java.time.LocalDateTime
 
+// La clave se muestra con su vencimiento para que el administrador pueda entregarla al usuario.
 data class PasswordTemporal(val correo: String, val password: String, val expira: LocalDateTime)
 
+// Perfil común; la empresa y el estado de aprobación solo corresponden a solicitantes.
 data class Cuenta(
     val nombre: String,
     val correo: String,
@@ -15,6 +19,7 @@ data class Cuenta(
     val estadoSolicitante: EstadoSolicitante? = null,
 )
 
+// Combina el perfil del conductor con un resumen de sus viajes activos.
 data class Conductor(
     val nombre: String,
     val correo: String,
@@ -26,6 +31,7 @@ data class Conductor(
     val folioEnCurso: String?,
 )
 
+// Incluye la empresa que solicita los viajes y si la cuenta ya fue aprobada.
 data class Solicitante(
     val nombre: String,
     val correo: String,
@@ -36,6 +42,7 @@ data class Solicitante(
     val estado: EstadoSolicitante,
 )
 
+// Datos del formulario de autorregistro antes de crear una cuenta.
 data class RegistroSolicitante(
     val nombre: String,
     val correo: String,
@@ -45,6 +52,7 @@ data class RegistroSolicitante(
     val rutEmpresa: String,
 )
 
+// Entrada compartida para que el administrador cree conductores y otros administradores.
 data class NuevaCuenta(
     val nombre: String,
     val correo: String,

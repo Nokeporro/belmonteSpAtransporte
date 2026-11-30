@@ -1,3 +1,9 @@
+/*
+ * Comprueba cuándo se adjunta la sesión a una petición y cómo se trata su vencimiento.
+ * Se ejecuta en la JVM, sin arrancar un teléfono; los colaboradores se simulan cuando hace falta.
+ * Cada @Test es un caso independiente. Primero prepara datos, luego ejecuta una acción y finalmente
+ * comprueba el resultado.
+ */
 package cl.belmontespa.myapplication.repository.interceptor
 
 import cl.belmontespa.myapplication.model.EstadoSesion
@@ -22,15 +28,18 @@ import retrofit2.HttpException
 
 class AuthInterceptorTest {
 
+    // Este servidor local devuelve respuestas elegidas por la prueba, sin llamar al backend real.
     private val servidor = MockWebServer()
     private val sesiones = sesionesEnMemoria()
 
     private val usuario = """{"nombre":"Ana","correo":"ana@belmontespa.cl","telefono":null,"fechaRegistro":"2026-11-01T10:00:00"}"""
     private val login = """{"accessToken":"nuevo","tokenType":"Bearer","expiresIn":60,"correo":"ana@belmontespa.cl","rol":"ADMINISTRADOR","cambioPasswordRequerido":false}"""
 
+    // Antes de cada caso prepara los objetos y ajustes que necesita esta prueba.
     @Before
     fun abrir() = servidor.start()
 
+    // Después de cada caso restaura los ajustes y libera los recursos para no afectar al siguiente.
     @After
     fun cerrar() = servidor.shutdown()
 
@@ -39,12 +48,16 @@ class AuthInterceptorTest {
     private fun api() = ApiClient.crear(sesiones, servidor.url("/").toString())
 
     @Test
+    // Espera aquí a que termine la operación suspendida; así la preparación o la comprobación queda completa.
     fun unaRutaPrivadaLlevaElTokenDeLaSesion() = runBlocking {
         sesiones.guardar(sesionDePrueba("jwt-1"))
+        // Se deja preparada la respuesta que recibirá la próxima petición HTTP de la aplicación.
         servidor.enqueue(MockResponse().setBody(usuario))
 
         api().usuario("ana@belmontespa.cl")
 
+        // Estas comprobaciones comparan el resultado con lo esperado y detienen la prueba si no coincide.
+        // Lee la petición recibida por el servidor simulado para comprobar ruta, cabeceras o contenido enviado.
         assertEquals("Bearer jwt-1", servidor.takeRequest().getHeader("Authorization"))
     }
 

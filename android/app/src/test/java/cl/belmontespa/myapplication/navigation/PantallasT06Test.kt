@@ -1,3 +1,9 @@
+/*
+ * Comprueba las pantallas disponibles y los permisos necesarios para abrirlas.
+ * Se ejecuta en la JVM, sin arrancar un teléfono; los colaboradores se simulan cuando hace falta.
+ * Cada @Test es un caso independiente. Primero prepara datos, luego ejecuta una acción y finalmente
+ * comprueba el resultado.
+ */
 package cl.belmontespa.myapplication.navigation
 
 import cl.belmontespa.myapplication.model.EstadoSesion
@@ -7,6 +13,7 @@ import org.junit.Assert.*
 import org.junit.Test
 
 class PantallasT06Test {
+    // Estas comprobaciones comparan el resultado con lo esperado y detienen la prueba si no coincide.
     @Test fun defineLas46VariantesDeLosMockups() { assertEquals(46, PantallaDemo.entries.size) }
     @Test fun sinSesionNoAbrePantallasPrivadas() {
         PantallaDemo.entries.filter { !it.publica }.forEach { assertFalse(permitePantalla(it, EstadoSesion.SinSesion)) }

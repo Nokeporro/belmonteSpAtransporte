@@ -1,3 +1,9 @@
+/*
+ * Comprueba los vehículos, los conductores y las habilitaciones entre ambos.
+ * IT significa prueba de integración: recorre varias capas y usa la base de datos de pruebas.
+ * Cada @Test es un caso independiente. Primero prepara datos, luego ejecuta una acción y finalmente
+ * comprueba el resultado.
+ */
 package cl.belmontespa.transporte;
 
 import static org.assertj.core.api.Assertions.assertThat;
@@ -17,6 +23,7 @@ class FlotaIT extends IntegrationTest {
 	void movilNace() {
 		String patente = api.movil(3);
 		Resp resp = Api.exigir(api.get("/moviles/" + patente, api.admin()), "consultar móvil", 200);
+		// Compara el resultado real con lo esperado; cualquier diferencia hace fallar la prueba.
 		assertThat(resp.texto("$.estadoMovil")).isEqualTo("DISPONIBLE");
 		assertThat(resp.entero("$.capacidad")).isEqualTo(3);
 	}

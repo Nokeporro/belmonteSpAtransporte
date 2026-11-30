@@ -1,3 +1,9 @@
+/*
+ * Comprueba el inicio de navegación según el usuario y el cambio obligatorio de clave.
+ * Se ejecuta en la JVM, sin arrancar un teléfono; los colaboradores se simulan cuando hace falta.
+ * Cada @Test es un caso independiente. Primero prepara datos, luego ejecuta una acción y finalmente
+ * comprueba el resultado.
+ */
 package cl.belmontespa.myapplication.navigation
 
 import cl.belmontespa.myapplication.model.EstadoSesion
@@ -19,6 +25,7 @@ class RutasSesionTest {
     @Test
     fun cadaPantallaTieneSuPropiaRuta() {
         val rutas = PantallaDemo.entries.map { it.ruta }
+        // Estas comprobaciones comparan el resultado con lo esperado y detienen la prueba si no coincide.
         assertEquals(46, rutas.toSet().size)
     }
 

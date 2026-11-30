@@ -24,6 +24,7 @@ import cl.belmontespa.myapplication.view.components.TipoBoton
 import cl.belmontespa.myapplication.view.components.TonoAviso
 import java.time.LocalDateTime
 
+// Interpreta la hora recibida en la ruta y prepara la confirmación del abordaje.
 @Composable
 fun AbordadoScreen(
     hora: String,
@@ -34,6 +35,7 @@ fun AbordadoScreen(
     AbordadoContenido(registrada, onVolverAlInicio = { onNavegar(PantallaDemo.LOGIN, "") }, onVolver = onVolver)
 }
 
+// Dibuja el resultado y ofrece volver al inicio; una hora inválida se muestra como abordaje no encontrado.
 @Composable
 fun AbordadoContenido(
     hora: LocalDateTime?,

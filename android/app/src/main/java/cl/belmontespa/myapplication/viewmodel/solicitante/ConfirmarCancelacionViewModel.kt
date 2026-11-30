@@ -23,6 +23,7 @@ import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
 
+// Datos que la pantalla observa: valores del formulario, carga, resultado y avisos.
 data class ConfirmarCancelacionUiState(
     val viaje: Viaje? = null,
     val pago: Pago? = null,
@@ -32,6 +33,9 @@ data class ConfirmarCancelacionUiState(
     val cancelada: Boolean = false,
 )
 
+/** Muestra el viaje y su pago antes de confirmar la cancelación solicitada por su dueño.
+ * El ViewModel conserva estos datos cuando se redibuja la pantalla; la vista solo muestra el estado y envía acciones.
+ */
 class ConfirmarCancelacionViewModel @JvmOverloads constructor(
     application: Application,
     private val viajes: ViajeRepository = ViajeRepository(application),
@@ -39,12 +43,14 @@ class ConfirmarCancelacionViewModel @JvmOverloads constructor(
     private val clock: Clock = Reloj.santiago,
 ) : AndroidViewModel(application) {
 
+    // Solo esta clase cambia _estado; la pantalla recibe una versión de solo lectura y se actualiza al cambiar.
     private val _estado = MutableStateFlow(ConfirmarCancelacionUiState())
     val estado: StateFlow<ConfirmarCancelacionUiState> = _estado.asStateFlow()
 
     private var folio: String? = null
     private var consulta: Job? = null
 
+    // Observa el viaje y su pago juntos para mantener actualizadas las condiciones de cancelación.
     fun cargar(folio: String, forzar: Boolean = false) {
         if (folio == this.folio && !forzar) return
         this.folio = folio
@@ -66,12 +72,15 @@ class ConfirmarCancelacionViewModel @JvmOverloads constructor(
         }
     }
 
+    // Repite la carga del registro actual aunque su identificador no haya cambiado.
     fun reintentar() {
         folio?.let { cargar(it, forzar = true) }
     }
 
+    // Usa el reloj compartido de la app para evaluar las reglas con la misma hora que el resto de la pantalla.
     fun ahora(): LocalDateTime = LocalDateTime.now(clock)
 
+    // Comprueba nuevamente que el dueño pueda cancelar a esta hora y solicita la cancelación.
     fun confirmar() {
         val folio = folio ?: return
         if (_estado.value.enviando) return

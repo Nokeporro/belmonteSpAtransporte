@@ -25,11 +25,13 @@ import cl.belmontespa.myapplication.view.components.TonoAviso
 import cl.belmontespa.myapplication.viewmodel.auth.RecuperarPasswordViewModel
 import kotlinx.coroutines.launch
 
+// Permite al administrador generar una contraseña temporal y copiarla para entregarla a la persona.
 @Composable
 fun RecuperarPasswordScreen(
     onVolver: () -> Unit,
     viewModel: RecuperarPasswordViewModel = viewModel(),
 ) {
+    // Observa el estado mientras la pantalla está activa; Compose vuelve a dibujar lo que cambió.
     val estado by viewModel.estado.collectAsStateWithLifecycle()
     val portapapeles = LocalClipboard.current
     val alcance = rememberCoroutineScope()

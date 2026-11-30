@@ -1,3 +1,4 @@
+// Contratos JSON de viajes y abordaje. Las conversiones separan la respuesta remota de las filas que guarda Room.
 package cl.belmontespa.myapplication.repository.dto
 
 import cl.belmontespa.myapplication.model.PasajeroEntity
@@ -20,6 +21,7 @@ data class UbicacionDto(
 )
 
 @Serializable
+// La solicitud crea sus datos principales; las personas se asocian por otra ruta.
 data class ViajeRequest(
     @Serializable(with = SerializadorFecha::class) val fhAgenda: LocalDateTime,
     val origen: UbicacionDto,
@@ -43,6 +45,7 @@ data class RechazarRequest(val motivo: String)
 data class PasajeroRequest(val tipoDocumento: String, val dni: String, val nombre: String)
 
 @Serializable
+// El servidor puede devolver solo la huella; el nombre no siempre está presente.
 data class PasajeroResponse(val dniHash: String, val nombre: String? = null)
 
 @Serializable
@@ -85,21 +88,26 @@ data class ViajeResponse(
 )
 
 @Serializable
+// El documento se envía para comprobar el abordaje y no forma parte de la caché.
 data class AbordajeRequest(val patente: String, val codigoAbordaje: String, val tipoDocumento: String, val dni: String)
 
 @Serializable
 data class AbordajeResponse(@Serializable(with = SerializadorFecha::class) val fhAbordaje: LocalDateTime)
 
+// Este contenedor reúne las filas que deben guardarse juntas en una transacción.
 class ViajeGuardable(
     val viaje: ViajeEntity,
     val pasajeros: List<PasajeroEntity>,
     val detalles: List<ViajePasajeroEntity>,
 )
 
+// Redondea las coordenadas a seis decimales antes de enviarlas.
 fun Ubicacion.aDto() = UbicacionDto(direccion, comuna, region, seisDecimales(latitud), seisDecimales(longitud))
 
+// Prepara el registro de una persona; la respuesta posterior será su huella de documento.
 fun NuevoPasajero.aRequest() = PasajeroRequest(tipoDocumento.name, dni, nombre)
 
+// Desarma el viaje recibido en tres grupos: viaje, personas y relaciones con su hora de abordaje.
 fun ViajeResponse.aGuardable(descargadoEn: Long, nombresConocidos: Map<String, String> = emptyMap()): ViajeGuardable {
     val entidad = ViajeEntity(
         folio = folio,
@@ -136,9 +144,11 @@ fun ViajeResponse.aGuardable(descargadoEn: Long, nombresConocidos: Map<String, S
     )
     return ViajeGuardable(
         viaje = entidad,
+        // Si falta un nombre remoto conserva el ya conocido; si nunca se descargó, deja texto vacío.
         pasajeros = pasajeros.map { PasajeroEntity(it.dniHash, it.nombre ?: nombresConocidos[it.dniHash].orEmpty()) },
         detalles = pasajeros.map { ViajePasajeroEntity(folio, it.dniHash, it.fhAbordaje?.let(FechaIso::texto)) },
     )
 }
 
+// Mantiene la precisión de coordenadas acordada con el servidor.
 private fun seisDecimales(valor: Double): Double = round(valor * 1_000_000) / 1_000_000

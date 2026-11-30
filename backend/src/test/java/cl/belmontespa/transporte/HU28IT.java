@@ -1,3 +1,9 @@
+/*
+ * Comprueba la creación de administradores con una contraseña inicial temporal.
+ * IT significa prueba de integración: recorre varias capas y usa la base de datos de pruebas.
+ * Cada @Test es un caso independiente. Primero prepara datos, luego ejecuta una acción y finalmente
+ * comprueba el resultado.
+ */
 package cl.belmontespa.transporte;
 
 import static org.assertj.core.api.Assertions.assertThat;
@@ -44,6 +50,7 @@ class HU28IT extends IntegrationTest {
         String correo = correo(); LocalDateTime antes = LocalDateTime.now(ClockConfig.ZONA);
         var alta = Api.exigir(api.post("/administradores", api.admin(), cuerpo("  " + correo.toUpperCase(java.util.Locale.ROOT) + "  ")
                 .replace("Nueva Administradora", "  Nueva Administradora  ").replace("\"password\"", "\"telefono\":\"9 5555-0101\",\"password\"")), "alta normalizada", 201);
+        // Compara el resultado real con lo esperado; cualquier diferencia hace fallar la prueba.
         assertThat(alta.texto("$.nombre")).isEqualTo("Nueva Administradora");
         assertThat(alta.texto("$.correo")).isEqualTo(correo); assertThat(alta.texto("$.telefono")).isEqualTo("+56955550101");
         assertThat(alta.texto("$.fechaRegistro")).isNotBlank();
@@ -81,6 +88,7 @@ class HU28IT extends IntegrationTest {
 
     @Test void inicialVencidaNoFuncionaComoPermanenteYEl401EsGenerico() {
         String correo = crear();
+        // Modifica la base directamente para preparar una situación que la prueba necesita reproducir.
         jdbc.update("update usuario set password_temporal_expira=? where correo=?", LocalDateTime.now(ClockConfig.ZONA).minusSeconds(1), correo);
         var login = api.iniciarSesion(correo, INICIAL);
         assertThat(login.status()).isEqualTo(401); assertThat(login.texto("$.message")).isEqualTo("Credenciales inválidas");
@@ -116,9 +124,11 @@ class HU28IT extends IntegrationTest {
 
     @Test void altasSimultaneasDejanUnaCuentaYUnRol() throws Exception {
         String correo = correo(), token = api.admin(); var inicio = new CountDownLatch(1);
+        // Usa hilos separados para que las dos operaciones puedan avanzar al mismo tiempo.
         try (var hilos = Executors.newFixedThreadPool(2)) {
             var a = hilos.submit(() -> { inicio.await(); return api.post("/administradores", token, cuerpo(correo)).status(); });
             var b = hilos.submit(() -> { inicio.await(); return api.post("/administradores", token, cuerpo(correo.toUpperCase(java.util.Locale.ROOT))).status(); });
+            // Libera la señal de espera para que las operaciones preparadas puedan continuar.
             inicio.countDown(); assertThat(List.of(a.get(30, TimeUnit.SECONDS), b.get(30, TimeUnit.SECONDS))).containsExactlyInAnyOrder(201, 409);
         }
         assertThat(jdbc.queryForObject("select count(*) from usuario where correo=?", Integer.class, correo)).isEqualTo(1);
@@ -127,6 +137,7 @@ class HU28IT extends IntegrationTest {
 
     @Test void rollbackNoDejaUsuarioNiAdministrador() {
         String correo = correo();
+        // Ejecuta los cambios dentro de una transacción controlada para comprobar también qué ocurre al deshacerla.
         assertThatThrownBy(() -> new TransactionTemplate(transacciones).executeWithoutResult(tx -> {
             administradores.crear(new AdministradorDTORequest("Administrador Revertido", correo, null, INICIAL));
             throw new IllegalStateException("Revertir alta");

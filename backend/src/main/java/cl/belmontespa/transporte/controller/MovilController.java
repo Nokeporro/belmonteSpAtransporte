@@ -14,20 +14,26 @@ import org.springframework.web.bind.annotation.RestController;
 
 @RestController
 @RequestMapping("/api/v1/moviles")
+/**
+ * Expone el registro de vehículos, sus consultas y la activación o desactivación administrativa.
+ */
 public class MovilController extends CrudController<MovilDTORequest, MovilDTOResponse> {
 
 	private final MovilService movilService;
 
+	// Recibe las dependencias que necesita esta clase; el código que las usa queda en los métodos siguientes.
 	public MovilController(MovilService movilService) {
 		this.movilService = movilService;
 	}
 
 	@Override
+	// Conecta las rutas heredadas con el servicio que contiene las reglas de este recurso.
 	protected CrudService<?, String, MovilDTORequest, MovilDTOResponse> service() {
 		return movilService;
 	}
 
 	@PostMapping("/{patente}/activo")
+	// Entrega la baja o reactivación al servicio, que verifica si el vehículo tiene viajes pendientes.
 	public MovilDTOResponse cambiarActivo(@PathVariable String patente, @Valid @RequestBody ActivoDTORequest request) {
 		return movilService.cambiarActivo(patente, request.activo());
 	}

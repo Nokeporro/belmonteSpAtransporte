@@ -22,6 +22,7 @@ import kotlinx.coroutines.flow.collectLatest
 import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
 
+// Datos que la pantalla observa: valores del formulario, carga, resultado y avisos.
 data class DetalleSolicitudAdminUiState(
     val viaje: Viaje? = null,
     val pago: Pago? = null,
@@ -29,6 +30,9 @@ data class DetalleSolicitudAdminUiState(
     val error: ErrorApp? = null,
 )
 
+/** Mantiene el detalle administrativo del viaje junto con el pago que tenga asociado.
+ * El ViewModel conserva estos datos cuando se redibuja la pantalla; la vista solo muestra el estado y envía acciones.
+ */
 class DetalleSolicitudAdminViewModel @JvmOverloads constructor(
     application: Application,
     private val viajes: ViajeRepository = ViajeRepository(application),
@@ -36,12 +40,14 @@ class DetalleSolicitudAdminViewModel @JvmOverloads constructor(
     private val clock: Clock = Reloj.santiago,
 ) : AndroidViewModel(application) {
 
+    // Solo esta clase cambia _estado; la pantalla recibe una versión de solo lectura y se actualiza al cambiar.
     private val _estado = MutableStateFlow(DetalleSolicitudAdminUiState())
     val estado: StateFlow<DetalleSolicitudAdminUiState> = _estado.asStateFlow()
 
     private var folio: String? = null
     private var consulta: Job? = null
 
+    // Refresca el viaje y después observa sus cambios; busca de nuevo el pago cuando cambia el viaje.
     fun cargar(folio: String, forzar: Boolean = false) {
         if (folio == this.folio && !forzar) return
         this.folio = folio
@@ -65,9 +71,11 @@ class DetalleSolicitudAdminViewModel @JvmOverloads constructor(
         }
     }
 
+    // Repite la carga del registro actual aunque su identificador no haya cambiado.
     fun reintentar() {
         folio?.let { cargar(it, forzar = true) }
     }
 
+    // Usa el reloj compartido de la app para evaluar las reglas con la misma hora que el resto de la pantalla.
     fun ahora(): LocalDateTime = LocalDateTime.now(clock)
 }

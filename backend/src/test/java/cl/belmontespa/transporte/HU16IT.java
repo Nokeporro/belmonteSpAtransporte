@@ -1,3 +1,9 @@
+/*
+ * Comprueba la cancelación que hace el solicitante y sus efectos sobre el pago.
+ * IT significa prueba de integración: recorre varias capas y usa la base de datos de pruebas.
+ * Cada @Test es un caso independiente. Primero prepara datos, luego ejecuta una acción y finalmente
+ * comprueba el resultado.
+ */
 package cl.belmontespa.transporte;
 
 import static org.assertj.core.api.Assertions.assertThat;
@@ -50,6 +56,7 @@ class HU16IT extends IntegrationTest {
         api.conPasajero(solicitante, folio);
         Resp antes = ver(folio);
         Resp cancelado = Api.exigir(api.cancelar(folio, solicitante.token()), "cancelar pendiente", 200);
+        // Compara el resultado real con lo esperado; cualquier diferencia hace fallar la prueba.
         assertThat(cancelado.texto("$.estado")).isEqualTo("CANCELADO");
         assertThat(cancelado.texto("$.fhFin")).isNull();
         assertThat(cancelado.texto("$.fhInicio")).isNull();
@@ -95,6 +102,7 @@ class HU16IT extends IntegrationTest {
         for (String estado : List.of("RECHAZADO", "ANULADO", "REEMBOLSADO")) {
             String folio = api.viaje(solicitante);
             String hash = pago(folio, 20_000, estado.equals("REEMBOLSADO"));
+            // Modifica la base directamente para preparar una situación que la prueba necesita reproducir.
             jdbc.update("UPDATE pago SET estado_pago_id = (SELECT id FROM estado_pago WHERE estado = ?), monto_reembolsado = ? WHERE hash = ?",
                     estado, estado.equals("REEMBOLSADO") ? 7_000 : null, hash);
             Resp antes = api.get("/pagos/" + hash, solicitante.token());
@@ -169,9 +177,11 @@ class HU16IT extends IntegrationTest {
         String hash = pago(folio, 50_001, true);
         await().atMost(Duration.ofSeconds(5)).until(() -> fcm.envios().size() == 3);
         fcm.limpiar();
+        // Las tareas esperan esta señal para comenzar juntas y reproducir dos peticiones que compiten por los mismos datos.
         CountDownLatch salida = new CountDownLatch(1);
         var primera = CompletableFuture.supplyAsync(() -> cancelarAlSalir(salida, folio, solicitante.token()));
         var segunda = CompletableFuture.supplyAsync(() -> cancelarAlSalir(salida, folio, solicitante.token()));
+        // Libera la señal de espera para que las operaciones preparadas puedan continuar.
         salida.countDown();
         assertThat(List.of(primera.get(15, TimeUnit.SECONDS), segunda.get(15, TimeUnit.SECONDS))).containsExactlyInAnyOrder(200, 409);
         assertThat(api.get("/pagos/" + hash, solicitante.token()).entero("$.montoReembolsado")).isEqualTo(25_000);

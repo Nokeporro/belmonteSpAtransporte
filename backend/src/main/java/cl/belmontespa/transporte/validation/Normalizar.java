@@ -3,6 +3,9 @@ package cl.belmontespa.transporte.validation;
 import java.util.Locale;
 import java.util.regex.Pattern;
 
+/**
+ * Pone entradas equivalentes en un formato común para que espacios, guiones o mayúsculas no creen diferencias.
+ */
 public final class Normalizar {
 
 	private static final Pattern SEPARADORES_TELEFONO = Pattern.compile("[\\s\\-()]");
@@ -14,14 +17,17 @@ public final class Normalizar {
 	private Normalizar() {
 	}
 
+	// Quita espacios de los extremos y conserva null cuando el campo no fue enviado.
 	public static String texto(String valor) {
 		return valor == null ? null : valor.strip();
 	}
 
+	// Quita espacios externos y convierte a minúsculas para comparar cuentas de forma consistente.
 	public static String correo(String valor) {
 		return valor == null ? null : valor.strip().toLowerCase(Locale.ROOT);
 	}
 
+	// Limpia separadores y agrega +56 cuando se recibieron los nueve dígitos locales.
 	public static String telefono(String valor) {
 		if (valor == null) {
 			return null;
@@ -33,14 +39,17 @@ public final class Normalizar {
 		return NUEVE_DIGITOS.matcher(limpio).matches() ? "+56" + limpio : limpio;
 	}
 
+	// Quita espacios y guiones y pasa a mayúsculas antes de revisar el formato.
 	public static String patente(String valor) {
 		return valor == null ? null : ESPACIOS_Y_GUIONES.matcher(valor).replaceAll("").toUpperCase(Locale.ROOT);
 	}
 
+	// Quita espacios y pasa el código hexadecimal a mayúsculas.
 	public static String codigoAbordaje(String valor) {
 		return valor == null ? null : ESPACIOS.matcher(valor).replaceAll("").toUpperCase(Locale.ROOT);
 	}
 
+	// Quita puntos y espacios y agrega el guion antes del dígito verificador si faltaba.
 	public static String rut(String valor) {
 		if (valor == null) {
 			return null;
@@ -53,6 +62,7 @@ public final class Normalizar {
 		return limpio;
 	}
 
+	// Quita espacios y unifica mayúsculas; un texto vacío se trata como vuelo no indicado.
 	public static String numeroVuelo(String valor) {
 		if (valor == null) {
 			return null;

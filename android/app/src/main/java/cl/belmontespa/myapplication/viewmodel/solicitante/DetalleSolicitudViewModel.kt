@@ -23,6 +23,7 @@ import kotlinx.coroutines.flow.collectLatest
 import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
 
+// Datos que la pantalla observa: valores del formulario, carga, resultado y avisos.
 data class DetalleSolicitudUiState(
     val viaje: Viaje? = null,
     val pago: Pago? = null,
@@ -32,6 +33,9 @@ data class DetalleSolicitudUiState(
     val error: ErrorApp? = null,
 )
 
+/** Muestra al solicitante su viaje y carga el pago por separado para poder avisar si solo falla esa consulta.
+ * El ViewModel conserva estos datos cuando se redibuja la pantalla; la vista solo muestra el estado y envía acciones.
+ */
 class DetalleSolicitudViewModel @JvmOverloads constructor(
     application: Application,
     private val viajes: ViajeRepository = ViajeRepository(application),
@@ -39,12 +43,14 @@ class DetalleSolicitudViewModel @JvmOverloads constructor(
     private val clock: Clock = Reloj.santiago,
 ) : AndroidViewModel(application) {
 
+    // Solo esta clase cambia _estado; la pantalla recibe una versión de solo lectura y se actualiza al cambiar.
     private val _estado = MutableStateFlow(DetalleSolicitudUiState())
     val estado: StateFlow<DetalleSolicitudUiState> = _estado.asStateFlow()
 
     private var folio: String? = null
     private var consulta: Job? = null
 
+    // Refresca el viaje, observa sus cambios y vuelve a consultar el pago asociado sin mezclar ambos errores.
     fun cargar(folio: String, forzar: Boolean = false) {
         if (folio == this.folio && !forzar) return
         this.folio = folio
@@ -88,13 +94,16 @@ class DetalleSolicitudViewModel @JvmOverloads constructor(
         }
     }
 
+    // Repite la carga del registro actual aunque su identificador no haya cambiado.
     fun reintentar() {
         folio?.let { cargar(it, forzar = true) }
     }
 
+    // Actualiza la información que puede haber cambiado mientras la pantalla no estaba visible.
     fun alVolverAPrimerPlano() {
         if (!_estado.value.cargando) reintentar()
     }
 
+    // Usa el reloj compartido de la app para evaluar las reglas con la misma hora que el resto de la pantalla.
     fun ahora(): LocalDateTime = LocalDateTime.now(clock)
 }

@@ -1,3 +1,9 @@
+/*
+ * Comprueba las diferencias entre viaje a tiempo, atrasado y vencido.
+ * Se ejecuta en la JVM, sin arrancar un teléfono; los colaboradores se simulan cuando hace falta.
+ * Cada @Test es un caso independiente. Primero prepara datos, luego ejecuta una acción y finalmente
+ * comprueba el resultado.
+ */
 package cl.belmontespa.myapplication.model
 
 import cl.belmontespa.myapplication.view.components.EtiquetaCalculada
@@ -17,6 +23,7 @@ class RetrasoTest {
     private val fhAgenda = LocalDateTime.of(2026, 10, 28, 14, 30)
 
     private fun relojA(minutos: Long, agenda: LocalDateTime = fhAgenda): Clock =
+        // Fija la hora de este escenario para repetir exactamente las mismas condiciones de vigencia y horarios.
         Clock.fixed(agenda.plusMinutes(minutos).atZone(zona).toInstant(), zona)
 
     private fun viaje(
@@ -28,6 +35,7 @@ class RetrasoTest {
     @Test
     fun unMinutoAntesDeLaVentanaNoPuedeIniciarse() {
         val v = viaje()
+        // Estas comprobaciones comparan el resultado con lo esperado y detienen la prueba si no coincide.
         assertEquals(Inicio.ANTES_DE_LA_VENTANA, v.ventanaDeInicio(relojA(-61)))
         assertNull(v.retraso(relojA(-61)))
     }

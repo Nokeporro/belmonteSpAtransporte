@@ -20,12 +20,14 @@ import cl.belmontespa.myapplication.R
 import cl.belmontespa.myapplication.model.Rol
 import cl.belmontespa.myapplication.view.components.etiqueta
 
+// Datos de un botón inferior: ruta de destino, texto e icono.
 data class ItemBarra(
     val ruta: String,
     @param:StringRes val etiqueta: Int,
     @param:DrawableRes val icono: Int,
 )
 
+// Define las secciones principales que verá cada rol en la barra inferior.
 fun itemsBarra(rol: Rol): List<ItemBarra> = when (rol) {
     Rol.SOLICITANTE -> listOf(
         ItemBarra(PantallaDemo.MIS_SOLICITUDES.ruta, R.string.nav_mis_solicitudes, R.drawable.ic_lista),
@@ -43,8 +45,10 @@ fun itemsBarra(rol: Rol): List<ItemBarra> = when (rol) {
     )
 }
 
+// Comprueba también los grupos superiores de la ruta para marcar correctamente la sección activa.
 fun NavDestination.esRuta(ruta: String): Boolean = hierarchy.any { it.route == ruta }
 
+// Dibuja las secciones del rol y avisa al navegador cuando el usuario elige una.
 @Composable
 fun BarraInferiorRol(
     items: List<ItemBarra>,

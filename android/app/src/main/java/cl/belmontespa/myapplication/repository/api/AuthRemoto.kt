@@ -1,3 +1,4 @@
+// Realiza en el servidor las operaciones de acceso y guarda el resultado de sesión en el teléfono.
 package cl.belmontespa.myapplication.repository.api
 
 import cl.belmontespa.myapplication.model.EstadoSesion
@@ -20,6 +21,7 @@ import kotlinx.coroutines.flow.first
 internal class AuthRemoto(private val local: SoporteLocal) {
     private val api get() = ApiClient.de(local.sesiones)
 
+    // Normaliza el correo, envía el token de avisos y calcula cuándo vencerá la sesión recibida.
     suspend fun iniciarSesion(correo: String, password: String): Resultado<EstadoSesion> = llamar {
         val respuesta = api.login(LoginRequest(Validaciones.correo(correo), password, local.tokenDispositivo.leerToken()))
         val sesion = Sesion(
@@ -28,7 +30,9 @@ internal class AuthRemoto(private val local: SoporteLocal) {
             Rol.valueOf(respuesta.rol),
             local.clock.millis() + respuesta.expiresIn * 1000,
         )
+        // Al cambiar de cuenta evita mostrar datos guardados por la persona anterior.
         if (local.sesiones.ultimaCuenta.first() != sesion.correo) local.db.viajeDao().borrarCache()
+        // Una sesión temporal queda restringida; una sesión completa puede retomar los envíos pendientes.
         if (respuesta.cambioPasswordRequerido) {
             local.sesiones.guardarTemporal(sesion)
             EstadoSesion.Temporal(sesion)
@@ -39,9 +43,11 @@ internal class AuthRemoto(private val local: SoporteLocal) {
         }
     }
 
+    // Consulta si quedan envíos de otra cuenta antes de permitir cambiar de usuario.
     suspend fun hayCambiosDeOtraCuenta(correo: String): Boolean =
         local.db.operacionPendienteDao().contarDeOtraCuenta(correo.trim()) > 0
 
+    // Envía datos limpios y transforma la respuesta de registro al modelo de la app.
     suspend fun registrarSolicitante(registro: RegistroSolicitante): Resultado<Solicitante> = llamar {
         api.registrarSolicitante(
             SolicitanteRequest(
@@ -55,12 +61,15 @@ internal class AuthRemoto(private val local: SoporteLocal) {
         ).aModelo()
     }
 
+    // Solicita una contraseña temporal al servidor y conserva su fecha de vencimiento.
     suspend fun recuperarPassword(correo: String): Resultado<PasswordTemporal> = llamar {
         api.recuperarPassword(RecuperarPasswordRequest(Validaciones.correo(correo))).aModelo()
     }
 
+    // Reemplaza en el servidor el token de avisos asociado a la sesión actual.
     suspend fun actualizarTokenFcm(token: String): Resultado<Unit> = llamar { api.tokenFcm(TokenFcmRequest(token)) }
 
+    // Intenta avisar al servidor y después borra sesión y copia de viajes, aunque la red falle.
     suspend fun cerrarSesion(): Resultado<Unit> {
         try {
             api.logout()

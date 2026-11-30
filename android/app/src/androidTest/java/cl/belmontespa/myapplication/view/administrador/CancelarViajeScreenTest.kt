@@ -1,3 +1,9 @@
+/*
+ * Comprueba el motivo y el reembolso de una cancelación administrativa.
+ * Se ejecuta en un teléfono o emulador: puede usar Android, Room y la interfaz real.
+ * Cada @Test es un caso independiente. Primero prepara datos, luego ejecuta una acción y finalmente
+ * comprueba el resultado.
+ */
 package cl.belmontespa.myapplication.view.administrador
 
 import androidx.compose.ui.test.assertCountEquals
@@ -35,6 +41,7 @@ import org.junit.Test
 class CancelarViajeScreenTest {
 
     @get:Rule
+    // Esta regla monta una interfaz Compose de prueba sin necesitar el recorrido completo de navegación.
     val compose = createComposeRule()
 
     private val textos = InstrumentationRegistry.getInstrumentation().targetContext
@@ -154,6 +161,7 @@ class CancelarViajeScreenTest {
         campo(R.string.campo_motivo).performTextInput("Nadie lo atendió")
         campo(R.string.campo_reembolso).performTextReplacement("20000")
 
+        // Estas comprobaciones comparan el resultado con lo esperado y detienen la prueba si no coincide.
         assertEquals("Nadie lo atendió", avisos.motivos.first())
         assertEquals(listOf("20000"), avisos.reembolsos)
     }
@@ -162,6 +170,7 @@ class CancelarViajeScreenTest {
     fun confirmarYVolverAvisan() {
         val avisos = mostrar(estado())
 
+        // Simula un toque del usuario; las comprobaciones posteriores revisan qué cambió en la pantalla o los datos.
         compose.onNodeWithText(texto(R.string.accion_confirmar)).assertIsEnabled().performClick()
         compose.onNodeWithText(texto(R.string.accion_volver)).performClick()
 

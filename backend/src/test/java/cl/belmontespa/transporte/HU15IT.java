@@ -1,3 +1,9 @@
+/*
+ * Comprueba el registro y la edición de conductores.
+ * IT significa prueba de integración: recorre varias capas y usa la base de datos de pruebas.
+ * Cada @Test es un caso independiente. Primero prepara datos, luego ejecuta una acción y finalmente
+ * comprueba el resultado.
+ */
 package cl.belmontespa.transporte;
 
 import static org.assertj.core.api.Assertions.assertThat;
@@ -24,6 +30,7 @@ class HU15IT extends IntegrationTest {
 		Resp alta = Api.exigir(api.post("/conductores", api.admin(), """
 				{"nombre":"  Ana Conductora  ","correo":"  %s  ","telefono":"9 5555-0101","password":"Definitiva123"}
 				""".formatted(correo.toUpperCase())), "alta normalizada", 201);
+		// Compara el resultado real con lo esperado; cualquier diferencia hace fallar la prueba.
 		assertThat(alta.texto("$.nombre")).isEqualTo("Ana Conductora");
 		assertThat(alta.texto("$.correo")).isEqualTo(correo);
 		assertThat(alta.texto("$.telefono")).isEqualTo("+56955550101");
@@ -84,6 +91,7 @@ class HU15IT extends IntegrationTest {
 		assertThat(editado.texto("$.correo")).isEqualTo(conductor.correo());
 		assertThat(editado.texto("$.telefono")).isEqualTo("+56944442222");
 		assertThat(api.iniciarSesion(conductor.correo(), Api.CLAVE).status()).isEqualTo(200);
+		// Modifica la base directamente para preparar una situación que la prueba necesita reproducir.
 		jdbc.update("UPDATE usuario SET password_temporal_hash = ?, password_temporal_expira = ? WHERE correo = ?",
 				encoder.encode("Temporal123"), LocalDateTime.now(ClockConfig.ZONA).plusHours(1), conductor.correo());
 		Api.exigir(api.put(ruta, api.admin(), """

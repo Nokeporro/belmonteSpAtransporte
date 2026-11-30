@@ -1,3 +1,9 @@
+/*
+ * Comprueba las condiciones locales para asignar conductor y vehículo.
+ * Se ejecuta en la JVM, sin arrancar un teléfono; los colaboradores se simulan cuando hace falta.
+ * Cada @Test es un caso independiente. Primero prepara datos, luego ejecuta una acción y finalmente
+ * comprueba el resultado.
+ */
 package cl.belmontespa.myapplication.repository
 
 import cl.belmontespa.myapplication.model.EstadoViaje
@@ -30,6 +36,7 @@ class ReglasAsignacionTest {
 
     @Test
     fun unaAsignacionCorrectaNoTieneConflicto() {
+        // Estas comprobaciones comparan el resultado con lo esperado y detienen la prueba si no coincide.
         assertNull(conflicto())
     }
 

@@ -1,3 +1,9 @@
+/*
+ * Comprueba la elección de conductor y vehículo sin duplicar la relación.
+ * Se ejecuta en la JVM, sin arrancar un teléfono; los colaboradores se simulan cuando hace falta.
+ * Cada @Test es un caso independiente. Primero prepara datos, luego ejecuta una acción y finalmente
+ * comprueba el resultado.
+ */
 package cl.belmontespa.myapplication.viewmodel.administrador
 
 import cl.belmontespa.myapplication.model.ErrorApp
@@ -24,21 +30,29 @@ import org.junit.Test
 
 @OptIn(ExperimentalCoroutinesApi::class)
 class HabilitacionesViewModelTest {
+    // Este ejecutor usa el reloj de pruebas: las tareas avanzan cuando el caso lo indica.
     private val dispatcher = StandardTestDispatcher()
     private lateinit var repos: ReposP1Falsos
     private lateinit var vm: HabilitacionesViewModel
 
+    // Antes de cada caso prepara los objetos y ajustes que necesita esta prueba.
     @Before fun preparar() {
+        // El hilo principal se sustituye por uno controlado: la prueba decide cuándo avanza el trabajo pendiente.
         Dispatchers.setMain(dispatcher)
         repos = ReposP1Falsos()
         repos.moviles.add(Movil("ABCD12", 8, null, true, EstadoMovil.DISPONIBLE, "0123456789ABCDEF"))
         vm = HabilitacionesViewModel(aplicacionFalsa(), repos.flota)
     }
 
+    // Se devuelve el hilo principal a su estado anterior para no afectar las pruebas siguientes.
+    // Después de cada caso restaura los ajustes y libera los recursos para no afectar al siguiente.
     @After fun cerrar() { Dispatchers.resetMain() }
 
+    // El caso usa corrutinas y un reloj de pruebas para controlar las esperas sin bloquear tiempo real.
     @Test fun abrirDesdeUnVehiculoLoPreseleccionaYFiltraSinMarcarCambios() = runTest(dispatcher) {
+        // Ejecuta las tareas pendientes de este instante del reloj de prueba, para poder revisar el resultado.
         vm.cargar("vehiculo:ABCD12"); runCurrent()
+        // Estas comprobaciones comparan el resultado con lo esperado y detienen la prueba si no coincide.
         assertEquals("ABCD12", vm.estado.value.vehiculo); assertEquals("ABCD12", vm.estado.value.filtroVehiculo)
         assertEquals("ABCD12" to null, repos.filtroHabilitacion); assertFalse(vm.estado.value.modificado)
     }
@@ -74,6 +88,7 @@ class HabilitacionesViewModelTest {
 
     @Test fun bloqueaElDobleEnvioYRecargaLaListaSinDuplicarLaRelacion() = runTest(dispatcher) {
         vm.cargar("vehiculo:ABCD12"); runCurrent()
+        // Esta señal permite detener y liberar una respuesta para comprobar qué ocurre durante un envío lento.
         vm.elegirConductor(repos.conductor.correo); repos.espera = CompletableDeferred()
         vm.habilitar(); vm.habilitar(); runCurrent()
         assertEquals(1, repos.enviosHabilitacion); assertTrue(vm.estado.value.enviando)

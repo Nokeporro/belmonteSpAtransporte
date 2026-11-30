@@ -1,3 +1,9 @@
+/*
+ * Comprueba las consecuencias locales de cancelar una solicitud.
+ * Se ejecuta en la JVM, sin arrancar un teléfono; los colaboradores se simulan cuando hace falta.
+ * Cada @Test es un caso independiente. Primero prepara datos, luego ejecuta una acción y finalmente
+ * comprueba el resultado.
+ */
 package cl.belmontespa.myapplication.repository
 
 import cl.belmontespa.myapplication.model.PagoEntity
@@ -17,6 +23,7 @@ class ReglasCancelacionTest {
         for (monto in listOf(50_001, 52_000, 1)) {
             val resultado = pago("PAGADO", monto).alCancelarElViaje(administrador = false, vencido = false, fijado = null)
 
+            // Estas comprobaciones comparan el resultado con lo esperado y detienen la prueba si no coincide.
             assertEquals(pago("REEMBOLSADO", monto, monto / 2), resultado)
         }
     }
@@ -62,6 +69,7 @@ class ReglasCancelacionTest {
 
     @Test
     fun conElViajeVencidoYSinMontoValidadoLaReglaSeNiega() {
+        // La prueba debe recibir la excepción indicada; que aparezca es el resultado esperado de este caso.
         assertThrows(IllegalArgumentException::class.java) { pago("PAGADO").alCancelarElViaje(true, true, null) }
     }
 }

@@ -15,6 +15,7 @@ import cl.belmontespa.myapplication.view.components.TonoAviso
 import cl.belmontespa.myapplication.view.components.estiloChip
 import cl.belmontespa.myapplication.view.components.etiqueta
 
+// Antes de cancelar explica la devolución prevista; después muestra el reembolso o la anulación que quedó registrada.
 @Composable
 internal fun PagoDeCancelacion(viaje: Viaje, pago: Pago?, confirmando: Boolean) {
     if (pago == null) {

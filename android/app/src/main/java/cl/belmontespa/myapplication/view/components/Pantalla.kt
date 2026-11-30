@@ -44,10 +44,13 @@ import java.time.LocalTime
 import java.time.format.DateTimeFormatter
 import kotlinx.coroutines.delay
 
+// Datos de una alternativa del selector, con un identificador separado del texto visible.
 data class Opcion(val id: String, val texto: String, val habilitada: Boolean = true)
 
+// Busca el mensaje de validación del campo indicado; los errores generales no tienen campos.
 fun ErrorApp?.deCampo(clave: String): String? = (this as? ErrorApp.Validacion)?.errores?.get(clave)
 
+// Comparte barra, carga, avisos y formulario; pide confirmar la salida si hay cambios sin guardar.
 @Composable
 fun ContenedorPantalla(
     titulo: String,
@@ -62,6 +65,7 @@ fun ContenedorPantalla(
     contenido: @Composable ColumnScope.() -> Unit,
 ) {
     var confirmarSalida by remember { mutableStateOf(false) }
+    // Captura Atrás si hay edición pendiente para pedir una decisión antes de abandonar el formulario.
     BackHandler(enabled = modificado) { confirmarSalida = true }
     if (confirmarSalida) {
         AlertDialog(
@@ -85,6 +89,7 @@ fun ContenedorPantalla(
             subtitulo = subtitulo,
             onVolver = onVolver?.let { volver -> { if (modificado) confirmarSalida = true else volver() } },
         )
+        // Durante la carga reemplaza el formulario por un indicador; al terminar aparecen avisos y contenido.
         if (cargando) {
             PantallaCargando(modifier = Modifier.weight(1f))
         } else {
@@ -93,6 +98,7 @@ fun ContenedorPantalla(
                     .verticalScroll(rememberScrollState()).padding(16.dp),
                 verticalArrangement = Arrangement.spacedBy(12.dp),
             ) {
+                // Los errores de validación muestran sus mensajes de campo; otros fallos también pueden ofrecer Reintentar.
                 error?.let { e ->
                     val texto = if (e is ErrorApp.Validacion) e.errores.values.joinToString("\n") else e.texto()
                     Aviso(texto, TonoAviso.PELIGRO, modifier = Modifier.testTag("pantalla_error"))
@@ -107,6 +113,7 @@ fun ContenedorPantalla(
     }
 }
 
+// Adapta un texto del catálogo a un botón y evita pulsarlo mientras su envío está en curso.
 @Composable
 fun Accion(
     @StringRes texto: Int,
@@ -119,6 +126,7 @@ fun Accion(
     BotonAncho(stringResource(texto), onClick, tipo = tipo, habilitado = habilitada && !enviando, alto56 = alto56)
 }
 
+// Conecta un campo con su error de validación y lo bloquea durante el envío.
 @Composable
 fun CampoFormulario(
     valor: String,
@@ -132,6 +140,7 @@ fun CampoFormulario(
     CampoTexto(valor, onCambio, stringResource(etiqueta), tipoTeclado = tipo, habilitado = !enviando, error = error.deCampo(clave))
 }
 
+// Muestra una etiqueta y su valor solo si existe; usa letra monoespaciada para folios, montos y fechas.
 @Composable
 fun Dato(@StringRes etiqueta: Int, valor: String?) {
     if (!valor.isNullOrBlank()) {
@@ -145,6 +154,7 @@ fun Dato(@StringRes etiqueta: Int, valor: String?) {
     }
 }
 
+// Agrupa información dentro de una tarjeta con título accesible.
 @Composable
 fun Bloque(titulo: String, contenido: @Composable ColumnScope.() -> Unit) {
     OutlinedCard(Modifier.fillMaxWidth()) {
@@ -155,6 +165,7 @@ fun Bloque(titulo: String, contenido: @Composable ColumnScope.() -> Unit) {
     }
 }
 
+// Abre una lista de alternativas y devuelve el identificador de la que eligió el usuario.
 @Composable
 fun SelectorOpciones(
     valor: String,
@@ -177,6 +188,7 @@ fun SelectorOpciones(
         }
     }
     error?.let { Text(it, color = MaterialTheme.colorScheme.error) }
+    // El selector conserva abierto el diálogo hasta elegir una opción o cancelarlo.
     if (abierto) {
         AlertDialog(
             onDismissRequest = { abierto = false },
@@ -200,6 +212,7 @@ fun SelectorOpciones(
     }
 }
 
+// Abre selectores de Android para fecha y hora; ajusta el mes porque el diálogo cuenta enero desde cero.
 @Composable
 fun CamposFechaHora(
     fecha: LocalDate,
@@ -222,6 +235,7 @@ fun CamposFechaHora(
     Text(hora.toString(), style = EstilosMono.dato)
 }
 
+// Actualiza la hora observada cada segundo mientras este componente está visible para recalcular reglas horarias.
 @Composable
 fun rememberAhora(leer: () -> LocalDateTime): LocalDateTime {
     var ahora by remember { mutableStateOf(leer()) }

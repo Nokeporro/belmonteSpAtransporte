@@ -1,3 +1,4 @@
+# Los resultados del módulo y la configuración privada de Firebase se preparan en cada equipo y no se guardan en Git.
 /build
 # Credenciales de Firebase: cada integrante la descarga y CI la escribe desde un secreto.
 google-services.json

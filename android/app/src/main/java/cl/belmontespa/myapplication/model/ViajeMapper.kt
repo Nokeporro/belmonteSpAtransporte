@@ -1,13 +1,16 @@
+// Convierte filas de la base local en modelos listos para mostrar y resume los cambios sin enviar.
 package cl.belmontespa.myapplication.model
 
 import cl.belmontespa.myapplication.util.FechaIso
 import java.text.Collator
 import java.util.Locale
 
+// Reconstruye ubicaciones y fechas, convierte códigos de estado y ordena los nombres según español de Chile.
 fun ViajeConPasajeros.aModelo(): Viaje {
     val fila = viaje
 
     val orden = Collator.getInstance(Locale.forLanguageTag("es-CL")).apply {
+        // Al ordenar nombres no separa por mayúsculas o tildes.
         strength = Collator.PRIMARY
     }
 
@@ -57,6 +60,7 @@ fun ViajeConPasajeros.aModelo(): Viaje {
     )
 }
 
+// Prioriza un conflicto; si no hay ninguno, muestra el último estado solicitado en la cola.
 fun List<OperacionPendienteEntity>.aCambioPendiente(): CambioPendiente? {
     val enConflicto = firstOrNull { it.estadoEnvio == EstadoEnvio.CONFLICTO.name }
     val operacion = enConflicto ?: maxByOrNull { it.creadoEn } ?: return null

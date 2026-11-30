@@ -1,3 +1,9 @@
+/*
+ * Comprueba el cierre de sesión cuando quedan cambios sin enviar.
+ * Se ejecuta en un teléfono o emulador: puede usar Android, Room y la interfaz real.
+ * Cada @Test es un caso independiente. Primero prepara datos, luego ejecuta una acción y finalmente
+ * comprueba el resultado.
+ */
 package cl.belmontespa.myapplication.view.auth
 
 import androidx.activity.compose.setContent
@@ -28,6 +34,7 @@ class CierreConPendientesScreenTest {
     val entorno = EntornoPruebas()
 
     @get:Rule(order = 1)
+    // Esta regla abre la actividad y permite buscar controles y simular acciones en su interfaz Compose.
     val compose = createAndroidComposeRule<MainActivity>()
 
     private val cerrados = mutableListOf<String>()
@@ -36,6 +43,7 @@ class CierreConPendientesScreenTest {
     private fun texto(id: Int) = compose.activity.getString(id)
 
     private fun esperar(id: Int) =
+        // La interfaz se actualiza de forma asíncrona: se espera esta condición antes de seguir tocando la pantalla.
         compose.waitUntil(15_000) { compose.onAllNodesWithText(texto(id)).fetchSemanticsNodes().isNotEmpty() }
 
     private fun esperarCierre() = compose.waitUntil(15_000) { cerrados.isNotEmpty() }
@@ -43,6 +51,7 @@ class CierreConPendientesScreenTest {
     private fun boton(id: Int) = compose.onNode(hasText(texto(id)) and hasClickAction())
 
     private fun abrirPerfil(conPendientes: Boolean) {
+        // Espera aquí a que termine la operación suspendida; así la preparación o la comprobación queda completa.
         runBlocking {
             entorno.sesiones.guardar(Sesion("prueba", correo, Rol.CONDUCTOR, System.currentTimeMillis() + 3_600_000))
             if (conPendientes) {
@@ -63,9 +72,11 @@ class CierreConPendientesScreenTest {
     fun sinCambiosPendientesCierraLaSesionDeInmediato() {
         abrirPerfil(conPendientes = false)
 
+        // Simula un toque del usuario; las comprobaciones posteriores revisan qué cambió en la pantalla o los datos.
         compose.onNodeWithText(texto(R.string.accion_cerrar_sesion)).performClick()
 
         esperarCierre()
+        // Estas comprobaciones comparan el resultado con lo esperado y detienen la prueba si no coincide.
         assertTrue(compose.onAllNodesWithText(texto(R.string.aviso_cierre_con_pendientes)).fetchSemanticsNodes().isEmpty())
     }
 

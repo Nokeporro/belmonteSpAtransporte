@@ -1,3 +1,9 @@
+/*
+ * Comprueba la aprobación o el rechazo de cuentas pendientes.
+ * IT significa prueba de integración: recorre varias capas y usa la base de datos de pruebas.
+ * Cada @Test es un caso independiente. Primero prepara datos, luego ejecuta una acción y finalmente
+ * comprueba el resultado.
+ */
 package cl.belmontespa.transporte;
 
 import static org.assertj.core.api.Assertions.assertThat;
@@ -35,6 +41,7 @@ class HU27IT extends IntegrationTest {
     }
     private String pendiente() {
         String correo = "pendiente-" + System.nanoTime() + "@test.cl";
+        // Compara el resultado real con lo esperado; cualquier diferencia hace fallar la prueba.
         assertThat(pendiente(rutDeEmpresa(), "Persona Pendiente", correo).texto("$.estadoSolicitante")).isEqualTo("PENDIENTE");
         return correo;
     }
@@ -130,9 +137,11 @@ class HU27IT extends IntegrationTest {
 
     @Test void dosAdministradoresNoConfirmanDosDecisionesNiDuplicanCorreo() throws Exception {
         String correo = pendiente(), token = api.admin(); var inicio = new CountDownLatch(1);
+        // Usa hilos separados para que las dos operaciones puedan avanzar al mismo tiempo.
         try (var hilos = Executors.newFixedThreadPool(2)) {
             var a = hilos.submit(() -> { inicio.await(); return revisar(correo, "aprobar", token).status(); });
             var b = hilos.submit(() -> { inicio.await(); return revisar(correo, "rechazar", token).status(); });
+            // Libera la señal de espera para que las operaciones preparadas puedan continuar.
             inicio.countDown();
             assertThat(List.of(a.get(30, TimeUnit.SECONDS), b.get(30, TimeUnit.SECONDS))).containsExactlyInAnyOrder(200, 409);
         }
@@ -142,8 +151,10 @@ class HU27IT extends IntegrationTest {
 
     @Test void rollbackNoRevisaLaCuentaNiEnviaCorreo() {
         String correo = pendiente();
+        // Ejecuta los cambios dentro de una transacción controlada para comprobar también qué ocurre al deshacerla.
         assertThatThrownBy(() -> new TransactionTemplate(transacciones).executeWithoutResult(tx -> {
             solicitantes.revisar(correo, true);
+            // Modifica la base directamente para preparar una situación que la prueba necesita reproducir.
             jdbc.update("update usuario set nombre='Cambio revertido' where correo=?", correo);
             throw new IllegalStateException("Revertir toda la revisión");
         })).isInstanceOf(IllegalStateException.class);

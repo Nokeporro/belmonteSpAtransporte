@@ -16,10 +16,14 @@ import org.springframework.context.annotation.Bean;
 import org.springframework.context.annotation.Configuration;
 
 @Configuration
+/**
+ * Activa el envío real de avisos solo si se configuró un archivo de credenciales del servidor.
+ */
 public class FirebaseConfig {
 
 	@Bean
 	@ConditionalOnExpression("!'${app.firebase.credentials-file:}'.isBlank()")
+	// Carga credenciales privadas y reutiliza Firebase si ya se había inicializado.
 	FcmSender fcmSender(@Value("${app.firebase.credentials-file}") String archivo) {
 		try (InputStream credenciales = Files.newInputStream(Path.of(archivo))) {
 			FirebaseApp app = FirebaseApp.getApps().isEmpty()

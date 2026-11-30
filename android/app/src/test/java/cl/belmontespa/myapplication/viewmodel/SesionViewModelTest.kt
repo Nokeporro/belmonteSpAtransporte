@@ -1,3 +1,9 @@
+/*
+ * Comprueba los cambios de sesión que observa la interfaz y el cierre por vencimiento.
+ * Se ejecuta en la JVM, sin arrancar un teléfono; los colaboradores se simulan cuando hace falta.
+ * Cada @Test es un caso independiente. Primero prepara datos, luego ejecuta una acción y finalmente
+ * comprueba el resultado.
+ */
 package cl.belmontespa.myapplication.viewmodel
 
 import cl.belmontespa.myapplication.model.EstadoSesion
@@ -26,6 +32,7 @@ import org.junit.Test
 
 @OptIn(ExperimentalCoroutinesApi::class)
 class SesionViewModelTest {
+    // Este ejecutor usa el reloj de pruebas: las tareas avanzan cuando el caso lo indica.
     private val dispatcher = StandardTestDispatcher()
     private val sesiones = MutableSharedFlow<EstadoSesion>(replay = 1)
 
@@ -33,8 +40,12 @@ class SesionViewModelTest {
         override fun observarSesion(): Flow<EstadoSesion> = sesiones
     }
 
+    // El hilo principal se sustituye por uno controlado: la prueba decide cuándo avanza el trabajo pendiente.
+    // Antes de cada caso prepara los objetos y ajustes que necesita esta prueba.
     @Before fun preparar() { Dispatchers.setMain(dispatcher) }
 
+    // Se devuelve el hilo principal a su estado anterior para no afectar las pruebas siguientes.
+    // Después de cada caso restaura los ajustes y libera los recursos para no afectar al siguiente.
     @After fun cerrar() { Dispatchers.resetMain() }
 
     private fun reloj() = object : Clock() {
@@ -45,9 +56,12 @@ class SesionViewModelTest {
 
     private fun sesion(expiraEn: Long) = Sesion("token", "usuario@belmontespa.cl", Rol.SOLICITANTE, expiraEn)
 
+    // El caso usa corrutinas y un reloj de pruebas para controlar las esperas sin bloquear tiempo real.
     @Test fun empiezaSinEstadoMientrasLeeLaSesionGuardada() = runTest(dispatcher) {
         val viewModel = SesionViewModel(aplicacionFalsa(), auth, reloj())
+        // Ejecuta las tareas pendientes de este instante del reloj de prueba, para poder revisar el resultado.
         runCurrent()
+        // Estas comprobaciones comparan el resultado con lo esperado y detienen la prueba si no coincide.
         assertNull(viewModel.estado.value)
     }
 
@@ -58,6 +72,7 @@ class SesionViewModelTest {
         runCurrent()
         assertEquals(autenticada, viewModel.estado.value)
 
+        // Adelanta el reloj de prueba sin esperar ese tiempo en la vida real.
         advanceTimeBy(999)
         runCurrent()
         assertEquals(autenticada, viewModel.estado.value)

@@ -1,3 +1,9 @@
+/*
+ * Comprueba el detalle de una solicitud propia y el resumen de su pago.
+ * Se ejecuta en la JVM, sin arrancar un teléfono; los colaboradores se simulan cuando hace falta.
+ * Cada @Test es un caso independiente. Primero prepara datos, luego ejecuta una acción y finalmente
+ * comprueba el resultado.
+ */
 package cl.belmontespa.myapplication.viewmodel.solicitante
 
 import cl.belmontespa.myapplication.model.ErrorApp
@@ -32,12 +38,16 @@ import org.junit.Test
 
 @OptIn(ExperimentalCoroutinesApi::class)
 class DetalleSolicitudViewModelTest {
+    // Este ejecutor usa el reloj de pruebas: las tareas avanzan cuando el caso lo indica.
     private val dispatcher = StandardTestDispatcher()
+    // Fija la hora de este escenario para repetir exactamente las mismas condiciones de vigencia y horarios.
     private val clock = Clock.fixed(Instant.parse("2026-10-24T15:00:00Z"), ZoneId.of("America/Santiago"))
     private lateinit var repos: ReposP1Falsos
     private lateinit var vm: DetalleSolicitudViewModel
 
+    // Antes de cada caso prepara los objetos y ajustes que necesita esta prueba.
     @Before fun preparar() {
+        // El hilo principal se sustituye por uno controlado: la prueba decide cuándo avanza el trabajo pendiente.
         Dispatchers.setMain(dispatcher)
         repos = ReposP1Falsos()
         repos.viajeActual.value = viajeDePrueba(LocalDateTime.now(clock).plusHours(3))
@@ -47,15 +57,20 @@ class DetalleSolicitudViewModelTest {
         vm = DetalleSolicitudViewModel(aplicacionFalsa(), repos.viajes, repos.pagos, clock)
     }
 
+    // Se devuelve el hilo principal a su estado anterior para no afectar las pruebas siguientes.
+    // Después de cada caso restaura los ajustes y libera los recursos para no afectar al siguiente.
     @After fun cerrar() { Dispatchers.resetMain() }
 
     private fun cargar() = vm.cargar(repos.viajeActual.value!!.folio)
 
+    // El caso usa corrutinas y un reloj de pruebas para controlar las esperas sin bloquear tiempo real.
     @Test fun muestraLosCincoEstadosYElReembolsoDeLaSolicitud() = runTest(dispatcher) {
+        // Ejecuta las tareas pendientes de este instante del reloj de prueba, para poder revisar el resultado.
         cargar(); runCurrent()
         for (estado in EstadoPago.entries) {
             repos.pago = repos.pago!!.copy(estado = estado, montoReembolsado = if (estado == EstadoPago.REEMBOLSADO) 25000 else null)
             repos.viajeActual.value = repos.viajeActual.value!!.copy(estadoPago = estado); runCurrent()
+            // Estas comprobaciones comparan el resultado con lo esperado y detienen la prueba si no coincide.
             assertEquals(repos.pago, vm.estado.value.pago); assertNull(vm.estado.value.errorPago)
             assertFalse(vm.estado.value.cargandoPago)
         }
@@ -79,6 +94,7 @@ class DetalleSolicitudViewModelTest {
     }
 
     @Test fun unaConsultaLentaNoOcultaElViajeNiReapareceSiElViajeYaNoTienePago() = runTest(dispatcher) {
+        // Esta señal permite detener y liberar una respuesta para comprobar qué ocurre durante un envío lento.
         repos.esperaPago = CompletableDeferred(); cargar(); runCurrent()
         assertNotNull(vm.estado.value.viaje); assertFalse(vm.estado.value.cargando); assertTrue(vm.estado.value.cargandoPago)
         repos.viajeActual.value = repos.viajeActual.value!!.copy(hashPago = null, estadoPago = null); runCurrent()

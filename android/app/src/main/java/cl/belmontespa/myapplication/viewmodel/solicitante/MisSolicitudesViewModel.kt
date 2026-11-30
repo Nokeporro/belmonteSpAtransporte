@@ -16,6 +16,7 @@ import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
 
+// Datos que la pantalla observa: valores del formulario, carga, resultado y avisos.
 data class MisSolicitudesUiState(
     val viajes: List<Viaje> = emptyList(),
     val estado: EstadoViaje? = null,
@@ -23,27 +24,35 @@ data class MisSolicitudesUiState(
     val error: ErrorApp? = null,
 )
 
+/** Mantiene el historial del solicitante y permite filtrarlo por estado del viaje.
+ * El ViewModel conserva estos datos cuando se redibuja la pantalla; la vista solo muestra el estado y envía acciones.
+ */
 class MisSolicitudesViewModel @JvmOverloads constructor(
     application: Application,
     private val viajes: ViajeRepository = ViajeRepository(application),
 ) : AndroidViewModel(application) {
 
+    // Solo esta clase cambia _estado; la pantalla recibe una versión de solo lectura y se actualiza al cambiar.
     private val _estado = MutableStateFlow(MisSolicitudesUiState())
     val estado: StateFlow<MisSolicitudesUiState> = _estado.asStateFlow()
 
     private var observacion: Job? = null
 
+    // Inicia la observación solo si todavía no existe una escucha de la lista.
     fun cargar() {
         if (observacion == null) observar()
     }
 
+    // Cambia el estado elegido y reemplaza la observación con ese filtro.
     fun filtrar(estado: EstadoViaje?) {
         _estado.update { it.copy(estado = estado) }
         observar()
     }
 
+    // Vuelve a observar la lista usando el filtro actual.
     fun actualizar() = observar()
 
+    // Sustituye la escucha anterior y publica las solicitudes y sus posibles errores.
     private fun observar() {
         observacion?.cancel()
         observacion = viewModelScope.launch {

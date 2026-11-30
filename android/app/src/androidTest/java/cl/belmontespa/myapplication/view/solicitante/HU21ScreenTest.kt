@@ -1,3 +1,9 @@
+/*
+ * Comprueba la consulta del pago por el dueño de la solicitud.
+ * Se ejecuta en un teléfono o emulador: puede usar Android, Room y la interfaz real.
+ * Cada @Test es un caso independiente. Primero prepara datos, luego ejecuta una acción y finalmente
+ * comprueba el resultado.
+ */
 package cl.belmontespa.myapplication.view.solicitante
 
 import androidx.activity.compose.setContent
@@ -23,17 +29,21 @@ import org.junit.*
 
 class HU21ScreenTest {
     @get:Rule(order = 0) val entorno = EntornoPruebas()
+    // Esta regla abre la actividad y permite buscar controles y simular acciones en su interfaz Compose.
     @get:Rule(order = 1) val compose = createAndroidComposeRule<MainActivity>()
     private val sesiones get() = entorno.sesiones
     private val local get() = entorno.local
     private val folio = "TR-3021"
     private val hash = "hu21-pago"
+    // Antes de cada caso prepara los objetos y ajustes que necesita esta prueba.
     @Before fun preparar() {
+        // Espera aquí a que termine la operación suspendida; así la preparación o la comprobación queda completa.
         runBlocking { sesiones.guardar(Sesion("prueba", "crios@andesconsult.cl", Rol.SOLICITANTE, local.clock.millis() + 3600000)) }
     }
     private fun texto(id: Int) = compose.activity.getString(id)
     private fun pago(estado: String) = PagoEntity(hash, folio, 50001, estado, "Banco de prueba", 12,
         "12345678-5", "TRANSFERENCIA", "BOLETA", FechaIso.texto(local.ahora().minusDays(1)), if (estado == "REEMBOLSADO") 25000 else null)
+    // La interfaz se actualiza de forma asíncrona: se espera esta condición antes de seguir tocando la pantalla.
     private fun esperar(id: Int) = compose.waitUntil(15_000) { compose.onAllNodesWithText(texto(id)).fetchSemanticsNodes().isNotEmpty() }
     private fun abrir(estado: String? = "REEMBOLSADO", insertar: Boolean = true, escala: Float = 1f) {
         runBlocking {
@@ -44,6 +54,7 @@ class HU21ScreenTest {
         compose.activity.runOnUiThread { compose.activity.setContent {
             var ruta by remember { mutableStateOf(PantallaDemo.DETALLE_SOLICITUD) }
             var referencia by remember { mutableStateOf(folio) }
+            // Cambia la escala del texto para comprobar que los campos y botones sigan siendo alcanzables.
             CompositionLocalProvider(LocalDensity provides Density(LocalDensity.current.density, escala)) {
                 BelmonteTheme { key(ruta) {
                     DestinoPantalla(ruta, referencia, onNavegar = { p, id -> ruta = p; referencia = id },
@@ -58,6 +69,7 @@ class HU21ScreenTest {
         compose.waitUntil(15_000) { compose.onAllNodesWithTag("pago_resumen").fetchSemanticsNodes().isNotEmpty() }
         resumen(Formatos.monto(50001)).performScrollTo().assertIsDisplayed()
         resumen(Formatos.monto(25000)).performScrollTo().assertIsDisplayed()
+        // Simula un toque del usuario; las comprobaciones posteriores revisan qué cambió en la pantalla o los datos.
         compose.onNodeWithText(texto(R.string.pago_consulta_ver_detalle)).performScrollTo().performClick()
         esperar(R.string.pago_fecha_label)
         compose.onNodeWithText("Banco de prueba").performScrollTo().assertIsDisplayed()

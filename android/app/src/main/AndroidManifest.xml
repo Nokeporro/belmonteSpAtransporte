@@ -1,14 +1,18 @@
 <?xml version="1.0" encoding="utf-8"?>
+<!-- Declara ante Android los permisos, servicios y la pantalla de entrada de la aplicación. -->
 <manifest xmlns:android="http://schemas.android.com/apk/res/android">
 
+    <!-- Internet permite hablar con el servidor; las notificaciones también requieren permiso del usuario en Android reciente. -->
     <uses-permission android:name="android.permission.INTERNET" />
     <uses-permission android:name="android.permission.POST_NOTIFICATIONS" />
 
+    <!-- Permite comprobar si Maps o Waze están instalados antes de ofrecerlos para navegar. -->
     <queries>
         <package android:name="com.google.android.apps.maps" />
         <package android:name="com.waze" />
     </queries>
 
+    <!-- Reúne iconos, nombre, tema y reglas de conexión y respaldo de toda la app. -->
     <application
         android:allowBackup="true"
         android:dataExtractionRules="@xml/data_extraction_rules"
@@ -20,21 +24,25 @@
         android:supportsRtl="true"
         android:theme="@style/Theme.Belmonte">
 
+        <!-- Solicita el módulo de Google que presenta la interfaz de lectura de códigos. -->
         <meta-data
             android:name="com.google.mlkit.vision.DEPENDENCIES"
             android:value="barcode_ui" />
 
+        <!-- Firebase no se inicia automáticamente: el código de la app decide cuándo activarlo. -->
         <meta-data android:name="firebase_messaging_auto_init_enabled" android:value="false" />
         <meta-data android:name="firebase_messaging_installation_id_enabled" android:value="false" />
         <meta-data android:name="com.google.firebase.messaging.default_notification_channel_id" android:value="avisos" />
         <meta-data android:name="com.google.firebase.messaging.default_notification_icon" android:resource="@drawable/ic_notificacion" />
 
+        <!-- Recibe avisos de Firebase. exported=false impide que otras aplicaciones lo llamen directamente. -->
         <service android:name=".notificaciones.BelmonteFirebaseService" android:exported="false">
             <intent-filter>
                 <action android:name="com.google.firebase.MESSAGING_EVENT" />
             </intent-filter>
         </service>
 
+        <!-- MainActivity abre la interfaz; singleTop permite entregar un nuevo aviso a la actividad si ya está arriba. -->
         <activity
             android:name=".MainActivity"
             android:exported="true"

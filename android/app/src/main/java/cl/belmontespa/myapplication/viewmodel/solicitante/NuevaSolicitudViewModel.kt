@@ -44,6 +44,7 @@ internal const val CAMPO_DESTINO_COMUNA = "destino.comuna"
 internal const val CAMPO_PASAJERO_NOMBRE = "pasajeroNombre"
 internal const val CAMPO_DOCUMENTO = "documento"
 
+// Datos que la pantalla observa: valores del formulario, carga, resultado y avisos.
 data class NuevaSolicitudUiState(
     val fecha: LocalDate,
     val hora: LocalTime,
@@ -71,6 +72,9 @@ data class NuevaSolicitudUiState(
         get() = pasajeros.isNotEmpty() && origen.isNotBlank() && destino.isNotBlank() && !origenSinComuna && !destinoSinComuna
 }
 
+/** Arma una solicitud con fecha, lugares y pasajeros antes de enviarla al repositorio de viajes.
+ * El ViewModel conserva estos datos cuando se redibuja la pantalla; la vista solo muestra el estado y envía acciones.
+ */
 class NuevaSolicitudViewModel @JvmOverloads constructor(
     application: Application,
     private val viajes: ViajeRepository = ViajeRepository(application),
@@ -80,11 +84,13 @@ class NuevaSolicitudViewModel @JvmOverloads constructor(
     private val catalogos: CatalogoRepository = CatalogoRepository(application),
 ) : AndroidViewModel(application) {
 
+    // Solo esta clase cambia _estado; la pantalla recibe una versión de solo lectura y se actualiza al cambiar.
     private val _estado = MutableStateFlow(inicial())
     val estado: StateFlow<NuevaSolicitudUiState> = _estado.asStateFlow()
 
     private var cargaDeRegiones: Job? = null
 
+    // Propone una salida dentro de tres horas y prepara la lista demo o la búsqueda de lugares disponible.
     private fun inicial(): NuevaSolicitudUiState {
         val propuesta = LocalDateTime.now(clock).plusHours(3).withSecond(0).withNano(0)
         return NuevaSolicitudUiState(
@@ -92,9 +98,11 @@ class NuevaSolicitudViewModel @JvmOverloads constructor(
         )
     }
 
+    // Aplica un cambio del formulario, marca que hay datos sin guardar y limpia los avisos anteriores.
     private fun editar(cambio: NuevaSolicitudUiState.() -> NuevaSolicitudUiState) =
         _estado.update { it.cambio().copy(modificado = true, error = null, aviso = null) }
 
+    // Los cambios de estos campos solo actualizan el formulario; se guardan cuando se confirma la acción.
     fun elegirFecha(fecha: LocalDate) = editar { copy(fecha = fecha) }
     fun elegirHora(hora: LocalTime) = editar { copy(hora = hora) }
     fun elegirOrigen(direccion: String) =
@@ -106,8 +114,10 @@ class NuevaSolicitudViewModel @JvmOverloads constructor(
     fun elegirTipoDocumento(tipo: String) = editar { copy(tipoDocumento = TipoDocumento.valueOf(tipo)) }
     fun escribirDocumento(texto: String) = editar { copy(documento = texto) }
 
+    // Entrega la solicitud de Android que abre el buscador de lugares.
     fun intentDeBusqueda(contexto: Context): Intent = servicio.intentDeBusqueda(contexto)
 
+    // Distingue una selección válida, un fallo del buscador y una búsqueda cancelada por el usuario.
     fun resultadoDeBusqueda(esOrigen: Boolean, codigo: Int, datos: Intent?) {
         when (val resultado = servicio.resultadoDeBusqueda(codigo, datos)) {
             is ResultadoDeBusqueda.Elegido -> elegirLugar(esOrigen, resultado.placeId)
@@ -116,6 +126,7 @@ class NuevaSolicitudViewModel @JvmOverloads constructor(
         }
     }
 
+    // Busca los detalles del lugar elegido y pide regiones si falta identificar su comuna.
     internal fun elegirLugar(esOrigen: Boolean, placeId: String) {
         viewModelScope.launch {
             val lugar = (servicio.obtener(placeId) as? Resultado.Exito)?.valor?.aUbicacion()
@@ -131,6 +142,7 @@ class NuevaSolicitudViewModel @JvmOverloads constructor(
         }
     }
 
+    // Acepta una comuna únicamente cuando pertenece a la región del catálogo.
     fun corregirComuna(esOrigen: Boolean, region: String, comuna: String) {
         if (_estado.value.regiones.none { it.nombre == region && comuna in it.comunas }) return
         editar {
@@ -139,6 +151,7 @@ class NuevaSolicitudViewModel @JvmOverloads constructor(
         }
     }
 
+    // Carga el catálogo una sola vez y evita consultas simultáneas por una comuna faltante.
     fun cargarRegiones() {
         if (_estado.value.regiones.isNotEmpty() || cargaDeRegiones?.isActive == true) return
         cargaDeRegiones = viewModelScope.launch {
@@ -150,6 +163,7 @@ class NuevaSolicitudViewModel @JvmOverloads constructor(
         }
     }
 
+    // Valida nombre y documento, evita repetir pasajeros y limpia los campos después de agregarlos a la lista.
     fun agregarPasajero() {
         val datos = _estado.value
         if (datos.pasajeroNombre.isBlank() || datos.documento.isBlank()) {
@@ -173,9 +187,11 @@ class NuevaSolicitudViewModel @JvmOverloads constructor(
         }
     }
 
+    // Elimina de la lista en preparación la fila indicada, sin enviar aún una solicitud.
     fun quitarPasajero(indice: Int) =
         _estado.update { it.copy(pasajeros = it.pasajeros.filterIndexed { i, _ -> i != indice }, modificado = true) }
 
+    // Pasa el pasajero a los campos de edición y retira su fila anterior hasta que se vuelva a agregar.
     fun editarPasajero(indice: Int) {
         val pasajero = _estado.value.pasajeros.getOrNull(indice) ?: return
         _estado.update {
@@ -184,6 +200,7 @@ class NuevaSolicitudViewModel @JvmOverloads constructor(
         quitarPasajero(indice)
     }
 
+    // Exige lugares elegidos y comunas completas, arma la solicitud y conserva los errores para corregirla.
     fun guardar() {
         if (_estado.value.enviando) return
         _estado.update { it.copy(enviando = true, error = null, aviso = null) }
@@ -221,5 +238,6 @@ class NuevaSolicitudViewModel @JvmOverloads constructor(
         }
     }
 
+    // Borra el folio de éxito después de navegar para no abrir el detalle una segunda vez.
     fun consumirCreada() = _estado.update { it.copy(creada = null) }
 }

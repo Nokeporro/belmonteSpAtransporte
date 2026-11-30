@@ -21,6 +21,7 @@ import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
 
+// Datos que la pantalla observa: valores del formulario, carga, resultado y avisos.
 data class CuentasPendientesUiState(
     val pendientes: List<Solicitante> = emptyList(),
     val cuenta: Cuenta? = null,
@@ -30,14 +31,19 @@ data class CuentasPendientesUiState(
     val aviso: Int? = null,
 )
 
+/** Lista las cuentas por aprobar y permite que un administrador las apruebe o rechace.
+ * El ViewModel conserva estos datos cuando se redibuja la pantalla; la vista solo muestra el estado y envía acciones.
+ */
 class CuentasPendientesViewModel @JvmOverloads constructor(
     application: Application,
     private val cuentas: CuentaRepository = CuentaRepository(application),
 ) : AndroidViewModel(application) {
 
+    // Solo esta clase cambia _estado; la pantalla recibe una versión de solo lectura y se actualiza al cambiar.
     private val _estado = MutableStateFlow(CuentasPendientesUiState())
     val estado: StateFlow<CuentasPendientesUiState> = _estado.asStateFlow()
 
+    // Carga el perfil actual y las solicitudes de cuenta pendientes de revisión.
     fun cargar() {
         _estado.update { it.copy(cargando = true, error = null) }
         viewModelScope.launch {
@@ -57,9 +63,12 @@ class CuentasPendientesViewModel @JvmOverloads constructor(
         }
     }
 
+    // Inicia la revisión favorable de la cuenta indicada.
     fun aprobar(correo: String) = revisar(correo, aprobar = true)
+    // Inicia el rechazo de la cuenta indicada.
     fun rechazar(correo: String) = revisar(correo, aprobar = false)
 
+    // Verifica el rol y que la cuenta siga pendiente, guarda la decisión y actualiza la lista si hubo conflicto.
     private fun revisar(correo: String, aprobar: Boolean) {
         if (_estado.value.enviando) return
         _estado.update { it.copy(enviando = true, error = null, aviso = null) }

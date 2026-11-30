@@ -31,6 +31,9 @@ import org.springframework.transaction.annotation.Transactional;
 import org.springframework.web.server.ResponseStatusException;
 
 @Service
+/**
+ * Registra pagos y devoluciones administrativas; aquí se anotan datos, no se mueve dinero en el banco.
+ */
 public class PagoService extends CrudService<Pago, String, PagoDTORequest, PagoDTOResponse> {
 
 	static final String PENDIENTE = "PENDIENTE";
@@ -50,6 +53,7 @@ public class PagoService extends CrudService<Pago, String, PagoDTORequest, PagoD
 	private final EstadoSolicitudRepository estadoSolicitudRepository;
 	private final FirebaseClient firebaseClient;
 
+	// Spring entrega las dependencias compartidas al crear el servicio durante el inicio del backend.
 	public PagoService(PagoRepository pagoRepository, ViajeRepository viajeRepository,
 			EstadoPagoRepository estadoPagoRepository, BancoRepository bancoRepository,
 			MedioPagoRepository medioPagoRepository, TipoReciboRepository tipoReciboRepository,
@@ -68,16 +72,19 @@ public class PagoService extends CrudService<Pago, String, PagoDTORequest, PagoD
 	}
 
 	@Override
+	// Indica qué acceso a la base debe usar el flujo compartido de CrudService.
 	protected JpaRepository<Pago, Long> repositorio() {
 		return pagoRepository;
 	}
 
 	@Override
+	// Traduce la clave pública de la API a una búsqueda; Optional expresa que puede no existir.
 	protected Optional<Pago> buscar(String hash) {
 		return pagoRepository.findByHash(hash);
 	}
 
 	@Override
+	// Prepara un único pago pendiente para un viaje válido y comprueba las opciones de los catálogos.
 	protected Pago nuevaEntidad(PagoDTORequest request) {
 		Viaje viaje = viajeRepository.bloquearPorFolio(request.folio())
 				.orElseThrow(() -> new ResponseStatusException(HttpStatus.NOT_FOUND, "El viaje no existe"));
@@ -103,6 +110,7 @@ public class PagoService extends CrudService<Pago, String, PagoDTORequest, PagoD
 	}
 
 	@Override
+	// Encuentra el viaje del pago para incluir su folio en la respuesta.
 	protected PagoDTOResponse aResponse(Pago pago) {
 		String folio = viajeRepository.folioDePago(pago.getId())
 				.orElseThrow(() -> new IllegalStateException("El pago no está asociado a un viaje"));
@@ -111,13 +119,16 @@ public class PagoService extends CrudService<Pago, String, PagoDTORequest, PagoD
 
 	@Override
 	@Transactional
+	// Guarda el pago y devuelve su relación con el folio del viaje recibido.
 	public PagoDTOResponse crear(PagoDTORequest request) {
 		Pago pago = pagoRepository.save(nuevaEntidad(request));
 		return PagoDTOResponse.from(pago, request.folio());
 	}
 
 	@Transactional
+	// Aplica transiciones manuales y cancela el viaje pendiente o asignado si se anula el pago.
 	public PagoDTOResponse cambiarEstado(String hash, CambiarEstadoPagoDTORequest request) {
+		// Bloquea primero viaje y luego pago para seguir un orden consistente entre operaciones.
 		String claveViaje = viajeRepository.folioPorHashPago(hash)
 				.orElseThrow(() -> new ResponseStatusException(HttpStatus.NOT_FOUND));
 		Viaje viaje = viajeRepository.bloquearPorFolio(claveViaje)
@@ -126,6 +137,7 @@ public class PagoService extends CrudService<Pago, String, PagoDTORequest, PagoD
 				.orElseThrow(() -> new ResponseStatusException(HttpStatus.NOT_FOUND));
 		String actual = pago.getEstadoPago().getEstado();
 		String nuevo = request.estado().toUpperCase(Locale.ROOT);
+		// Los estados cerrados no se reabren; desde PAGADO solo se permite anular manualmente.
 		boolean permitido = PENDIENTE.equals(actual) && List.of(PAGADO, RECHAZADO, ANULADO).contains(nuevo)
 				|| PAGADO.equals(actual) && ANULADO.equals(nuevo);
 		if (!permitido) {
@@ -138,6 +150,7 @@ public class PagoService extends CrudService<Pago, String, PagoDTORequest, PagoD
 		String folio = viaje.getFolio();
 		String token = viaje.getSolicitante().getUsuario().getTokenFcm();
 		Map<String, String> datos = Map.of("tipo", "VIAJE", "folio", folio);
+		// Anular el pago solo cancela el traslado mientras aún no haya empezado.
 		if (ANULADO.equals(nuevo) && List.of(ViajeService.PENDIENTE, ViajeService.ASIGNADO)
 				.contains(viaje.getEstado().getNombreEstado())) {
 			viaje.setEstado(estadoSolicitudRepository.findByNombreEstado(ViajeService.CANCELADO)
@@ -159,16 +172,19 @@ public class PagoService extends CrudService<Pago, String, PagoDTORequest, PagoD
 
 	@Override
 	@Transactional(readOnly = true)
+	// Lista pagos ligados a viajes con los folios más altos primero.
 	public List<PagoDTOResponse> listar() {
 		return pagosPorFolioDescendente(viajeRepository.findByPagoIsNotNull());
 	}
 
 	@Transactional(readOnly = true)
+	// Devuelve pagos de los viajes propios del cliente, sin incluir los de otras cuentas.
 	public List<PagoDTOResponse> listarDeSolicitante(String correo) {
 		Solicitante solicitante = solicitanteService.buscarOFallar(correo);
 		return pagosPorFolioDescendente(viajeRepository.findBySolicitanteIdUsuario(solicitante.getIdUsuario()));
 	}
 
+	// Quita viajes sin pago y ordena por número de folio, no alfabéticamente.
 	private List<PagoDTOResponse> pagosPorFolioDescendente(List<Viaje> viajes) {
 		return viajes.stream()
 				.filter(viaje -> viaje.getPago() != null)
@@ -177,16 +193,19 @@ public class PagoService extends CrudService<Pago, String, PagoDTORequest, PagoD
 				.toList();
 	}
 
+	// Anula lo pendiente o devuelve la mitad de lo pagado, redondeada hacia abajo.
 	void cancelarPorSolicitante(Pago pago) {
 		String actual = pago.getEstadoPago().getEstado();
 		if (PENDIENTE.equals(actual)) {
 			pago.setEstadoPago(estado(ANULADO));
 		} else if (PAGADO.equals(actual)) {
+			// Los montos son enteros: un total impar devuelve la mitad sin fracciones de peso.
 			pago.setMontoReembolsado(pago.getMonto() / 2);
 			pago.setEstadoPago(estado(REEMBOLSADO));
 		}
 	}
 
+	// En un viaje pagado vencido exige un monto de cero al total; en los otros casos toma el total.
 	int reembolsoDelAdministrador(Pago pago, boolean vencido, Integer fijado) {
 		if (!PAGADO.equals(pago.getEstadoPago().getEstado()) || !vencido) {
 			return pago.getMonto();
@@ -201,6 +220,7 @@ public class PagoService extends CrudService<Pago, String, PagoDTORequest, PagoD
 		return fijado;
 	}
 
+	// Anula pendientes o registra una devolución positiva; con cero conserva el pago como PAGADO.
 	void cancelarPorAdministrador(Pago pago, int reembolso) {
 		String actual = pago.getEstadoPago().getEstado();
 		if (PENDIENTE.equals(actual)) {
@@ -211,11 +231,13 @@ public class PagoService extends CrudService<Pago, String, PagoDTORequest, PagoD
 		}
 	}
 
+	// Busca el estado del catálogo; si falta, los datos iniciales de la base están incompletos.
 	private EstadoPago estado(String nombre) {
 		return estadoPagoRepository.findByEstado(nombre)
 				.orElseThrow(() -> new IllegalStateException("Falta el estado de pago " + nombre));
 	}
 
+	// Devuelve 400 si la opción no existe en el catálogo del servidor.
 	private static ResponseStatusException catalogoInvalido(String catalogo, Object valor) {
 		return new ResponseStatusException(HttpStatus.BAD_REQUEST, "No existe el " + catalogo + " " + valor);
 	}

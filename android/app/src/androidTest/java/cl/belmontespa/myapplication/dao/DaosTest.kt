@@ -1,3 +1,9 @@
+/*
+ * Comprueba las lecturas, escrituras y relaciones de la base local Room.
+ * Se ejecuta en un teléfono o emulador: puede usar Android, Room y la interfaz real.
+ * Cada @Test es un caso independiente. Primero prepara datos, luego ejecuta una acción y finalmente
+ * comprueba el resultado.
+ */
 package cl.belmontespa.myapplication.dao
 
 import android.database.sqlite.SQLiteConstraintException
@@ -30,6 +36,7 @@ class DaosTest {
 
     private lateinit var db: AppDatabase
 
+    // Antes de cada caso prepara los objetos y ajustes que necesita esta prueba.
     @Before
     fun crearBase() {
         db = Room.inMemoryDatabaseBuilder(
@@ -38,13 +45,16 @@ class DaosTest {
         ).build()
     }
 
+    // Después de cada caso restaura los ajustes y libera los recursos para no afectar al siguiente.
     @After
     fun cerrarBase() = db.close()
 
     @Test
+    // Espera aquí a que termine la operación suspendida; así la preparación o la comprobación queda completa.
     fun laPkRechazaUnCorreoRepetido() = runBlocking {
         db.usuarioDao().insertar(usuario("ireyes@belmontespa.cl"))
         val error = runCatching { db.usuarioDao().insertar(usuario("ireyes@belmontespa.cl")) }.exceptionOrNull()
+        // Estas comprobaciones comparan el resultado con lo esperado y detienen la prueba si no coincide.
         assertTrue(error is SQLiteConstraintException)
     }
 
@@ -83,6 +93,7 @@ class DaosTest {
 
     @Test
     fun observarEmiteElViajeConSusPasajerosAlGuardarlo() = runBlocking {
+        // Inicia una operación que puede coincidir con otra; así se comprueba lo que ocurre antes de que ambas terminen.
         val siguiente = async { withTimeout(5_000) { db.viajeDao().observar("TR-1042").first { it != null } } }
         guardarViaje(1042, pasajeros = listOf("Constanza Ríos", "Tomás Vidal"))
         val viaje = siguiente.await()!!

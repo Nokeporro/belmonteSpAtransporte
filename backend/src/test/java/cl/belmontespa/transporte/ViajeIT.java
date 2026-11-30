@@ -1,3 +1,9 @@
+/*
+ * Comprueba la creación, consulta y actualización de viajes.
+ * IT significa prueba de integración: recorre varias capas y usa la base de datos de pruebas.
+ * Cada @Test es un caso independiente. Primero prepara datos, luego ejecuta una acción y finalmente
+ * comprueba el resultado.
+ */
 package cl.belmontespa.transporte;
 
 import static org.assertj.core.api.Assertions.assertThat;
@@ -36,6 +42,7 @@ class ViajeIT extends IntegrationTest {
 			Cuenta solicitante = api.solicitante();
 			String folio = api.viaje(solicitante);
 			Resp viaje = ver(folio);
+			// Compara el resultado real con lo esperado; cualquier diferencia hace fallar la prueba.
 			assertThat(folio).matches("TR-[1-9][0-9]{3,}");
 			assertThat(viaje.texto("$.estado")).isEqualTo("PENDIENTE");
 			assertThat(viaje.texto("$.correoSolicitante")).isEqualTo(solicitante.correo());

@@ -1,3 +1,9 @@
+/*
+ * Comprueba el guardado, la lectura y el vencimiento de la sesión del usuario.
+ * Se ejecuta en la JVM, sin arrancar un teléfono; los colaboradores se simulan cuando hace falta.
+ * Cada @Test es un caso independiente. Primero prepara datos, luego ejecuta una acción y finalmente
+ * comprueba el resultado.
+ */
 package cl.belmontespa.myapplication.session
 
 import androidx.datastore.core.DataStore
@@ -28,9 +34,11 @@ class SesionStoreTest {
     fun sinDatosAbreSinSesion() = runTest {
         val store = SesionStore(
             PreferenciasEnMemoria(),
+            // Fija la hora de este escenario para repetir exactamente las mismas condiciones de vigencia y horarios.
             Clock.fixed(Instant.EPOCH, ZoneOffset.UTC),
         )
 
+        // Estas comprobaciones comparan el resultado con lo esperado y detienen la prueba si no coincide.
         assertEquals(EstadoSesion.SinSesion, store.estado.first())
     }
 
@@ -95,6 +103,7 @@ class SesionStoreTest {
         assertEquals(EstadoSesion.Autenticada(sesion), normal.estado.first())
         assertEquals(EstadoSesion.Temporal(sesion), temporal.estado.first())
 
+        // Adelanta el reloj de prueba sin esperar ese tiempo en la vida real.
         advanceTimeBy(1_000)
 
         assertEquals(EstadoSesion.SinSesion, normal.estado.first())

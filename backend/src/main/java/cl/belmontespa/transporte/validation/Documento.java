@@ -4,9 +4,13 @@ import java.util.Locale;
 import org.springframework.http.HttpStatus;
 import org.springframework.web.server.ResponseStatusException;
 
+/**
+ * Limpia y valida RUT o pasaporte del pasajero antes de calcular la huella de su documento.
+ */
 public final class Documento {
     private Documento() {}
 
+    // Quita separadores, unifica mayúsculas y aplica las reglas específicas de RUT o pasaporte.
     public static String normalizar(String tipo, String dni) {
         String normalizado = dni == null ? "" : dni.replaceAll("[.\\-\\s]", "").toUpperCase(Locale.ROOT);
         if ("RUT".equals(tipo)) {

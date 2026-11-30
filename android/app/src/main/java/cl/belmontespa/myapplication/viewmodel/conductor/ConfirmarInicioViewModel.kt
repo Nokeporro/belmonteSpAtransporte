@@ -24,6 +24,7 @@ import kotlinx.coroutines.flow.catch
 import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
 
+// Datos que la pantalla observa: valores del formulario, carga, resultado y avisos.
 data class ConfirmarInicioUiState(
     val cargando: Boolean = true,
     val viaje: Viaje? = null,
@@ -38,18 +39,23 @@ data class ConfirmarInicioUiState(
     val disponibleDesde: LocalDateTime? get() = viaje?.takeIf { inicio == Inicio.ANTES_DE_LA_VENTANA }?.disponibleDesde()
 }
 
+/** Prepara la confirmación de inicio, la ventana horaria y el aviso de pasajeros que aún no abordan.
+ * El ViewModel conserva estos datos cuando se redibuja la pantalla; la vista solo muestra el estado y envía acciones.
+ */
 class ConfirmarInicioViewModel @JvmOverloads constructor(
     application: Application,
     private val viajes: ViajeRepository = ViajeRepository(application),
     private val clock: Clock = Reloj.santiago,
 ) : AndroidViewModel(application) {
 
+    // Solo esta clase cambia _estado; la pantalla recibe una versión de solo lectura y se actualiza al cambiar.
     private val _estado = MutableStateFlow(ConfirmarInicioUiState())
     val estado: StateFlow<ConfirmarInicioUiState> = _estado.asStateFlow()
 
     private var folio: String? = null
     private var observacion: Job? = null
 
+    // Prepara el viaje del folio indicado y comienza a observarlo y refrescarlo.
     fun cargar(folio: String) {
         if (folio == this.folio) return
         this.folio = folio
@@ -57,15 +63,18 @@ class ConfirmarInicioViewModel @JvmOverloads constructor(
         iniciar()
     }
 
+    // Vuelve a consultar los datos que usa la pantalla.
     fun actualizar() {
         _estado.update { it.copy(error = null) }
         iniciar()
     }
 
+    // Actualiza la información que puede haber cambiado mientras la pantalla no estaba visible.
     fun alVolverAPrimerPlano() {
         _estado.update { actual -> actual.viaje?.let { actual.derivado(it) } ?: actual }
     }
 
+    // Solicita pasar a En curso; también permite avanzar si el cambio queda guardado para enviarlo después.
     fun confirmar() {
         val folio = folio ?: return
         if (!_estado.value.puedeIniciar) return
@@ -82,6 +91,7 @@ class ConfirmarInicioViewModel @JvmOverloads constructor(
         }
     }
 
+    // Sustituye la escucha del viaje, calcula la información de inicio y pide una actualización al servidor.
     private fun iniciar() {
         val folio = folio ?: return
         observacion?.cancel()
@@ -102,6 +112,7 @@ class ConfirmarInicioViewModel @JvmOverloads constructor(
         refrescar()
     }
 
+    // Solicita el viaje reciente y muestra un aviso si no se pudo actualizar.
     private fun refrescar() {
         val folio = folio ?: return
         viewModelScope.launch {
@@ -110,6 +121,7 @@ class ConfirmarInicioViewModel @JvmOverloads constructor(
         }
     }
 
+    // Calcula pasajeros faltantes y si la hora actual permite iniciar, usando también un cambio local pendiente.
     private fun ConfirmarInicioUiState.derivado(viaje: Viaje): ConfirmarInicioUiState = copy(
         viaje = viaje,
         faltan = viaje.arqueo()?.faltan?.size ?: 0,

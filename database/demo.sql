@@ -30,6 +30,7 @@
 -- lo fija en .env.demo), el mismo valor debe pasarse al cargar, o el abordaje no encontrará a nadie:
 --   mariadb ... --init-command="SET @dni_secret='<DNI_SECRET>'" belmonte < database/demo.sql
 
+-- La carga usa texto Unicode; las variables que siguen comparten la misma hora y claves ficticias durante todo el archivo.
 SET NAMES utf8mb4;
 -- Las fechas del backend son de America/Santiago (DB_TIME_ZONE); con otra zona los viajes relativos a
 -- NOW() quedarían fuera de la ventana de inicio de ±1 h.
@@ -58,6 +59,7 @@ TRUNCATE TABLE usuario_rol_activo;
 TRUNCATE TABLE usuario;
 TRUNCATE TABLE empresa;
 TRUNCATE TABLE ubicacion;
+-- Vuelve a exigir las relaciones entre tablas antes de insertar los datos nuevos.
 SET FOREIGN_KEY_CHECKS = 1;
 
 -- bi_viaje asigna TR-{siguiente}; los folios de la demostración parten en TR-1001.

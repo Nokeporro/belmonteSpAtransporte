@@ -8,12 +8,14 @@ import cl.belmontespa.myapplication.model.ErrorApp
 import cl.belmontespa.myapplication.model.MotivoSinPermiso
 
 
+// Usa el mensaje específico de un conflicto o el texto traducido del tipo de error.
 @Composable
 fun ErrorApp.texto(): String = when (this) {
     is ErrorApp.Conflicto -> mensaje
     else -> stringResource(mensajeRes())
 }
 
+// Convierte los errores de la app en textos visibles, incluidos los motivos de acceso denegado.
 @StringRes
 fun ErrorApp.mensajeRes(): Int = when (this) {
     ErrorApp.SinConexion -> R.string.error_sin_conexion

@@ -1,3 +1,9 @@
+/*
+ * Comprueba la conversión de un lugar de Google a una ubicación utilizable.
+ * Se ejecuta en la JVM, sin arrancar un teléfono; los colaboradores se simulan cuando hace falta.
+ * Cada @Test es un caso independiente. Primero prepara datos, luego ejecuta una acción y finalmente
+ * comprueba el resultado.
+ */
 package cl.belmontespa.myapplication.lugares
 
 import cl.belmontespa.myapplication.model.Ubicacion
@@ -31,6 +37,7 @@ class LugarCrudoTest {
             ),
         )
 
+        // Estas comprobaciones comparan el resultado con lo esperado y detienen la prueba si no coincide.
         assertEquals(
             Ubicacion("Aeropuerto Internacional Arturo Merino Benítez", "Pudahuel", "Región Metropolitana de Santiago", -33.4372, -70.6506),
             aeropuerto.aUbicacion(),

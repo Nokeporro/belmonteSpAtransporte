@@ -1,3 +1,9 @@
+/*
+ * Comprueba la consulta actualizada del viaje que ve el administrador.
+ * Se ejecuta en la JVM, sin arrancar un teléfono; los colaboradores se simulan cuando hace falta.
+ * Cada @Test es un caso independiente. Primero prepara datos, luego ejecuta una acción y finalmente
+ * comprueba el resultado.
+ */
 package cl.belmontespa.myapplication.viewmodel.administrador
 
 import cl.belmontespa.myapplication.model.ErrorApp
@@ -19,21 +25,29 @@ import org.junit.Test
 
 @OptIn(ExperimentalCoroutinesApi::class)
 class DetalleSolicitudAdminViewModelTest {
+    // Este ejecutor usa el reloj de pruebas: las tareas avanzan cuando el caso lo indica.
     private val dispatcher = StandardTestDispatcher()
     private lateinit var repos: ReposP1Falsos
     private lateinit var vm: DetalleSolicitudAdminViewModel
 
+    // Antes de cada caso prepara los objetos y ajustes que necesita esta prueba.
     @Before fun preparar() {
+        // El hilo principal se sustituye por uno controlado: la prueba decide cuándo avanza el trabajo pendiente.
         Dispatchers.setMain(dispatcher)
         repos = ReposP1Falsos()
         repos.viajeActual.value = viajeDePrueba(LocalDateTime.of(2026, 11, 15, 15, 0))
         vm = DetalleSolicitudAdminViewModel(aplicacionFalsa(), repos.viajes, repos.pagos)
     }
+    // Se devuelve el hilo principal a su estado anterior para no afectar las pruebas siguientes.
+    // Después de cada caso restaura los ajustes y libera los recursos para no afectar al siguiente.
     @After fun cerrar() { Dispatchers.resetMain() }
 
+    // El caso usa corrutinas y un reloj de pruebas para controlar las esperas sin bloquear tiempo real.
     @Test fun abrirYReintentarConsultanElServidorAntesDeMostrarElDetalle() = runTest(dispatcher) {
         val folio = repos.viajeActual.value!!.folio
+        // Ejecuta las tareas pendientes de este instante del reloj de prueba, para poder revisar el resultado.
         vm.cargar(folio); runCurrent()
+        // Estas comprobaciones comparan el resultado con lo esperado y detienen la prueba si no coincide.
         assertNotNull(vm.estado.value.viaje)
         repos.errorRefrescoViaje = ErrorApp.SinConexion
         vm.reintentar(); runCurrent()

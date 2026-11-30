@@ -1,3 +1,9 @@
+/*
+ * Comprueba las etiquetas visibles de estados y los controles que se ofrecen.
+ * Se ejecuta en la JVM, sin arrancar un teléfono; los colaboradores se simulan cuando hace falta.
+ * Cada @Test es un caso independiente. Primero prepara datos, luego ejecuta una acción y finalmente
+ * comprueba el resultado.
+ */
 package cl.belmontespa.myapplication.view.components
 
 import cl.belmontespa.myapplication.R
@@ -11,6 +17,7 @@ class EtiquetasTest {
     @Test
     fun conductorInactivoReemplazaSuEstado() {
         EstadoConductor.entries.forEach { estado ->
+            // Estas comprobaciones comparan el resultado con lo esperado y detienen la prueba si no coincide.
             assertEquals(
                 R.string.etiqueta_inactivo,
                 estado.etiqueta(activo = false),

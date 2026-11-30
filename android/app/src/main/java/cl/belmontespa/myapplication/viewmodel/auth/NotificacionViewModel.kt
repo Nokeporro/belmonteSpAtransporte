@@ -18,6 +18,7 @@ import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
 
+// Datos que la pantalla observa: valores del formulario, carga, resultado y avisos.
 data class NotificacionUiState(
     val cuenta: Cuenta? = null,
     val viajes: List<Viaje> = emptyList(),
@@ -25,17 +26,22 @@ data class NotificacionUiState(
     val error: ErrorApp? = null,
 )
 
+/** Carga el perfil y los viajes que usa la pantalla de avisos dentro de la app.
+ * El ViewModel conserva estos datos cuando se redibuja la pantalla; la vista solo muestra el estado y envía acciones.
+ */
 class NotificacionViewModel @JvmOverloads constructor(
     application: Application,
     private val cuentas: CuentaRepository = CuentaRepository(application),
     private val viajes: ViajeRepository = ViajeRepository(application),
 ) : AndroidViewModel(application) {
 
+    // Solo esta clase cambia _estado; la pantalla recibe una versión de solo lectura y se actualiza al cambiar.
     private val _estado = MutableStateFlow(NotificacionUiState())
     val estado: StateFlow<NotificacionUiState> = _estado.asStateFlow()
 
     private var consulta: Job? = null
 
+    // Inicia una única consulta activa y mantiene la lista actualizada mientras llegan viajes.
     fun cargar() {
         if (consulta?.isActive == true) return
         consulta = viewModelScope.launch {
@@ -51,6 +57,7 @@ class NotificacionViewModel @JvmOverloads constructor(
         }
     }
 
+    // Cancela la consulta anterior antes de volver a cargar el perfil y observar los viajes.
     fun reintentar() {
         consulta?.cancel()
         cargar()

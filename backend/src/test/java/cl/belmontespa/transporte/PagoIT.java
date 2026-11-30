@@ -1,3 +1,9 @@
+/*
+ * Comprueba los estados, montos y permisos de los pagos.
+ * IT significa prueba de integración: recorre varias capas y usa la base de datos de pruebas.
+ * Cada @Test es un caso independiente. Primero prepara datos, luego ejecuta una acción y finalmente
+ * comprueba el resultado.
+ */
 package cl.belmontespa.transporte;
 
 import static org.assertj.core.api.Assertions.assertThat;
@@ -24,6 +30,7 @@ class PagoIT extends IntegrationTest {
 		void nace() {
 			String folio = api.viaje(api.solicitante());
 			Resp pago = Api.exigir(api.pagar(api.admin(), folio, 12, "TRANSFERENCIA", 45_000), "registrar pago", 201);
+			// Compara el resultado real con lo esperado; cualquier diferencia hace fallar la prueba.
 			assertThat(pago.texto("$.hash")).hasSize(32);
 			assertThat(pago.texto("$.estadoPago")).isEqualTo("PENDIENTE");
 			assertThat(pago.entero("$.monto")).isEqualTo(45_000);

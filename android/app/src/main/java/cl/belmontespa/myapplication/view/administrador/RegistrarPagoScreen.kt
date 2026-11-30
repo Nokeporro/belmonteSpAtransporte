@@ -20,6 +20,7 @@ import cl.belmontespa.myapplication.view.components.deCampo
 import cl.belmontespa.myapplication.view.components.etiqueta
 import cl.belmontespa.myapplication.viewmodel.administrador.RegistrarPagoViewModel
 
+// Usa opciones de los catálogos y abre el detalle del pago después de registrarlo.
 @Composable
 fun RegistrarPagoScreen(
     folio: String,
@@ -27,8 +28,11 @@ fun RegistrarPagoScreen(
     onVolver: () -> Unit,
     viewModel: RegistrarPagoViewModel = viewModel(),
 ) {
+    // Observa el estado mientras la pantalla está activa; Compose vuelve a dibujar lo que cambió.
     val estado by viewModel.estado.collectAsStateWithLifecycle()
+    // Carga al entrar o cambiar de registro, sin repetir la consulta por cada redibujado.
     LaunchedEffect(folio) { viewModel.cargar(folio) }
+    // Atiende el resultado como una acción de navegación, fuera del dibujo de los componentes.
     LaunchedEffect(estado.registrado) {
         estado.registrado?.let { hash -> viewModel.consumirRegistrado(); onNavegar(PantallaDemo.DETALLE_PAGO, hash) }
     }

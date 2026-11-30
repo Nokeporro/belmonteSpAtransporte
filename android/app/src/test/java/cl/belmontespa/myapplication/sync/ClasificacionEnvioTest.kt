@@ -1,3 +1,9 @@
+/*
+ * Comprueba qué fallos de envío se reintentan y cuáles requieren intervención.
+ * Se ejecuta en la JVM, sin arrancar un teléfono; los colaboradores se simulan cuando hace falta.
+ * Cada @Test es un caso independiente. Primero prepara datos, luego ejecuta una acción y finalmente
+ * comprueba el resultado.
+ */
 package cl.belmontespa.myapplication.sync
 
 import java.io.IOException
@@ -15,6 +21,7 @@ class ClasificacionEnvioTest {
 
     @Test
     fun sinRedOTiempoAgotadoSeReintenta() {
+        // Estas comprobaciones comparan el resultado con lo esperado y detienen la prueba si no coincide.
         assertEquals(SalidaDeEnvio.REINTENTAR, clasificar(IOException("sin red")))
         assertEquals(SalidaDeEnvio.REINTENTAR, clasificar(SocketTimeoutException("tiempo agotado")))
     }

@@ -7,16 +7,21 @@ import com.google.firebase.messaging.MessagingErrorCode;
 import com.google.firebase.messaging.Notification;
 import java.util.Map;
 
+/**
+ * Adapta el contrato FcmSender a la biblioteca real de Firebase y traduce sus errores.
+ */
 public class FirebaseFcmSender implements FcmSender {
 
 	private final FirebaseMessaging messaging;
 
+	// Recibe las dependencias que necesita esta clase; el código que las usa queda en los métodos siguientes.
 	public FirebaseFcmSender(FirebaseMessaging messaging) {
 		this.messaging = messaging;
 	}
 
 	@Override
 	@SuppressWarnings("deprecation")
+	// Arma el mensaje real y distingue un token ya eliminado de otros fallos de Firebase.
 	public void enviar(String tokenFcm, String titulo, String mensaje, Map<String, String> datos) {
 		Message message = Message.builder()
 				.setToken(tokenFcm)

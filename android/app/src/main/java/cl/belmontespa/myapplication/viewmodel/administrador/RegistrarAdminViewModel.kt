@@ -20,6 +20,7 @@ import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
 
+// Datos que la pantalla observa: valores del formulario, carga, resultado y avisos.
 data class RegistrarAdminUiState(
     val nombre: String = "",
     val correo: String = "",
@@ -33,16 +34,21 @@ data class RegistrarAdminUiState(
     val aviso: Int? = null,
 )
 
+/** Crea otra cuenta de administrador y prepara la contraseña inicial que deberá cambiar al ingresar.
+ * El ViewModel conserva estos datos cuando se redibuja la pantalla; la vista solo muestra el estado y envía acciones.
+ */
 class RegistrarAdminViewModel @JvmOverloads constructor(
     application: Application,
     private val cuentas: CuentaRepository = CuentaRepository(application),
 ) : AndroidViewModel(application) {
 
+    // Solo esta clase cambia _estado; la pantalla recibe una versión de solo lectura y se actualiza al cambiar.
     private val _estado = MutableStateFlow(RegistrarAdminUiState())
     val estado: StateFlow<RegistrarAdminUiState> = _estado.asStateFlow()
 
     private var cargada = false
 
+    // Lee el perfil de quien registra para comprobar su rol antes de crear otra cuenta.
     fun cargar() {
         if (cargada) return
         cargada = true
@@ -54,19 +60,23 @@ class RegistrarAdminViewModel @JvmOverloads constructor(
         }
     }
 
+    // Repite la carga del registro actual aunque su identificador no haya cambiado.
     fun reintentar() {
         cargada = false
         cargar()
     }
 
+    // Aplica un cambio del formulario, marca que hay datos sin guardar y limpia los avisos anteriores.
     private fun editar(cambio: RegistrarAdminUiState.() -> RegistrarAdminUiState) =
         _estado.update { it.cambio().copy(modificado = true, error = null, aviso = null) }
 
+    // Los cambios de estos campos solo actualizan el formulario; se guardan cuando se confirma la acción.
     fun escribirNombre(texto: String) = editar { copy(nombre = texto) }
     fun escribirCorreo(texto: String) = editar { copy(correo = texto) }
     fun escribirTelefono(texto: String) = editar { copy(telefono = texto) }
     fun escribirPassword(texto: String) = editar { copy(password = texto) }
 
+    // Valida los datos y el rol administrador; al guardar limpia la contraseña y deja el aviso de éxito.
     fun guardar() {
         if (_estado.value.enviando) return
         _estado.update { it.copy(enviando = true, error = null, aviso = null) }

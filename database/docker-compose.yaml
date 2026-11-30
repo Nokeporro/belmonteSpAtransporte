@@ -1,4 +1,6 @@
+# Levanta los servicios de desarrollo. ${VARIABLE:-valor} permite cambiar los ajustes desde el entorno.
 services:
+  # Base de datos persistente: el volumen conserva los registros aunque se vuelva a crear el contenedor.
   mariadb:
     image: mariadb:11.4
     container_name: belmonte-mariadb
@@ -8,16 +10,20 @@ services:
       MARIADB_USER: ${DB_USER:-belmonte}
       MARIADB_PASSWORD: ${DB_PASSWORD:-belmonte_dev}
       MARIADB_ROOT_PASSWORD: ${DB_ROOT_PASSWORD:-root_dev}
+    # El puerto del equipo (3307 por defecto) se conecta al 3306 interno de MariaDB.
     ports:
       - "${DB_PORT:-3307}:3306"
+    # Docker administra este almacenamiento fuera del ciclo de vida del contenedor.
     volumes:
       - belmonte_mariadb_data:/var/lib/mysql
+    # Comprueba que la base esté lista para aceptar conexiones, no solo que el contenedor haya arrancado.
     healthcheck:
       test: ["CMD", "healthcheck.sh", "--connect", "--innodb_initialized"]
       interval: 5s
       timeout: 3s
       retries: 20
 
+  # Buzón de desarrollo: recibe correos por SMTP y permite leerlos desde una página local.
   mailpit:
     image: axllent/mailpit:v1.31
     container_name: belmonte-mailpit
@@ -25,6 +31,7 @@ services:
     environment:
       MP_MAX_MESSAGES: 500
     ports:
+      # Solo el propio equipo puede usar estos puertos: 1025 recibe correo y 8025 muestra el buzón.
       - "127.0.0.1:${SMTP_PORT:-1025}:1025"
       - "127.0.0.1:${SMTP_UI_PORT:-8025}:8025"
     healthcheck:

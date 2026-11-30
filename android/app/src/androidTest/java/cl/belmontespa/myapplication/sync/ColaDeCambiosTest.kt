@@ -1,3 +1,9 @@
+/*
+ * Comprueba el orden y la conservación de los cambios pendientes de enviar.
+ * Se ejecuta en un teléfono o emulador: puede usar Android, Room y la interfaz real.
+ * Cada @Test es un caso independiente. Primero prepara datos, luego ejecuta una acción y finalmente
+ * comprueba el resultado.
+ */
 package cl.belmontespa.myapplication.sync
 
 import androidx.test.ext.junit.runners.AndroidJUnit4
@@ -33,21 +39,25 @@ class ColaDeCambiosTest {
     @get:Rule
     val entorno = EntornoPruebas()
 
+    // Este servidor local devuelve respuestas elegidas por la prueba, sin llamar al backend real.
     private val servidor = MockWebServer()
     private val programador = ProgramadorFalso()
     private lateinit var viajes: ViajeRepository
 
     private val cola get() = entorno.db.operacionPendienteDao()
 
+    // Antes de cada caso prepara los objetos y ajustes que necesita esta prueba.
     @Before
     fun preparar() {
         servidor.start()
         val local = SoporteLocal(entorno.db, entorno.sesiones, Reloj.santiago, modoLocal = false, programador = programador)
         viajes = ViajeRepository(local)
+        // Espera aquí a que termine la operación suspendida; así la preparación o la comprobación queda completa.
         runBlocking { entorno.sesiones.guardar(sesionDeConductor()) }
         apuntarA(entorno.sesiones, servidor.url("/").toString())
     }
 
+    // Después de cada caso restaura los ajustes y libera los recursos para no afectar al siguiente.
     @After
     fun cerrar() {
         ApiClient.reemplazarParaPruebas(entorno.sesiones, null)
@@ -64,6 +74,7 @@ class ColaDeCambiosTest {
 
         val resultado = viajes.cambiarEstado("TR-1042", EstadoViaje.EN_CURSO)
 
+        // Estas comprobaciones comparan el resultado con lo esperado y detienen la prueba si no coincide.
         assertEquals(Resultado.Encolado, resultado)
         val operacion = operaciones().single()
         assertEquals("TR-1042", operacion.folio)
@@ -160,6 +171,7 @@ class ColaDeCambiosTest {
 
         assertEquals(Resultado.Exito(Unit), resultado)
         assertTrue(operaciones().isEmpty())
+        // Lee la petición recibida por el servidor simulado para comprobar ruta, cabeceras o contenido enviado.
         assertEquals("/api/v1/viajes/TR-1042", servidor.takeRequest().path)
         assertEquals("CANCELADO", entorno.local.viaje("TR-1042").estado)
     }

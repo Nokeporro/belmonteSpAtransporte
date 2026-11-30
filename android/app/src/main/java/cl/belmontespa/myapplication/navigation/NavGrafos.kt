@@ -57,6 +57,7 @@ import cl.belmontespa.myapplication.view.solicitante.NuevaSolicitudScreen
 import cl.belmontespa.myapplication.view.solicitante.SolicitudCanceladaScreen
 
 
+// Agrupa la sesión y las acciones de navegación que reciben las pantallas.
 class AccionesNav(
     val estado: EstadoSesion?,
     val navegar: (PantallaDemo, String) -> Unit,
@@ -64,6 +65,7 @@ class AccionesNav(
     val cerrarSesion: () -> Unit,
 )
 
+// Declara el parámetro opcional id que usan folios, correos, patentes y otros datos de las rutas.
 private val argumentoId = listOf(
     navArgument(PantallaDemo.ARGUMENTO_ID) {
         type = NavType.StringType
@@ -71,6 +73,7 @@ private val argumentoId = listOf(
     },
 )
 
+// Registra una ruta, lee su identificador y muestra el contenido solo si la sesión tiene permiso.
 private fun NavGraphBuilder.pantalla(
     pantalla: PantallaDemo,
     acciones: AccionesNav,
@@ -85,6 +88,7 @@ private fun NavGraphBuilder.pantalla(
     }
 }
 
+// Muestra el aviso de acceso denegado y ofrece volver a la pantalla anterior.
 @Composable
 private fun SinPermiso(onVolver: () -> Unit) {
     Column(Modifier.padding(24.dp)) {
@@ -93,12 +97,14 @@ private fun SinPermiso(onVolver: () -> Unit) {
     }
 }
 
+// Registra la espera inicial mientras se recupera la sesión guardada.
 fun NavGraphBuilder.pantallaInicio() {
     composable(PantallaDemo.INICIO.ruta) {
         PantallaCargando(texto = stringResource(R.string.inicio_comprobando_sesion), modifier = Modifier.statusBarsPadding())
     }
 }
 
+// Conecta las rutas de acceso, registro, cambio de contraseña y abordaje público con sus pantallas.
 fun NavGraphBuilder.grafoAcceso(a: AccionesNav) {
     navigation(startDestination = PantallaDemo.LOGIN.ruta, route = Rutas.GRAFO_ACCESO) {
         composable(PantallaDemo.LOGIN.ruta, arguments = argumentoId) { entrada ->
@@ -150,6 +156,7 @@ fun NavGraphBuilder.grafoAcceso(a: AccionesNav) {
     pantalla(PantallaDemo.DETALLE_PAGO, a) { id -> DetallePagoScreen(hash = id, onVolver = a.volver) }
 }
 
+// Agrupa el inicio del solicitante y conecta los formularios y detalles de sus solicitudes.
 fun NavGraphBuilder.grafoSolicitante(a: AccionesNav) {
     navigation(startDestination = PantallaDemo.MIS_SOLICITUDES.ruta, route = Rutas.GRAFO_SOLICITANTE) {
         composable(PantallaDemo.MIS_SOLICITUDES.ruta) { MisSolicitudesScreen(onNavegar = a.navegar) }
@@ -180,6 +187,7 @@ fun NavGraphBuilder.grafoSolicitante(a: AccionesNav) {
     }
 }
 
+// Agrupa el inicio administrativo y conecta gestión de solicitudes, flota, pagos y cuentas.
 fun NavGraphBuilder.grafoAdministrador(a: AccionesNav) {
     navigation(startDestination = PantallaDemo.SOLICITUDES.ruta, route = Rutas.GRAFO_ADMINISTRADOR) {
         composable(PantallaDemo.SOLICITUDES.ruta) { SolicitudesScreen(onNavegar = a.navegar) }
@@ -225,6 +233,7 @@ fun NavGraphBuilder.grafoAdministrador(a: AccionesNav) {
     pantalla(PantallaDemo.RECUPERAR, a) { RecuperarPasswordScreen(onVolver = a.volver) }
 }
 
+// Agrupa la agenda del conductor y conecta detalle, inicio y escenarios de demostración.
 fun NavGraphBuilder.grafoConductor(a: AccionesNav) {
     navigation(startDestination = PantallaDemo.MIS_VIAJES.ruta, route = Rutas.GRAFO_CONDUCTOR) {
         composable(PantallaDemo.MIS_VIAJES.ruta) { MisViajesScreen(onNavegar = a.navegar) }

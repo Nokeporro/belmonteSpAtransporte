@@ -9,6 +9,7 @@ import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.mapLatest
 
+// Combina cada versión del viaje con su pago; mapLatest cancela la búsqueda anterior si cambia el viaje.
 @OptIn(ExperimentalCoroutinesApi::class)
 internal fun ViajeRepository.observarConPago(folio: String, pagos: PagoRepository): Flow<Pair<Viaje?, Pago?>> =
     observarViaje(folio).mapLatest { viaje -> viaje to viaje?.hashPago?.let { hash -> pagos.obtenerPago(hash).valor() } }

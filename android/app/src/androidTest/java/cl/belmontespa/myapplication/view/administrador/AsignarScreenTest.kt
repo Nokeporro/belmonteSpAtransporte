@@ -1,3 +1,9 @@
+/*
+ * Comprueba la selección de un conductor y un vehículo que puedan atender el viaje.
+ * Se ejecuta en un teléfono o emulador: puede usar Android, Room y la interfaz real.
+ * Cada @Test es un caso independiente. Primero prepara datos, luego ejecuta una acción y finalmente
+ * comprueba el resultado.
+ */
 package cl.belmontespa.myapplication.view.administrador
 
 import androidx.compose.ui.test.assertCountEquals
@@ -30,6 +36,7 @@ import org.junit.Test
 class AsignarScreenTest {
 
     @get:Rule
+    // Esta regla monta una interfaz Compose de prueba sin necesitar el recorrido completo de navegación.
     val compose = createComposeRule()
 
     private val textos = InstrumentationRegistry.getInstrumentation().targetContext
@@ -94,8 +101,10 @@ class AsignarScreenTest {
         mostrar(base(), onConductor = { elegidos += it })
 
         compose.onNodeWithText("Jorge Lara").assertIsNotEnabled()
+        // Simula un toque del usuario; las comprobaciones posteriores revisan qué cambió en la pantalla o los datos.
         compose.onNodeWithText("Iván Reyes").assertIsEnabled().performClick()
 
+        // Estas comprobaciones comparan el resultado con lo esperado y detienen la prueba si no coincide.
         assertEquals(listOf("ivan@ejemplo.cl"), elegidos)
     }
 

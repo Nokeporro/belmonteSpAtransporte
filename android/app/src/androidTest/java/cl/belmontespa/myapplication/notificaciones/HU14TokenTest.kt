@@ -1,3 +1,9 @@
+/*
+ * Comprueba el registro del identificador del teléfono para recibir avisos.
+ * Se ejecuta en un teléfono o emulador: puede usar Android, Room y la interfaz real.
+ * Cada @Test es un caso independiente. Primero prepara datos, luego ejecuta una acción y finalmente
+ * comprueba el resultado.
+ */
 package cl.belmontespa.myapplication.notificaciones
 
 import android.content.Context
@@ -26,12 +32,14 @@ import org.junit.runner.RunWith
 @RunWith(AndroidJUnit4::class)
 class HU14TokenTest {
     @get:Rule val entorno = EntornoPruebas()
+    // Este servidor local devuelve respuestas elegidas por la prueba, sin llamar al backend real.
     private val servidor = MockWebServer()
     private val contexto: Context get() = ApplicationProvider.getApplicationContext()
     private val archivo = "hu14-prueba-${UUID.randomUUID()}"
     private lateinit var preferencias: PreferenciasNotificaciones
     private lateinit var auth: AuthRepository
 
+    // Antes de cada caso prepara los objetos y ajustes que necesita esta prueba.
     @Before fun preparar() {
         servidor.start()
         preferencias = PreferenciasNotificaciones(contexto, archivo)
@@ -41,6 +49,7 @@ class HU14TokenTest {
             ApiClient.crear(entorno.sesiones, servidor.url("/").toString()))
     }
 
+    // Después de cada caso restaura los ajustes y libera los recursos para no afectar al siguiente.
     @After fun cerrar() {
         ApiClient.reemplazarParaPruebas(entorno.sesiones, null)
         servidor.shutdown()
@@ -48,22 +57,26 @@ class HU14TokenTest {
     }
 
     private fun responderLogin(correo: String = "ana@test.cl") {
+        // Se deja preparada la respuesta que recibirá la próxima petición HTTP de la aplicación.
         servidor.enqueue(MockResponse().setHeader("Content-Type", "application/json").setBody("""
             {"accessToken":"jwt-prueba","tokenType":"Bearer","expiresIn":28800,
              "correo":"$correo","rol":"SOLICITANTE","cambioPasswordRequerido":false}
         """.trimIndent()))
     }
 
+    // Lee la petición recibida por el servidor simulado para comprobar ruta, cabeceras o contenido enviado.
     private fun leerPedido() = checkNotNull(servidor.takeRequest(5, TimeUnit.SECONDS)) {
         "El servidor simulado no recibió la petición dentro de 5 segundos"
     }
 
     private fun leerLogin() = leerPedido().let { pedido ->
+        // Estas comprobaciones comparan el resultado con lo esperado y detienen la prueba si no coincide.
         assertEquals("/api/v1/auth/login", pedido.path)
         assertNull(pedido.getHeader("Authorization"))
         ApiClient.json.decodeFromString(LoginRequest.serializer(), pedido.body.readUtf8())
     }
 
+    // Espera aquí a que termine la operación suspendida; así la preparación o la comprobación queda completa.
     @Test fun elLoginIncluyeElTokenYElLogoutLoConservaParaLaSiguienteCuenta() = runBlocking {
         preferencias.guardarToken("token-dispositivo")
         responderLogin()

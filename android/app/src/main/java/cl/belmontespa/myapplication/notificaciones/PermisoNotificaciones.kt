@@ -1,3 +1,4 @@
+// Solicita el permiso de avisos desde Compose cuando hay una sesión completa y Firebase está habilitado.
 package cl.belmontespa.myapplication.notificaciones
 
 import android.Manifest
@@ -15,10 +16,12 @@ import cl.belmontespa.myapplication.model.EstadoSesion
 import cl.belmontespa.myapplication.repository.SoporteLocal
 
 @Composable
+// Reacciona al cambio de sesión y solicita permiso solo cuando las reglas indican que todavía corresponde.
 fun PermisoNotificaciones(estado: EstadoSesion?) {
     val contexto = LocalContext.current
     val preferencias = remember(contexto) { PreferenciasNotificaciones(contexto) }
     val permiso = rememberLauncherForActivityResult(ActivityResultContracts.RequestPermission()) { }
+    // Este efecto se vuelve a evaluar al cambiar la sesión, sin pedir permiso en cada redibujo.
     LaunchedEffect(estado) {
         if (estado !is EstadoSesion.Autenticada || !notificacionesRemotasHabilitadas()) return@LaunchedEffect
         NotificacionesFirebase.preparar(contexto)
@@ -26,6 +29,7 @@ fun PermisoNotificaciones(estado: EstadoSesion?) {
             PackageManager.PERMISSION_GRANTED
         if (debePedirPermisoNotificaciones(estado, SoporteLocal.modoLocalPorDefecto,
                 BuildConfig.FIREBASE_CONFIGURADO, Build.VERSION.SDK_INT, concedido, preferencias.permisoSolicitado)) {
+            // Recuerda que ya se preguntó para evitar insistir cada vez que se abre la app.
             preferencias.marcarPermisoSolicitado()
             permiso.launch(Manifest.permission.POST_NOTIFICATIONS)
         }

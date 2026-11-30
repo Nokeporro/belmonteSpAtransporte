@@ -1,3 +1,9 @@
+/*
+ * Comprueba los avisos que recibe quien solicitó un viaje.
+ * Se ejecuta en un teléfono o emulador: puede usar Android, Room y la interfaz real.
+ * Cada @Test es un caso independiente. Primero prepara datos, luego ejecuta una acción y finalmente
+ * comprueba el resultado.
+ */
 package cl.belmontespa.myapplication.notificaciones
 
 import android.Manifest
@@ -28,6 +34,7 @@ import org.junit.Test
 
 class HU12AvisosTest {
     @get:Rule(order = 0) val entorno = EntornoPruebas()
+    // Esta regla abre la actividad y permite buscar controles y simular acciones en su interfaz Compose.
     @get:Rule(order = 1) val compose = createAndroidComposeRule<MainActivity>()
     private val contexto: Context get() = ApplicationProvider.getApplicationContext()
     private val manager get() = contexto.getSystemService(NotificationManager::class.java)
@@ -35,22 +42,26 @@ class HU12AvisosTest {
     private fun sesion(rol: Rol = Rol.SOLICITANTE) = Sesion("prueba",
         if (rol == Rol.ADMINISTRADOR) "recepcion@belmontespa.cl" else "crios@andesconsult.cl", rol, Long.MAX_VALUE)
 
+    // Antes de cada caso prepara los objetos y ajustes que necesita esta prueba.
     @Before fun preparar() {
         if (Build.VERSION.SDK_INT >= 33) InstrumentationRegistry.getInstrumentation().uiAutomation
             .grantRuntimePermission(contexto.packageName, Manifest.permission.POST_NOTIFICATIONS)
         manager.cancelAll()
         esperar(R.string.login_iniciar_sesion)
     }
+    // Después de cada caso restaura los ajustes y libera los recursos para no afectar al siguiente.
     @After fun limpiar() { manager.cancelAll() }
 
     private fun esperar(@StringRes id: Int) = esperarTexto(contexto.getString(id))
     private fun esperarTexto(texto: String) {
+        // La interfaz se actualiza de forma asíncrona: se espera esta condición antes de seguir tocando la pantalla.
         compose.waitUntil(10_000) { compose.onAllNodesWithText(texto).fetchSemanticsNodes().isNotEmpty() }
     }
     private fun abrir(aviso: AvisoPush) {
         contexto.startActivity(AvisosAndroid.intent(contexto, aviso).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK))
     }
     private fun entrar() {
+        // Espera aquí a que termine la operación suspendida; así la preparación o la comprobación queda completa.
         runBlocking { entorno.sesiones.guardar(sesion()) }
         esperar(R.string.nav_mis_solicitudes)
     }
@@ -63,6 +74,7 @@ class HU12AvisosTest {
         entrar(); abrir(aviso()); detalle()
         pressBack(); esperar(R.string.nav_mis_solicitudes)
         // Un aviso ya consumido no reaparece al recrear la actividad en otra pantalla.
+        // Simula un toque del usuario; las comprobaciones posteriores revisan qué cambió en la pantalla o los datos.
         compose.onNodeWithText(contexto.getString(R.string.nav_perfil)).performClick()
         esperar(R.string.accion_cerrar_sesion)
         compose.activityRule.scenario.recreate()
@@ -91,6 +103,7 @@ class HU12AvisosTest {
         abrir(AvisoPush.deDatos(mapOf("tipo" to "CUENTAS"))!!)
         compose.waitForIdle()
         esperar(R.string.nav_mis_solicitudes)
+        // Estas comprobaciones comparan el resultado con lo esperado y detienen la prueba si no coincide.
         assertTrue(compose.onAllNodesWithText(contexto.getString(R.string.t06_cuentas_pendientes))
             .fetchSemanticsNodes().isEmpty())
     }

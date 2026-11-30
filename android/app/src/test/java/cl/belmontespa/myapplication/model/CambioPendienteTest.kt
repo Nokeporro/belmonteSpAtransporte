@@ -1,3 +1,9 @@
+/*
+ * Comprueba los cambios que quedan esperando el envío al servidor.
+ * Se ejecuta en la JVM, sin arrancar un teléfono; los colaboradores se simulan cuando hace falta.
+ * Cada @Test es un caso independiente. Primero prepara datos, luego ejecuta una acción y finalmente
+ * comprueba el resultado.
+ */
 package cl.belmontespa.myapplication.model
 
 import java.time.LocalDateTime
@@ -24,6 +30,7 @@ class CambioPendienteTest {
     fun conUnCambioPendienteElEstadoVigenteEsElDestino() {
         val viaje = viajeDePrueba(agenda, estado = EstadoViaje.ASIGNADO, cambioPendiente = CambioPendiente(EstadoViaje.EN_CURSO))
 
+        // Estas comprobaciones comparan el resultado con lo esperado y detienen la prueba si no coincide.
         assertEquals(EstadoViaje.EN_CURSO, viaje.vigente().estado)
         assertEquals(EstadoViaje.ASIGNADO, viaje.estado)
     }

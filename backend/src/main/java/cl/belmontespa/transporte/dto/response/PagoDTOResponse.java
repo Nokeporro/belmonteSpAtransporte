@@ -3,6 +3,10 @@ package cl.belmontespa.transporte.dto.response;
 import cl.belmontespa.transporte.model.Pago;
 import java.time.LocalDateTime;
 
+/**
+ * Detalle del registro de pago con su viaje, catálogos, fecha y posible devolución.
+ * DTO es el paquete de datos que viaja entre la app y el servidor.
+ */
 public record PagoDTOResponse(
 		String hash,
 		String folio,
@@ -17,6 +21,7 @@ public record PagoDTOResponse(
 		Integer montoReembolsado
 ) {
 
+	// Copia al mensaje de salida los campos permitidos del registro y sus relaciones.
 	public static PagoDTOResponse from(Pago pago, String folio) {
 		return new PagoDTOResponse(
 				pago.getHash(),

@@ -22,12 +22,14 @@ import cl.belmontespa.myapplication.view.components.TipoBoton
 import cl.belmontespa.myapplication.view.components.estiloChip
 import cl.belmontespa.myapplication.view.components.etiqueta
 
+// Muestra cuántos viajes tiene asignados el conductor y el folio que está en curso.
 @Composable
 internal fun ResumenAgendaConductor(conductor: Conductor) {
     Text(pluralStringResource(R.plurals.asignar_viajes_asignados, conductor.viajesAsignados, conductor.viajesAsignados))
     conductor.folioEnCurso?.let { Text(stringResource(R.string.asignar_en_curso, it), style = EstilosMono.dato) }
 }
 
+// Dibuja las relaciones conductor-vehículo con capacidad y estado activo de ambos.
 @Composable
 internal fun ResumenHabilitaciones(habilitaciones: List<Habilitacion>) {
     habilitaciones.forEach { h ->
@@ -43,6 +45,7 @@ internal fun ResumenHabilitaciones(habilitaciones: List<Habilitacion>) {
     }
 }
 
+// Pide confirmación antes de activar o desactivar el registro indicado.
 @Composable
 internal fun CambioActivo(
     identificador: String,
