@@ -8,7 +8,6 @@ package cl.belmontespa.myapplication.repository.api
 
 import cl.belmontespa.myapplication.repository.dto.ActivoRequest
 import cl.belmontespa.myapplication.repository.dto.CancelarRequest
-import cl.belmontespa.myapplication.repository.dto.TokenFcmRequest
 import cl.belmontespa.myapplication.repository.dto.UsuarioRequest
 import cl.belmontespa.myapplication.repository.sesionDePrueba
 import cl.belmontespa.myapplication.repository.sesionesEnMemoria
@@ -114,26 +113,6 @@ class BelmonteApiTest {
         api().habilitaciones(null, "c@x.cl")
 
         assertEquals("/api/v1/habilitaciones-movil-conductor?correo=c%40x.cl", servidor.takeRequest().path)
-    }
-
-    @Test
-    fun elTokenDeNotificacionesSeEnviaYElServidorResponde204() = runBlocking {
-        servidor.enqueue(MockResponse().setResponseCode(204))
-
-        api().tokenFcm(TokenFcmRequest("abc"))
-
-        val pedido = servidor.takeRequest()
-        assertEquals("/api/v1/auth/token-fcm", pedido.path)
-        assertEquals("""{"tokenFcm":"abc"}""", pedido.body.readUtf8())
-    }
-
-    @Test
-    fun elCierreDeSesionAceptaUnaRespuestaVacia() = runBlocking {
-        servidor.enqueue(MockResponse().setResponseCode(204))
-
-        api().logout()
-
-        assertEquals("/api/v1/auth/logout", servidor.takeRequest().path)
     }
 
     @Test

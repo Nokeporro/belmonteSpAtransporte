@@ -2,12 +2,10 @@
 <!-- Aplica las exclusiones de datos locales tanto al respaldo en la nube como al traslado a otro teléfono. -->
 <data-extraction-rules>
     <cloud-backup>
-        <exclude domain="sharedpref" path="notificaciones.xml" />
         <exclude domain="file" path="datastore/sesion.preferences_pb" />
         <exclude domain="database" path="belmonte_local.db" />
     </cloud-backup>
     <device-transfer>
-        <exclude domain="sharedpref" path="notificaciones.xml" />
         <exclude domain="file" path="datastore/sesion.preferences_pb" />
         <exclude domain="database" path="belmonte_local.db" />
     </device-transfer>

@@ -23,22 +23,5 @@ services:
       timeout: 3s
       retries: 20
 
-  # Buzón de desarrollo: recibe correos por SMTP y permite leerlos desde una página local.
-  mailpit:
-    image: axllent/mailpit:v1.31
-    container_name: belmonte-mailpit
-    restart: unless-stopped
-    environment:
-      MP_MAX_MESSAGES: 500
-    ports:
-      # Solo el propio equipo puede usar estos puertos: 1025 recibe correo y 8025 muestra el buzón.
-      - "127.0.0.1:${SMTP_PORT:-1025}:1025"
-      - "127.0.0.1:${SMTP_UI_PORT:-8025}:8025"
-    healthcheck:
-      test: ["CMD", "/mailpit", "readyz"]
-      interval: 5s
-      timeout: 3s
-      retries: 20
-
 volumes:
   belmonte_mariadb_data:

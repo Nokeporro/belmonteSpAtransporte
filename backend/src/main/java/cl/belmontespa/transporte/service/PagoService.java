@@ -1,6 +1,5 @@
 package cl.belmontespa.transporte.service;
 
-import cl.belmontespa.transporte.client.FirebaseClient;
 import cl.belmontespa.transporte.dto.request.CambiarEstadoPagoDTORequest;
 import cl.belmontespa.transporte.dto.request.PagoDTORequest;
 import cl.belmontespa.transporte.dto.response.PagoDTOResponse;
@@ -21,7 +20,6 @@ import java.time.LocalDateTime;
 import java.util.Comparator;
 import java.util.List;
 import java.util.Locale;
-import java.util.Map;
 import java.util.Optional;
 import java.util.UUID;
 import org.springframework.data.jpa.repository.JpaRepository;
@@ -51,14 +49,13 @@ public class PagoService extends CrudService<Pago, String, PagoDTORequest, PagoD
 	private final SolicitanteService solicitanteService;
 	private final Clock clock;
 	private final EstadoSolicitudRepository estadoSolicitudRepository;
-	private final FirebaseClient firebaseClient;
 
 	// Spring entrega las dependencias compartidas al crear el servicio durante el inicio del backend.
 	public PagoService(PagoRepository pagoRepository, ViajeRepository viajeRepository,
 			EstadoPagoRepository estadoPagoRepository, BancoRepository bancoRepository,
 			MedioPagoRepository medioPagoRepository, TipoReciboRepository tipoReciboRepository,
 			SolicitanteService solicitanteService, Clock clock,
-			EstadoSolicitudRepository estadoSolicitudRepository, FirebaseClient firebaseClient) {
+			EstadoSolicitudRepository estadoSolicitudRepository) {
 		this.pagoRepository = pagoRepository;
 		this.viajeRepository = viajeRepository;
 		this.estadoPagoRepository = estadoPagoRepository;
@@ -68,7 +65,6 @@ public class PagoService extends CrudService<Pago, String, PagoDTORequest, PagoD
 		this.solicitanteService = solicitanteService;
 		this.clock = clock;
 		this.estadoSolicitudRepository = estadoSolicitudRepository;
-		this.firebaseClient = firebaseClient;
 	}
 
 	@Override
@@ -147,27 +143,13 @@ public class PagoService extends CrudService<Pago, String, PagoDTORequest, PagoD
 		if (PAGADO.equals(nuevo)) {
 			pago.setFechaPago(LocalDateTime.now(clock).withNano(0));
 		}
-		String folio = viaje.getFolio();
-		String token = viaje.getSolicitante().getUsuario().getTokenFcm();
-		Map<String, String> datos = Map.of("tipo", "VIAJE", "folio", folio);
 		// Anular el pago solo cancela el traslado mientras aún no haya empezado.
 		if (ANULADO.equals(nuevo) && List.of(ViajeService.PENDIENTE, ViajeService.ASIGNADO)
 				.contains(viaje.getEstado().getNombreEstado())) {
 			viaje.setEstado(estadoSolicitudRepository.findByNombreEstado(ViajeService.CANCELADO)
 					.orElseThrow(() -> new IllegalStateException("Falta el estado CANCELADO")));
-			firebaseClient.notificar(token, "Viaje cancelado", "Tu viaje " + folio + " fue cancelado", datos);
-			if (viaje.getConductor() != null) {
-				firebaseClient.notificar(viaje.getConductor().getUsuario().getTokenFcm(),
-						"Viaje cancelado", "El viaje " + folio + " fue cancelado", datos);
-			}
 		}
-		String etiqueta = switch (nuevo) {
-			case PAGADO -> "Pagado";
-			case RECHAZADO -> "Rechazado";
-			default -> "Anulado";
-		};
-		firebaseClient.notificar(token, "Pago del viaje " + folio, "Estado: " + etiqueta, datos);
-		return PagoDTOResponse.from(pago, folio);
+		return PagoDTOResponse.from(pago, viaje.getFolio());
 	}
 
 	@Override

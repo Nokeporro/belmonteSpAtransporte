@@ -57,31 +57,8 @@ public class AuthService {
 						: "Tu cuenta no fue aprobada. Contacta a Belmonte SpA.");
 			}
 		}
-		if (request.tokenFcm() != null && !request.tokenFcm().isBlank()) {
-			asignarTokenFcm(usuario, request.tokenFcm());
-		}
 		return new LoginDTOResponse(jwtProvider.generar(usuario.getCorreo(), rol), "Bearer",
 				jwtProvider.getExpirationSeconds(), usuario.getCorreo(), rol);
-	}
-
-	@Transactional
-	// Actualiza el destino de avisos del usuario autenticado dentro de una operación protegida.
-	public void registrarTokenFcm(String correo, String tokenFcm) {
-		Usuario usuario = usuarioRepository.bloquearPorCorreo(correo)
-				.orElseThrow(AuthService::credencialesInvalidas);
-		asignarTokenFcm(usuario, tokenFcm);
-	}
-
-	// Quita el token de otras cuentas antes de guardarlo para evitar avisos cruzados en un mismo dispositivo.
-	private void asignarTokenFcm(Usuario usuario, String tokenFcm) {
-		usuarioRepository.quitarTokenFcm(tokenFcm, usuario.getIdUsuario());
-		usuario.setTokenFcm(tokenFcm);
-	}
-
-	@Transactional
-	// Retira el destino de avisos; el JWT sigue siendo válido hasta que vence.
-	public void logout(String correo) {
-		usuarioRepository.findByCorreoIgnoreCase(correo).ifPresent(u -> u.setTokenFcm(null));
 	}
 
 	// Obtiene permisos de las tablas del servidor; una cuenta sin rol válido no puede entrar.

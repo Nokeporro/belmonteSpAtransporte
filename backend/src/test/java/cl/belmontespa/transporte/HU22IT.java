@@ -59,7 +59,6 @@ class HU22IT extends IntegrationTest {
             assertThat(respuesta.cuerpo()).doesNotContain(NUEVA, "password", "$2");
             assertThat(jdbc.queryForMap("select nombre, correo, telefono from usuario where correo = ?", correo)).isEqualTo(antes);
             assertThat(encoder.matches(NUEVA, columna(correo, "password_hash"))).isTrue();
-            assertThat(CORREO.getReceivedMessages()).isEmpty();
 
             assertThat(api.iniciarSesion(correo, Api.CLAVE).status()).isEqualTo(401);
             var login = Api.exigir(api.iniciarSesion(correo, NUEVA), "entrar con la nueva", 200);

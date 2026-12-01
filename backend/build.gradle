@@ -29,20 +29,17 @@ dependencies {
 	implementation 'org.springframework.boot:spring-boot-starter-validation'
 	implementation 'org.springframework.boot:spring-boot-starter-webmvc'
 	implementation 'org.flywaydb:flyway-mysql'
-	// Seguridad valida la sesión; Mail y Firebase permiten enviar correos y avisos al teléfono.
+	// Seguridad valida la sesión de cada petición.
 	implementation 'org.springframework.boot:spring-boot-starter-security-oauth2-resource-server'
-	implementation 'org.springframework.boot:spring-boot-starter-mail'
-	implementation 'com.google.firebase:firebase-admin:9.11.0'
 	// Lombok genera métodos repetitivos al compilar; el controlador MariaDB conecta con la base.
 	compileOnly 'org.projectlombok:lombok'
 	runtimeOnly 'org.mariadb.jdbc:mariadb-java-client'
 	annotationProcessor 'org.projectlombok:lombok'
-	// Estas herramientas levantan componentes de prueba; GreenMail simula un servidor de correo.
+	// Estas herramientas levantan componentes de prueba.
 	testImplementation 'org.springframework.boot:spring-boot-starter-data-jpa-test'
 	testImplementation 'org.springframework.boot:spring-boot-starter-flyway-test'
 	testImplementation 'org.springframework.boot:spring-boot-starter-validation-test'
 	testImplementation 'org.springframework.boot:spring-boot-starter-webmvc-test'
-	testImplementation 'com.icegreen:greenmail-junit5:2.1.14'
 	testCompileOnly 'org.projectlombok:lombok'
 	testRuntimeOnly 'org.junit.platform:junit-platform-launcher'
 	testAnnotationProcessor 'org.projectlombok:lombok'

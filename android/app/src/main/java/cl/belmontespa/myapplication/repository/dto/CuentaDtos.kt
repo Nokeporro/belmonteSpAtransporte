@@ -10,8 +10,7 @@ import java.time.LocalDateTime
 import kotlinx.serialization.Serializable
 
 @Serializable
-// El token FCM es opcional: identifica el teléfono para avisos, no sirve para iniciar sesión.
-data class LoginRequest(val correo: String, val password: String, val tokenFcm: String? = null)
+data class LoginRequest(val correo: String, val password: String)
 
 @Serializable
 data class LoginResponse(
@@ -22,9 +21,6 @@ data class LoginResponse(
     val correo: String,
     val rol: String,
 )
-
-@Serializable
-data class TokenFcmRequest(val tokenFcm: String)
 
 @Serializable
 // Cuerpo con que un administrador fija la contraseña de otra cuenta.

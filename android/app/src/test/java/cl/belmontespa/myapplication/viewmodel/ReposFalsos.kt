@@ -263,7 +263,6 @@ internal class ReposP1Falsos {
             return Resultado.Exito(Solicitante(registro.nombre, registro.correo, registro.telefono, perfil.fechaRegistro,
                 registro.razonSocial, registro.rutEmpresa, estadoRegistro))
         }
-        override suspend fun actualizarTokenFcm(token: String): Resultado<Unit> = sinUso()
         override suspend fun cerrarSesion(): Resultado<Unit> = sinUso()
     }
     val auth = AuthFalso()

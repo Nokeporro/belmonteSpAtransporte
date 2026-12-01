@@ -44,7 +44,6 @@ public class SecurityConfig {
 						.requestMatchers(POST, "/api/v1/auth/login").permitAll()
 						.requestMatchers(POST, "/api/v1/solicitantes").permitAll()
 						.requestMatchers(POST, "/api/v1/abordajes").permitAll()
-						.requestMatchers(POST, "/api/v1/auth/logout", "/api/v1/auth/token-fcm").authenticated()
 						.requestMatchers(GET, "/api/v1/catalogos").hasAnyRole(ADM, CON, SOL)
 
 						// Entrar a una ruta por rol no basta: los controladores verifican además si el recurso es propio.

@@ -21,7 +21,6 @@ import androidx.navigation.compose.currentBackStackEntryAsState
 import androidx.navigation.compose.rememberNavController
 import cl.belmontespa.myapplication.model.EstadoSesion
 import cl.belmontespa.myapplication.model.Rol
-import cl.belmontespa.myapplication.notificaciones.AvisoPush
 import kotlinx.coroutines.flow.first
 
 // Monta la navegación completa y la barra inferior según la sesión y el rol del usuario.
@@ -29,8 +28,6 @@ import kotlinx.coroutines.flow.first
 fun BelmonteApp(
     estadoSesion: EstadoSesion?,
     onCerrarSesion: () -> Unit,
-    aviso: AvisoPush? = null,
-    onAvisoAtendido: () -> Unit = {},
     navController: NavHostController = rememberNavController(),
 ) {
     val entrada by navController.currentBackStackEntryAsState()
@@ -45,8 +42,8 @@ fun BelmonteApp(
     val volver: () -> Unit = { navController.popBackStack() }
     val navegar: (PantallaDemo, String) -> Unit = { pantalla, id -> navController.irA(pantalla, id, rol) }
 
-    // Esta tarea se repite si cambia la sesión o llega un aviso; espera a que exista una ruta antes de navegar.
-    LaunchedEffect(estadoSesion, aviso) {
+    // Esta tarea se repite si cambia la sesión; espera a que exista una ruta antes de navegar.
+    LaunchedEffect(estadoSesion) {
         snapshotFlow { entrada }.first { it != null }
         val anterior = previa
         previa = estadoSesion
@@ -66,17 +63,6 @@ fun BelmonteApp(
                     }
                 }
             }
-        }
-        // El aviso se atiende recién cuando hay una sesión abierta.
-        if (estado is EstadoSesion.Autenticada && aviso != null) {
-            aviso.destino(estado)?.let { destino ->
-                val inicio = inicioDe(estado.sesion.rol)
-                navController.navigate(Rutas.grafoDe(estado.sesion.rol)) {
-                    popUpTo(navController.graph.id) { inclusive = true }
-                }
-                if (destino.pantalla != inicio) navController.navigate(destino.ruta())
-            }
-            onAvisoAtendido()
         }
     }
 
@@ -196,9 +182,6 @@ internal fun destinoPorSesion(anterior: EstadoSesion?, estado: EstadoSesion, cie
     }
     is EstadoSesion.Autenticada -> Destino(inicioDe(estado.sesion.rol))
 }
-
-// Traduce un aviso a una pantalla permitida para el rol indicado.
-internal fun destinoDeAviso(aviso: AvisoPush, rol: Rol): Destino? = aviso.destino(rol)
 
 // Define qué lista se abre primero para cada tipo de usuario.
 internal fun inicioDe(rol: Rol): PantallaDemo = when (rol) {

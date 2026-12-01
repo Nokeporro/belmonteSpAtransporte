@@ -12,7 +12,7 @@ import lombok.Setter;
 @Entity
 @Table(name = "usuario")
 /**
- * Guarda los datos comunes de una cuenta, la huella de su contraseña y el destino de sus avisos al teléfono.
+ * Guarda los datos comunes de una cuenta y la huella de su contraseña.
  * Las marcas @Entity y @Column conectan estos datos con sus tablas y columnas.
  */
 public class Usuario {
@@ -42,9 +42,5 @@ public class Usuario {
 	@Column(name = "fecha_registro", nullable = false, insertable = false, updatable = false)
 	// Fecha puesta por la base de datos; Java solo la consulta.
 	private LocalDateTime fechaRegistro;
-
-	@Column(name = "token_fcm", length = 255, unique = true)
-	// Dirección del dispositivo para avisos de Firebase; un mismo token pertenece a una sola cuenta.
-	private String tokenFcm;
 
 }

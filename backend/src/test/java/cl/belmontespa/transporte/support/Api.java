@@ -105,37 +105,16 @@ public class Api {
 	}
 
 
-	// Prueba la entrada con correo y clave; la otra variante también registra el teléfono para avisos.
+	// Prueba la entrada con correo y clave.
 	public Resp iniciarSesion(String correo, String clave) {
 		return post("/auth/login", null, """
 				{"correo":"%s","password":"%s"}""".formatted(correo, clave));
-	}
-
-	// Prueba la entrada con correo y clave; la otra variante también registra el teléfono para avisos.
-	public Resp iniciarSesion(String correo, String clave, String tokenFcm) {
-		return post("/auth/login", null, """
-				{"correo":"%s","password":"%s","tokenFcm":"%s"}""".formatted(correo, clave, tokenFcm));
 	}
 
 	// Fija la contraseña de otra cuenta como lo hace el Administrador: solo con password (RF21).
 	public Resp restablecerPassword(String token, String correo, String nueva) {
 		return put("/usuarios/" + correo, token, """
 				{"password":"%s"}""".formatted(nueva));
-	}
-
-	// Asocia una dirección ficticia de Firebase a esta cuenta para poder comprobar sus avisos.
-	public String dispositivo(Cuenta cuenta) {
-		String tokenFcm = "fcm-" + cuenta.correo();
-		exigir(iniciarSesion(cuenta.correo(), CLAVE, tokenFcm), "registrar dispositivo de " + cuenta.correo(), 200);
-		return tokenFcm;
-	}
-
-	// Prepara un destinatario ficticio para los avisos del administrador inicial.
-	public String dispositivoDelAdministrador() {
-		admin();
-		String tokenFcm = "fcm-" + ADMIN_CORREO;
-		exigir(iniciarSesion(ADMIN_CORREO, ADMIN_CLAVE, tokenFcm), "registrar dispositivo del administrador", 200);
-		return tokenFcm;
 	}
 
 	// Inicia sesión correctamente y devuelve el comprobante de acceso que usarán las siguientes llamadas.

@@ -24,7 +24,7 @@ import org.springframework.dao.DataIntegrityViolationException;
 import org.springframework.jdbc.core.JdbcTemplate;
 import org.springframework.security.crypto.bcrypt.BCryptPasswordEncoder;
 
-@DisplayName("Migraciones: la cadena completa, V4 a V6 sobre una base con datos")
+@DisplayName("Migraciones: la cadena completa, V4 a V7 sobre una base con datos")
 class MigracionesIT extends IntegrationTest {
 
 	@Autowired
@@ -83,16 +83,16 @@ class MigracionesIT extends IntegrationTest {
 		// Compara el resultado real con lo esperado; cualquier diferencia hace fallar la prueba.
 		assertThat(flyway.info().pending()).isEmpty();
 		assertThat(flyway.info().applied()).extracting(m -> m.getVersion().getVersion())
-				.contains("1", "2", "3", "4", "5", "6");
+				.contains("1", "2", "3", "4", "5", "6", "7");
 
 		assertThat(existeColumna("usuario", "password_temporal_hash")).isFalse();
 		assertThat(existeColumna("usuario", "password_temporal_expira")).isFalse();
+		assertThat(existeColumna("usuario", "token_fcm")).isFalse();
 		assertThat(existeColumna("solicitante", "estado_solicitante_id")).isTrue();
 		assertThat(existeColumna("conductor", "activo")).isTrue();
 		assertThat(existeColumna("movil", "activo")).isTrue();
 		assertThat(existeColumna("pago", "monto_reembolsado")).isTrue();
 		assertThat(admiteNull("pago", "fecha_pago")).isTrue();
-		assertThat(esUnica("usuario", "token_fcm")).isTrue();
 		assertThat(esUnica("viaje", "pago_id")).isTrue();
 		assertThat(existeColumna("viaje", "motivo")).isTrue();
 		assertThat(existeColumna("detalle_viaje_pasajero", "fh_abordaje")).isTrue();
@@ -127,9 +127,12 @@ class MigracionesIT extends IntegrationTest {
 		cuentaDeV5("con-pendiente@mig.cl", "hash-propio", "hash-pendiente", LocalDateTime.now().plusHours(1));
 		cuentaDeV5("normal@mig.cl", "hash-normal", null, null);
 		cuentaDeV5("sin-clave@mig.cl", "*", null, null);
+		// Una base en V5 también puede traer tokens de push, que V7 descarta sin tocar las cuentas.
+		jdbc.update("UPDATE usuario SET token_fcm = 'token-antiguo' WHERE correo = 'normal@mig.cl'");
 
 		flyway.migrate();
 		assertThat(flyway.info().pending()).isEmpty();
+		assertThat(existeColumna("usuario", "token_fcm")).isFalse();
 
 		assertThat(valores("""
 				SELECT CONCAT(correo, '=', password_hash) FROM usuario WHERE correo LIKE '%@mig.cl'"""))
@@ -281,12 +284,10 @@ class MigracionesIT extends IntegrationTest {
 				.containsExactly("hash-temporal-de-beto");
 		assertElAdministradorInicialConservaSuClave();
 
-		assertThat(valores("SELECT token_fcm FROM usuario WHERE correo IN ('cami@mig.cl', 'dani@mig.cl')"))
-				.containsOnlyNulls();
-		assertThat(valores("SELECT token_fcm FROM usuario WHERE correo = 'eli@mig.cl'"))
-				.containsExactly("fcm-unico");
-		assertThatThrownBy(() -> jdbc.update("UPDATE usuario SET token_fcm = 'fcm-unico' WHERE correo = 'ana@mig.cl'"))
-				.isInstanceOf(DataIntegrityViolationException.class);
+		// Dos cuentas compartían token: V4 lo resuelve y V7 quita la columna sin perder ninguna cuenta.
+		assertThat(existeColumna("usuario", "token_fcm")).isFalse();
+		assertThat(valores("SELECT correo FROM usuario WHERE correo LIKE '%@mig.cl'"))
+				.containsExactlyInAnyOrder("ana@mig.cl", "beto@mig.cl", "cami@mig.cl", "dani@mig.cl", "eli@mig.cl");
 
 		assertThat(valores("SELECT nombre FROM estado_movil")).containsExactlyInAnyOrder("DISPONIBLE", "EN_USO");
 		assertThat(valores("""
@@ -358,9 +359,12 @@ class MigracionesIT extends IntegrationTest {
 	}
 
 	private long usuario(String correo, String passwordHash, String tokenFcm, boolean temporalPendiente) {
-		jdbc.update("""
-				INSERT INTO usuario (nombre, correo, password_hash, token_fcm)
-				VALUES (?, ?, ?, ?)""", correo, correo, passwordHash, tokenFcm);
+		jdbc.update("INSERT INTO usuario (nombre, correo, password_hash) VALUES (?, ?, ?)", correo, correo,
+				passwordHash);
+		if (tokenFcm != null) {
+			// La columna solo existe hasta V6: sirve para preparar datos anteriores a V7.
+			jdbc.update("UPDATE usuario SET token_fcm = ? WHERE correo = ?", tokenFcm, correo);
+		}
 		if (temporalPendiente) {
 			// La columna solo existe hasta V5: sirve para preparar datos anteriores a V6.
 			jdbc.update("UPDATE usuario SET password_temporal_expira = ? WHERE correo = ?",

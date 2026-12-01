@@ -8,13 +8,11 @@ package cl.belmontespa.transporte;
 
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
-import static org.awaitility.Awaitility.await;
 
 import cl.belmontespa.transporte.dto.request.CambiarEstadoPagoDTORequest;
 import cl.belmontespa.transporte.service.PagoService;
 import cl.belmontespa.transporte.support.Api;
 import cl.belmontespa.transporte.support.IntegrationTest;
-import java.time.Duration;
 import java.time.LocalDateTime;
 import java.util.List;
 import java.util.concurrent.Callable;
@@ -36,9 +34,6 @@ class HU20IT extends IntegrationTest {
         return api.cambiarEstadoPago(hash, api.admin(), estado);
     }
     private Api.Resp pago(String hash) { return api.get("/pagos/" + hash, api.admin()); }
-    private void esperarAvisos() {
-        await().pollDelay(Duration.ofMillis(400)).atMost(Duration.ofSeconds(5)).until(() -> true);
-    }
     private List<Integer> simultaneos(Callable<Integer> uno, Callable<Integer> dos) throws Exception {
         // Las tareas esperan esta señal para comenzar juntas y reproducir dos peticiones que compiten por los mismos datos.
         var inicio = new CountDownLatch(1);
@@ -52,11 +47,10 @@ class HU20IT extends IntegrationTest {
         }
     }
 
-    @Test void pendientePermiteLosTresDestinosYNotificaSinAlterarElMonto() {
-        var solicitante = api.solicitante(); String token = api.dispositivo(solicitante);
+    @Test void pendientePermiteLosTresDestinosSinAlterarElMonto() {
+        var solicitante = api.solicitante();
         for (String destino : List.of("PAGADO", "RECHAZADO", "ANULADO")) {
             String folio = api.viaje(solicitante), hash = api.pagarOk(folio);
-            esperarAvisos(); fcm.limpiar();
             var respuesta = Api.exigir(cambio(hash, destino.toLowerCase()), "P2", 200);
             // Compara el resultado real con lo esperado; cualquier diferencia hace fallar la prueba.
             assertThat(respuesta.texto("$.folio")).isEqualTo(folio);
@@ -66,28 +60,17 @@ class HU20IT extends IntegrationTest {
             if (destino.equals("PAGADO")) assertThat(respuesta.texto("$.fechaPago")).isNotBlank();
             else assertThat(respuesta.texto("$.fechaPago")).isNull();
             assertThat(api.estadoViaje(folio)).isEqualTo(destino.equals("ANULADO") ? "CANCELADO" : "PENDIENTE");
-            String etiqueta = destino.substring(0, 1) + destino.substring(1).toLowerCase();
-            await().atMost(Duration.ofSeconds(5)).untilAsserted(() -> assertThat(fcm.para(token))
-                    .anySatisfy(e -> {
-                        assertThat(e.titulo()).isEqualTo("Pago del viaje " + folio);
-                        assertThat(e.mensaje()).isEqualTo("Estado: " + etiqueta);
-                        assertThat(e.datos()).containsExactlyInAnyOrderEntriesOf(java.util.Map.of("tipo", "VIAJE", "folio", folio));
-                    }));
-            esperarAvisos();
-            assertThat(fcm.para(token)).hasSize(destino.equals("ANULADO") ? 2 : 1);
         }
     }
 
     @Test void pagadoSoloSeAnulaSinReembolsoYConservaAsignacionFechasYFlota() {
         var solicitante = api.solicitante(); var flota = api.flota(4);
-        String tokenSol = api.dispositivo(solicitante), tokenCon = api.dispositivo(flota.conductor());
         String folio = api.viajeAsignado(solicitante, flota), hash = api.pagarOk(folio);
         var pagado = Api.exigir(cambio(hash, "PAGADO"), "pagar", 200);
         var viaje = api.verViaje(folio);
         var conductor = api.get("/conductores/" + flota.conductor().correo(), api.admin());
         var movil = api.get("/moviles/" + flota.patente(), api.admin());
         api.vencer(folio);
-        esperarAvisos(); fcm.limpiar();
         Api.exigir(cambio(hash, "ANULADO"), "P3", 200);
         assertThat(pago(hash).texto("$.fechaPago")).isEqualTo(pagado.texto("$.fechaPago"));
         assertThat(pago(hash).texto("$.montoReembolsado")).isNull();
@@ -99,15 +82,7 @@ class HU20IT extends IntegrationTest {
         assertThat(api.get("/conductores/" + flota.conductor().correo(), api.admin()).texto("$.estadoConductor"))
                 .isEqualTo(conductor.texto("$.estadoConductor"));
         assertThat(api.get("/moviles/" + flota.patente(), api.admin()).texto("$.estadoMovil")).isEqualTo(movil.texto("$.estadoMovil"));
-        await().atMost(Duration.ofSeconds(5)).untilAsserted(() -> assertThat(fcm.envios()).hasSize(3));
-        assertThat(fcm.para(tokenCon)).singleElement().satisfies(e -> {
-            assertThat(e.titulo()).isEqualTo("Viaje cancelado");
-            assertThat(e.mensaje()).isEqualTo("El viaje " + folio + " fue cancelado");
-            assertThat(e.datos()).containsEntry("tipo", "VIAJE").containsEntry("folio", folio);
-        });
-        assertThat(fcm.para(tokenSol)).extracting(e -> e.titulo()).containsExactlyInAnyOrder("Viaje cancelado", "Pago del viaje " + folio);
         assertThat(cambio(hash, "ANULADO").status()).isEqualTo(409);
-        esperarAvisos(); assertThat(fcm.envios()).hasSize(3);
         assertThat(api.pagar(api.admin(), folio, 12, "EFECTIVO", 100).status()).isEqualTo(409);
     }
 
@@ -179,16 +154,14 @@ class HU20IT extends IntegrationTest {
         assertThat(api.estadoPago(hash)).isEqualTo("ANULADO");
     }
 
-    @Test void rollbackReviertePagoYViajeYNoEnviaPush() {
-        var solicitante = api.solicitante(); api.dispositivo(solicitante);
+    @Test void rollbackReviertePagoYViaje() {
+        var solicitante = api.solicitante();
         String folio = api.viaje(solicitante), hash = api.pagarOk(folio);
-        esperarAvisos(); fcm.limpiar();
         // Ejecuta los cambios dentro de una transacción controlada para comprobar también qué ocurre al deshacerla.
         assertThatThrownBy(() -> new TransactionTemplate(transacciones).executeWithoutResult(tx -> {
             pagos.cambiarEstado(hash, new CambiarEstadoPagoDTORequest("ANULADO"));
             throw new IllegalStateException("Revertir la operación completa");
         })).isInstanceOf(IllegalStateException.class);
-        esperarAvisos(); assertThat(fcm.envios()).isEmpty();
         assertThat(api.estadoPago(hash)).isEqualTo("PENDIENTE");
         assertThat(api.estadoViaje(folio)).isEqualTo("PENDIENTE");
     }

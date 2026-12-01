@@ -37,7 +37,6 @@ import cl.belmontespa.myapplication.view.administrador.SolicitudesScreen
 import cl.belmontespa.myapplication.view.administrador.VehiculosScreen
 import cl.belmontespa.myapplication.view.auth.CambiarPasswordScreen
 import cl.belmontespa.myapplication.view.auth.LoginScreen
-import cl.belmontespa.myapplication.view.auth.NotificacionScreen
 import cl.belmontespa.myapplication.view.auth.PerfilScreen
 import cl.belmontespa.myapplication.view.auth.RestablecerPasswordScreen
 import cl.belmontespa.myapplication.view.auth.RegistroScreen
@@ -47,7 +46,6 @@ import cl.belmontespa.myapplication.view.components.PantallaCargando
 import cl.belmontespa.myapplication.view.components.TonoAviso
 import cl.belmontespa.myapplication.view.conductor.ConfirmarInicioScreen
 import cl.belmontespa.myapplication.view.conductor.DetalleViajeScreen
-import cl.belmontespa.myapplication.view.conductor.EscenarioDemo
 import cl.belmontespa.myapplication.view.conductor.MisViajesScreen
 import cl.belmontespa.myapplication.view.solicitante.AgregarPasajeroScreen
 import cl.belmontespa.myapplication.view.solicitante.ConfirmarCancelacionScreen
@@ -147,7 +145,6 @@ fun NavGraphBuilder.grafoAcceso(a: AccionesNav) {
         AbordadoScreen(hora = id, onNavegar = a.navegar, onVolver = a.volver)
     }
     pantalla(PantallaDemo.CAMBIAR_PASSWORD, a) { CambiarPasswordScreen(onVolver = a.volver) }
-    pantalla(PantallaDemo.NOTIFICACION, a) { NotificacionScreen(onNavegar = a.navegar, onVolver = a.volver) }
     pantalla(PantallaDemo.DETALLE_PAGO, a) { id -> DetallePagoScreen(hash = id, onVolver = a.volver) }
 }
 
@@ -228,7 +225,7 @@ fun NavGraphBuilder.grafoAdministrador(a: AccionesNav) {
     pantalla(PantallaDemo.RESTABLECER, a) { RestablecerPasswordScreen(onVolver = a.volver) }
 }
 
-// Agrupa la agenda del conductor y conecta detalle, inicio y escenarios de demostración.
+// Agrupa la agenda del conductor y conecta el detalle y el inicio del viaje.
 fun NavGraphBuilder.grafoConductor(a: AccionesNav) {
     navigation(startDestination = PantallaDemo.MIS_VIAJES.ruta, route = Rutas.GRAFO_CONDUCTOR) {
         composable(PantallaDemo.MIS_VIAJES.ruta) { MisViajesScreen(onNavegar = a.navegar) }
@@ -244,12 +241,6 @@ fun NavGraphBuilder.grafoConductor(a: AccionesNav) {
     }
     pantalla(PantallaDemo.ANTES_VENTANA, a) { id ->
         DetalleViajeScreen(folio = id, onNavegar = a.navegar, onVolver = a.volver)
-    }
-    pantalla(PantallaDemo.SIN_CONEXION, a) { id ->
-        DetalleViajeScreen(folio = id, onNavegar = a.navegar, onVolver = a.volver, escenario = EscenarioDemo.SIN_CONEXION)
-    }
-    pantalla(PantallaDemo.CONFLICTO, a) { id ->
-        DetalleViajeScreen(folio = id, onNavegar = a.navegar, onVolver = a.volver, escenario = EscenarioDemo.CONFLICTO)
     }
     pantalla(PantallaDemo.CONFIRMAR_INICIO, a) { id -> ConfirmarInicioScreen(folio = id, onVolver = a.volver) }
 }

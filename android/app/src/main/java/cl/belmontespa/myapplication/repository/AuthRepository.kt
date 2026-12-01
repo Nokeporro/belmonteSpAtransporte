@@ -93,9 +93,6 @@ open class AuthRepository(private val local: SoporteLocal) {
             Resultado.Exito(aSolicitante(u))
         }
 
-    // Asocia al usuario la dirección que Firebase usa para enviar avisos a este teléfono.
-    open suspend fun actualizarTokenFcm(token: String): Resultado<Unit> = if (!local.modoLocal) remoto.actualizarTokenFcm(token) else Resultado.Exito(Unit)
-
     // Permite advertir que hay cambios sin enviar pertenecientes a un usuario distinto.
     open suspend fun hayCambiosDeOtraCuenta(correo: String): Boolean =
         !local.modoLocal && remoto.hayCambiosDeOtraCuenta(correo)

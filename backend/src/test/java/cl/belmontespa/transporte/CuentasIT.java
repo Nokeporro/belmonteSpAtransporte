@@ -226,36 +226,6 @@ class CuentasIT extends IntegrationTest {
 	}
 
 	@Nested
-	@DisplayName("Token FCM único (RF13)")
-	class TokenFcm {
-
-		private List<String> duenos(String token) {
-			return jdbc.queryForList("SELECT correo FROM usuario WHERE token_fcm = ?", String.class, token);
-		}
-
-		@Test
-		@DisplayName("un token que usaba otra cuenta pasa a la que inicia sesión después")
-		void pasaALaUltimaCuenta() {
-			Cuenta ana = api.solicitante();
-			Cuenta beto = api.solicitante();
-			String token = "fcm-compartido-" + System.nanoTime();
-			Api.exigir(api.iniciarSesion(ana.correo(), Api.CLAVE, token), "login de ana", 200);
-			Api.exigir(api.iniciarSesion(beto.correo(), Api.CLAVE, token), "login de beto", 200);
-			assertThat(duenos(token)).containsExactly(beto.correo());
-		}
-
-		@Test
-		@DisplayName("repetir el token de la misma cuenta no falla")
-		void mismaCuenta() {
-			Cuenta ana = api.solicitante();
-			String token = "fcm-propio-" + System.nanoTime();
-			Api.exigir(api.iniciarSesion(ana.correo(), Api.CLAVE, token), "primer login", 200);
-			Api.exigir(api.iniciarSesion(ana.correo(), Api.CLAVE, token), "segundo login", 200);
-			assertThat(duenos(token)).containsExactly(ana.correo());
-		}
-	}
-
-	@Nested
 	@DisplayName("Consulta de cuentas: 403 antes que 404 para no revelar qué correos existen")
 	class ConsultaDeCuentas {
 

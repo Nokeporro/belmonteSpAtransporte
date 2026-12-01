@@ -7,15 +7,14 @@ import jakarta.validation.constraints.Pattern;
 import jakarta.validation.constraints.Size;
 
 /**
- * Credenciales de acceso y token opcional del dispositivo que recibirá los avisos.
+ * Credenciales de acceso.
  * DTO es el paquete de datos que viaja entre la app y el servidor.
  */
 public record LoginDTORequest(
 		// Correo de la cuenta que se crea, consulta o modifica.
 		@NotBlank @Pattern(regexp = Reglas.CORREO) @Size(max = 150, message = Reglas.MAXIMO) String correo,
 		// Contraseña recibida para verificarla o guardar su huella, según la operación.
-		@NotBlank String password,
-		@Size(max = 255, message = Reglas.MAXIMO) String tokenFcm
+		@NotBlank String password
 ) {
 
 	// Limpia formatos de entrada antes de que se apliquen las validaciones de los campos.

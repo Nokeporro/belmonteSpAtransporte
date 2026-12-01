@@ -15,8 +15,6 @@ import cl.belmontespa.myapplication.model.disponibleDesde
 import cl.belmontespa.myapplication.model.retraso
 import cl.belmontespa.myapplication.model.ventanaDeInicio
 import cl.belmontespa.myapplication.model.vigente
-import cl.belmontespa.myapplication.notificaciones.AvisoPush
-import cl.belmontespa.myapplication.notificaciones.AvisosEntrantes
 import cl.belmontespa.myapplication.repository.ViajeRepository
 import cl.belmontespa.myapplication.util.Reloj
 import cl.belmontespa.myapplication.util.Validaciones
@@ -24,7 +22,6 @@ import cl.belmontespa.myapplication.viewmodel.administrador.CAMPO_MOTIVO
 import java.time.Clock
 import java.time.LocalDateTime
 import kotlinx.coroutines.Job
-import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
@@ -77,7 +74,6 @@ class DetalleViajeViewModel @JvmOverloads constructor(
     application: Application,
     private val viajes: ViajeRepository = ViajeRepository(application),
     private val clock: Clock = Reloj.santiago,
-    avisos: Flow<AvisoPush> = AvisosEntrantes.flujo,
 ) : AndroidViewModel(application) {
 
     // Solo esta clase cambia _estado; la pantalla recibe una versión de solo lectura y se actualiza al cambiar.
@@ -88,12 +84,6 @@ class DetalleViajeViewModel @JvmOverloads constructor(
     private var observacion: Job? = null
     // Permite saber si todavía se espera una respuesta antes de mostrar que el viaje no existe.
     private var refrescosEnCurso = 0
-
-    init {
-        viewModelScope.launch {
-            avisos.collect { aviso -> if (aviso.folio != null && aviso.folio == folio) refrescar() }
-        }
-    }
 
     // Cambia al folio indicado y reconstruye la observación del detalle.
     fun cargar(folio: String) {

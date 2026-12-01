@@ -13,7 +13,6 @@
     <string name="mapa_coordenadas_invalidas">El viaje no tiene coordenadas válidas para mostrar el mapa.</string>
     <string name="mapa_descripcion">Mapa de referencia con el origen y el destino del viaje. También puedes consultar las direcciones mediante los botones superiores.</string>
     <string name="accion_cerrar_mapa_punto">Cerrar</string>
-    <string name="canal_avisos_nombre">Avisos de viajes</string>
     <string name="app_name">Belmonte</string>
     <string name="marca" translatable="false">BELMONTE</string>
     <string name="marca_lema">Traslados corporativos</string>
@@ -199,13 +198,10 @@
     <string name="t06_detalle_pago">Detalle de pago</string>
     <string name="t06_perfil_admin">Perfil</string>
     <string name="t06_registrar_admin">Registrar administrador</string>
-    <string name="t06_notificacion">Notificación de viaje</string>
     <string name="t06_mis_viajes">Mis viajes</string>
     <string name="t06_detalle_viaje">Detalle de viaje</string>
     <string name="t06_antes_ventana">Antes del horario de inicio</string>
     <string name="t06_confirmar_inicio">Confirmar inicio</string>
-    <string name="t06_sin_conexion">Sin conexión</string>
-    <string name="t06_conflicto">Cambio en conflicto</string>
     <string name="t06_perfil_conductor">Perfil</string>
     <string name="accion_guardar">Guardar</string>
     <string name="accion_continuar">Continuar</string>
@@ -277,7 +273,7 @@
     <string name="cuenta_rechazar_confirmacion">Se rechazará a %1$s (%2$s) de %3$s. No podrá iniciar sesión. La decisión no se puede cambiar desde esta pantalla.</string>
     <string name="cuenta_revision_aprobada">Cuenta aprobada.</string>
     <string name="cuenta_revision_rechazada">Cuenta rechazada.</string>
-    <string name="cuenta_revision_demo">Modo demo: la decisión se guarda en este dispositivo; no se envían correos.</string>
+    <string name="cuenta_revision_sin_aviso">La app no avisa al Solicitante: comunícale la decisión desde tu correo institucional.</string>
     <string name="aviso_registro_aprobado">Cuenta creada. Ya puedes iniciar sesión.</string>
     <string name="aviso_registro_pendiente">Cuenta creada. Espera la aprobación de un Administrador para iniciar sesión.</string>
     <string name="aviso_guardado">Los cambios se guardaron correctamente.</string>
@@ -301,22 +297,15 @@
     <string name="aviso_solicitud_cancelada">Tu solicitud fue cancelada.</string>
     <string name="aviso_password_guardada">Tu contraseña fue actualizada.</string>
     <string name="aviso_campos_obligatorios">Completa los campos obligatorios.</string>
-    <string name="aviso_cambio_conflicto">El viaje cambió. Revisa su información antes de volver a intentar.</string>
-    <string name="aviso_sincronizacion_demo">En modo demostración los cambios se guardan en este dispositivo.</string>
-    <string name="accion_ver_viaje">Ver viaje</string>
     <string name="accion_aceptar">Aceptar</string>
     <string name="accion_pagar">Marcar pagado</string>
     <string name="accion_anular">Anular pago</string>
     <string name="accion_habilitar">Habilitar</string>
-    <string name="accion_ver_escenarios">Escenarios de demostración</string>
     <string name="filtro_todos">Todos</string>
     <string name="filtro_pendientes">Pendientes</string>
     <string name="filtro_todas">Todas</string>
-    <string name="aviso_notificacion">Hay novedades en este viaje. Revisa su detalle.</string>
     <string name="cuentas_pendientes_cantidad">Cuentas por aprobar: %1$d</string>
-    <string name="aviso_escenario_conflicto">Vista previa de un conflicto de sincronización. Puedes descartarla y volver al viaje.</string>
     <string name="accion_descartar_cambio">Descartar cambio</string>
-    <string name="notificacion_nuevo_viaje">Nuevo viaje asignado</string>
     <string name="conductor_alta_ayuda">La cuenta queda activa y disponible. Define una contraseña de 8 a 72 caracteres, con una letra y un dígito (máximo 72 bytes).</string>
     <string name="conductor_password_opcional">Deja la contraseña vacía para conservar la actual. Una nueva debe tener entre 8 y 72 caracteres, una letra y un dígito (máximo 72 bytes).</string>
     <string name="conductor_sin_habilitaciones">Este conductor aún no tiene vehículos habilitados. Habilita uno para poder asignarle viajes.</string>
@@ -346,7 +335,7 @@
     <string name="pago_confirmar_titulo">Cambiar pago a %1$s</string>
     <string name="pago_confirmar_pagado">Se registrará la fecha de pago. Después solo podrás anularlo.</string>
     <string name="pago_confirmar_rechazado">El rechazo es definitivo. No podrás volver a cambiar este pago ni reemplazarlo.</string>
-    <string name="pago_confirmar_anulado">La anulación es definitiva y no genera reembolso. Si el viaje está pendiente o asignado, también se cancelará y se avisará a sus participantes.</string>
+    <string name="pago_confirmar_anulado">La anulación es definitiva y no genera reembolso. Si el viaje está pendiente o asignado, también se cancelará.</string>
     <string name="flota_activo_guardado">Estado actualizado.</string>
     <string name="flota_activo_ayuda">Solo puedes desactivar si no hay viajes asignados o en curso. Las habilitaciones se conservan.</string>
     <string name="flota_confirmar_desactivar">¿Desactivar %1$s? Dejará de estar disponible para nuevas asignaciones. Un conductor inactivo no podrá iniciar sesión.</string>

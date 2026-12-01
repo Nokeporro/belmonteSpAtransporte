@@ -41,8 +41,7 @@ class PagoServiceCancelacionTest {
 		servicio = new PagoService(mock(PagoRepository.class), mock(ViajeRepository.class), estados,
 				mock(BancoRepository.class), mock(MedioPagoRepository.class), mock(TipoReciboRepository.class),
 				mock(SolicitanteService.class), Clock.systemUTC(),
-				mock(cl.belmontespa.transporte.repository.EstadoSolicitudRepository.class),
-				mock(cl.belmontespa.transporte.client.FirebaseClient.class));
+				mock(cl.belmontespa.transporte.repository.EstadoSolicitudRepository.class));
 	}
 
 	private static EstadoPago estado(String nombre) {

@@ -4,7 +4,7 @@ import cl.belmontespa.transporte.model.Usuario;
 import java.time.LocalDateTime;
 
 /**
- * Perfil visible de la cuenta; excluye contraseñas y tokens de avisos.
+ * Perfil visible de la cuenta; excluye las contraseñas.
  * DTO es el paquete de datos que viaja entre la app y el servidor.
  */
 public record UsuarioDTOResponse(

@@ -1,17 +1,13 @@
 package cl.belmontespa.transporte.service;
 
-import cl.belmontespa.transporte.client.EmailClient;
-import cl.belmontespa.transporte.client.FirebaseClient;
 import cl.belmontespa.transporte.dto.request.SolicitanteDTORequest;
 import cl.belmontespa.transporte.dto.response.SolicitanteDTOResponse;
 import cl.belmontespa.transporte.model.EstadoSolicitante;
 import cl.belmontespa.transporte.model.Solicitante;
 import cl.belmontespa.transporte.repository.EstadoSolicitanteRepository;
-import cl.belmontespa.transporte.repository.AdministradorRepository;
 import cl.belmontespa.transporte.repository.SolicitanteRepository;
 import cl.belmontespa.transporte.repository.UsuarioRepository;
 import java.util.List;
-import java.util.Map;
 import java.util.Optional;
 import org.springframework.data.domain.Sort;
 import org.springframework.data.jpa.repository.JpaRepository;
@@ -34,35 +30,16 @@ public class SolicitanteService
 	private final UsuarioService usuarioService;
 	private final EmpresaService empresaService;
 	private final UsuarioRepository usuarioRepository;
-	private final EmailClient emailClient;
-	private final FirebaseClient firebaseClient;
-	private final AdministradorRepository administradorRepository;
 
 	// Spring entrega las dependencias compartidas al crear el servicio durante el inicio del backend.
 	public SolicitanteService(SolicitanteRepository solicitanteRepository,
 			EstadoSolicitanteRepository estadoSolicitanteRepository, UsuarioService usuarioService,
-			EmpresaService empresaService, UsuarioRepository usuarioRepository, EmailClient emailClient,
-			FirebaseClient firebaseClient, AdministradorRepository administradorRepository) {
+			EmpresaService empresaService, UsuarioRepository usuarioRepository) {
 		this.solicitanteRepository = solicitanteRepository;
 		this.estadoSolicitanteRepository = estadoSolicitanteRepository;
 		this.usuarioService = usuarioService;
 		this.empresaService = empresaService;
 		this.usuarioRepository = usuarioRepository;
-		this.emailClient = emailClient;
-		this.firebaseClient = firebaseClient;
-		this.administradorRepository = administradorRepository;
-	}
-
-	@Override
-	@Transactional
-	// Guarda la cuenta y avisa a administración si requiere revisión.
-	public SolicitanteDTOResponse crear(SolicitanteDTORequest request) {
-		Solicitante solicitante = solicitanteRepository.saveAndFlush(nuevaEntidad(request));
-		if ("PENDIENTE".equals(solicitante.getEstadoSolicitante().getEstado())) {
-			AvisosAdministracion.notificar(administradorRepository, firebaseClient,
-					"Cuenta por aprobar", "Hay una cuenta nueva por revisar", Map.of("tipo", "CUENTAS"));
-		}
-		return aResponse(solicitante);
 	}
 
 	@Override
@@ -114,7 +91,7 @@ public class SolicitanteService
 	}
 
 	@Transactional
-	// Aprueba o rechaza solo cuentas pendientes y programa el correo con el resultado.
+	// Aprueba o rechaza solo cuentas pendientes; el Administrador comunica la decisión por su cuenta.
 	public SolicitanteDTOResponse revisar(String correo, boolean aprobado) {
 		var usuario = usuarioRepository.bloquearPorCorreo(correo)
 				.orElseThrow(() -> new ResponseStatusException(HttpStatus.NOT_FOUND));
@@ -124,7 +101,6 @@ public class SolicitanteService
 			throw new ResponseStatusException(HttpStatus.CONFLICT, "La cuenta ya fue revisada.");
 		}
 		solicitante.setEstadoSolicitante(estado(aprobado ? APROBADO : "RECHAZADO"));
-		emailClient.enviarCuentaRevisada(usuario.getCorreo(), usuario.getNombre(), solicitante.getEmpresa().getRazonSocial(), aprobado);
 		return aResponse(solicitante);
 	}
 

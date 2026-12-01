@@ -30,7 +30,6 @@ import cl.belmontespa.myapplication.repository.dto.RechazarRequest
 import cl.belmontespa.myapplication.repository.dto.RestablecerPasswordRequest
 import cl.belmontespa.myapplication.repository.dto.SolicitanteRequest
 import cl.belmontespa.myapplication.repository.dto.SolicitanteResponse
-import cl.belmontespa.myapplication.repository.dto.TokenFcmRequest
 import cl.belmontespa.myapplication.repository.dto.UsuarioRequest
 import cl.belmontespa.myapplication.repository.dto.UsuarioResponse
 import cl.belmontespa.myapplication.repository.dto.ViajeRequest
@@ -47,14 +46,6 @@ interface BelmonteApi {
     @POST("auth/login")
     // Obtiene una sesión con los permisos de la cuenta indicada.
     suspend fun login(@Body pedido: LoginRequest): LoginResponse
-
-    @POST("auth/logout")
-    // Retira del servidor la asociación del token de avisos de la sesión que sale.
-    suspend fun logout()
-
-    @POST("auth/token-fcm")
-    // Actualiza el destino de las notificaciones para la cuenta autenticada.
-    suspend fun tokenFcm(@Body pedido: TokenFcmRequest)
 
     @GET("catalogos")
     // Consulta las opciones válidas que se muestran en los formularios.

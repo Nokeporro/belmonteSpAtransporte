@@ -1,6 +1,5 @@
 package cl.belmontespa.transporte.service;
 
-import cl.belmontespa.transporte.client.FirebaseClient;
 import cl.belmontespa.transporte.dto.request.AsignarViajeDTORequest;
 import cl.belmontespa.transporte.dto.request.CambiarEstadoViajeDTORequest;
 import cl.belmontespa.transporte.dto.request.CancelarViajeDTORequest;
@@ -13,7 +12,6 @@ import cl.belmontespa.transporte.model.EstadoSolicitud;
 import cl.belmontespa.transporte.model.Movil;
 import cl.belmontespa.transporte.model.Pago;
 import cl.belmontespa.transporte.model.Viaje;
-import cl.belmontespa.transporte.repository.AdministradorRepository;
 import cl.belmontespa.transporte.repository.DetalleMovilConductorRepository;
 import cl.belmontespa.transporte.repository.DetalleViajePasajeroRepository;
 import cl.belmontespa.transporte.repository.EstadoSolicitudRepository;
@@ -23,7 +21,6 @@ import java.time.Clock;
 import java.time.LocalDate;
 import java.time.LocalDateTime;
 import java.util.List;
-import java.util.Map;
 import java.util.Locale;
 import java.util.Objects;
 import java.util.Optional;
@@ -53,34 +50,29 @@ public class ViajeService extends CrudService<Viaje, String, ViajeDTORequest, Vi
 	private final EstadoSolicitudRepository estadoSolicitudRepository;
 	private final DetalleViajePasajeroRepository detalleViajePasajeroRepository;
 	private final DetalleMovilConductorRepository detalleMovilConductorRepository;
-	private final AdministradorRepository administradorRepository;
 	private final SolicitanteService solicitanteService;
 	private final ConductorService conductorService;
 	private final MovilService movilService;
 	private final PagoService pagoService;
 	private final UbicacionService ubicacionService;
-	private final FirebaseClient firebaseClient;
 	private final EntityManager entityManager;
 	private final Clock clock;
 
 	// Spring entrega las dependencias compartidas al crear el servicio durante el inicio del backend.
 	public ViajeService(ViajeRepository viajeRepository, EstadoSolicitudRepository estadoSolicitudRepository,
 			DetalleViajePasajeroRepository detalleViajePasajeroRepository,
-			DetalleMovilConductorRepository detalleMovilConductorRepository, AdministradorRepository administradorRepository,
+			DetalleMovilConductorRepository detalleMovilConductorRepository,
 			SolicitanteService solicitanteService, ConductorService conductorService, MovilService movilService,
-			PagoService pagoService, UbicacionService ubicacionService, FirebaseClient firebaseClient,
-			EntityManager entityManager, Clock clock) {
+			PagoService pagoService, UbicacionService ubicacionService, EntityManager entityManager, Clock clock) {
 		this.viajeRepository = viajeRepository;
 		this.estadoSolicitudRepository = estadoSolicitudRepository;
 		this.detalleViajePasajeroRepository = detalleViajePasajeroRepository;
 		this.detalleMovilConductorRepository = detalleMovilConductorRepository;
-		this.administradorRepository = administradorRepository;
 		this.solicitanteService = solicitanteService;
 		this.conductorService = conductorService;
 		this.movilService = movilService;
 		this.pagoService = pagoService;
 		this.ubicacionService = ubicacionService;
-		this.firebaseClient = firebaseClient;
 		this.entityManager = entityManager;
 		this.clock = clock;
 	}
@@ -110,7 +102,7 @@ public class ViajeService extends CrudService<Viaje, String, ViajeDTORequest, Vi
 	}
 
 	@Transactional
-	// Crea una solicitud pendiente, valida aprobación, horario y recorrido y avisa a administración.
+	// Crea una solicitud pendiente tras validar la aprobación, el horario y el recorrido.
 	public ViajeDTOResponse crear(ViajeDTORequest request, String correoSolicitante) {
 		Viaje viaje = new Viaje();
 		viaje.setSolicitante(solicitanteService.buscarOFallar(correoSolicitante));
@@ -132,11 +124,10 @@ public class ViajeService extends CrudService<Viaje, String, ViajeDTORequest, Vi
 		viaje.setEstado(estado(PENDIENTE));
 		viaje.setFhAgenda(agenda);
 		viaje.setNumeroVuelo(request.numeroVuelo());
-		// Fuerza el guardado para que la base genere el folio antes de preparar respuesta y avisos.
+		// Fuerza el guardado para que la base genere el folio antes de preparar la respuesta.
 		viajeRepository.saveAndFlush(viaje);
 		// Relee folio, fecha y cantidad que la base completa automáticamente.
 		entityManager.refresh(viaje);
-		avisarAdministradores(AvisosDeViaje.nuevaSolicitud(viaje.getFolio(), viaje.getFhAgenda()));
 		return aResponse(viaje);
 	}
 
@@ -163,7 +154,7 @@ public class ViajeService extends CrudService<Viaje, String, ViajeDTORequest, Vi
 		Conductor anterior = viaje.getConductor();
 		boolean cambiaConductor = anterior == null || !anterior.getIdUsuario().equals(conductor.getIdUsuario());
 		boolean cambiaMovil = viaje.getMovil() == null || !viaje.getMovil().getIdMovil().equals(movil.getIdMovil());
-		// Repetir la asignación actual no cambia fechas ni vuelve a enviar avisos.
+		// Repetir la asignación actual no cambia nada, tampoco sus fechas.
 		if (!cambiaConductor && !cambiaMovil) {
 			return aResponse(viaje);
 		}
@@ -207,11 +198,6 @@ public class ViajeService extends CrudService<Viaje, String, ViajeDTORequest, Vi
 		if (cambiaMovil) {
 			limpiarAbordaje(viaje);
 		}
-		avisar(conductor.getUsuario().getTokenFcm(), AvisosDeViaje.nuevoViaje(viaje.getFolio(), viaje.getFhAgenda()));
-		avisar(viaje.getSolicitante().getUsuario().getTokenFcm(), AvisosDeViaje.viajeAsignado(viaje.getFolio()));
-		if (cambiaConductor && anterior != null) {
-			avisar(anterior.getUsuario().getTokenFcm(), AvisosDeViaje.viajeReasignado(viaje.getFolio()));
-		}
 		return aResponse(viaje);
 	}
 
@@ -219,17 +205,6 @@ public class ViajeService extends CrudService<Viaje, String, ViajeDTORequest, Vi
 	private void limpiarAbordaje(Viaje viaje) {
 		detalleViajePasajeroRepository.findByIdViaje(viaje.getIdViaje())
 				.forEach(detalle -> detalle.setFhAbordaje(null));
-	}
-
-	// Entrega a FirebaseClient un aviso preparado y el destino del dispositivo que lo recibirá.
-	private void avisar(String tokenFcm, AvisosDeViaje.Aviso aviso) {
-		firebaseClient.notificar(tokenFcm, aviso.titulo(), aviso.mensaje(), aviso.datos());
-	}
-
-	// Hace llegar un aviso a todas las cuentas administradoras con un dispositivo registrado.
-	private void avisarAdministradores(AvisosDeViaje.Aviso aviso) {
-		AvisosAdministracion.notificar(administradorRepository, firebaseClient,
-				aviso.titulo(), aviso.mensaje(), aviso.datos());
 	}
 
 	// Busca otro viaje activo a menos de dos horas; exactamente dos horas de separación sí se permiten.
@@ -273,7 +248,7 @@ public class ViajeService extends CrudService<Viaje, String, ViajeDTORequest, Vi
 	}
 
 	@Transactional
-	// El conductor asignado inicia o finaliza; actualiza disponibilidad de flota y avisa al cliente.
+	// El conductor asignado inicia o finaliza; actualiza la disponibilidad de la flota.
 	public ViajeDTOResponse cambiarEstado(String folio, CambiarEstadoViajeDTORequest request, String correoConductor) {
 		Viaje viaje = viajeRepository.bloquearPorFolio(folio)
 				.orElseThrow(() -> new ResponseStatusException(HttpStatus.NOT_FOUND));
@@ -297,13 +272,11 @@ public class ViajeService extends CrudService<Viaje, String, ViajeDTORequest, Vi
 					"No se puede pasar de " + actual + " a " + nuevo);
 		}
 		viaje.setEstado(estado(nuevo));
-		avisar(viaje.getSolicitante().getUsuario().getTokenFcm(),
-				AvisosDeViaje.estadoDelViaje(viaje.getFolio(), nuevo));
 		return aResponse(viaje);
 	}
 
 	@Transactional
-	// Devuelve a pendientes, guarda motivo, quita flota y avisa para volver a asignar.
+	// Devuelve a pendientes, guarda el motivo y quita la flota para volver a asignar.
 	public ViajeDTOResponse rechazar(String folio, RechazarViajeDTORequest request, String correoConductor) {
 		Viaje viaje = viajeRepository.bloquearPorFolio(folio)
 				.orElseThrow(() -> new ResponseStatusException(HttpStatus.NOT_FOUND));
@@ -318,8 +291,6 @@ public class ViajeService extends CrudService<Viaje, String, ViajeDTORequest, Vi
 		viaje.setMotivo(request.motivo());
 		viaje.setEstado(estado(PENDIENTE));
 		limpiarAbordaje(viaje);
-		avisarAdministradores(AvisosDeViaje.viajeRechazado(viaje.getFolio()));
-		avisar(viaje.getSolicitante().getUsuario().getTokenFcm(), AvisosDeViaje.viajeSinConductor(viaje.getFolio()));
 		return aResponse(viaje);
 	}
 
@@ -336,12 +307,9 @@ public class ViajeService extends CrudService<Viaje, String, ViajeDTORequest, Vi
 			throw conflicto("El viaje está vencido. Contacta al Administrador.");
 		}
 		viaje.setEstado(estado(CANCELADO));
-		// Conserva el estado para avisar del pago solo si la cancelación lo modifica.
-		String estadoPagoAnterior = estadoDelPago(viaje);
 		if (viaje.getPago() != null) {
 			pagoService.cancelarPorSolicitante(viaje.getPago());
 		}
-		avisarCancelacion(viaje, estadoPagoAnterior, false);
 		return aResponse(viaje);
 	}
 
@@ -355,39 +323,12 @@ public class ViajeService extends CrudService<Viaje, String, ViajeDTORequest, Vi
 		Pago pago = viaje.getPago();
 		int reembolso = pago == null ? 0
 				: pagoService.reembolsoDelAdministrador(pago, vencido, request.montoReembolso());
-		String estadoPagoAnterior = estadoDelPago(viaje);
 		viaje.setMotivo(request.motivo());
 		viaje.setEstado(estado(CANCELADO));
 		if (pago != null) {
 			pagoService.cancelarPorAdministrador(pago, reembolso);
 		}
-		avisarCancelacion(viaje, estadoPagoAnterior, true);
 		return aResponse(viaje);
-	}
-
-	// Obtiene el estado para comparar antes y después; null significa que no hay pago.
-	private static String estadoDelPago(Viaje viaje) {
-		return viaje.getPago() == null ? null : viaje.getPago().getEstadoPago().getEstado();
-	}
-
-	// Avisa a los afectados y notifica del pago solo si cambió su estado.
-	private void avisarCancelacion(Viaje viaje, String estadoPagoAnterior, boolean avisarAlSolicitante) {
-		String folio = viaje.getFolio();
-		Map<String, String> datos = Map.of("tipo", "VIAJE", "folio", folio);
-		String tokenSolicitante = viaje.getSolicitante().getUsuario().getTokenFcm();
-		if (avisarAlSolicitante) {
-			firebaseClient.notificar(tokenSolicitante,
-					"Viaje cancelado", "Tu viaje " + folio + " fue cancelado", datos);
-		}
-		String estadoPago = estadoDelPago(viaje);
-		if (estadoPago != null && !estadoPago.equals(estadoPagoAnterior)) {
-			firebaseClient.notificar(tokenSolicitante, "Pago del viaje " + folio,
-					"Estado: " + ("REEMBOLSADO".equals(estadoPago) ? "Reembolsado" : "Anulado"), datos);
-		}
-		if (viaje.getConductor() != null) {
-			firebaseClient.notificar(viaje.getConductor().getUsuario().getTokenFcm(),
-					"Viaje cancelado", "El viaje " + folio + " fue cancelado", datos);
-		}
 	}
 
 	@Transactional(readOnly = true)

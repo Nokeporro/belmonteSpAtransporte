@@ -8,12 +8,10 @@ package cl.belmontespa.transporte;
 
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
-import static org.awaitility.Awaitility.await;
 
 import cl.belmontespa.transporte.service.SolicitanteService;
 import cl.belmontespa.transporte.support.Api;
 import cl.belmontespa.transporte.support.IntegrationTest;
-import java.time.Duration;
 import java.util.List;
 import java.util.concurrent.CountDownLatch;
 import java.util.concurrent.Executors;
@@ -46,9 +44,6 @@ class HU27IT extends IntegrationTest {
     private Api.Resp revisar(String correo, String accion, String token) {
         return api.post("/solicitantes/" + correo + "/" + accion, token, null);
     }
-    private void esperarEnvios() {
-        await().pollDelay(Duration.ofMillis(400)).atMost(Duration.ofSeconds(5)).until(() -> true);
-    }
     private String estado(String correo) {
         return api.get("/solicitantes/" + correo, api.admin()).texto("$.estadoSolicitante");
     }
@@ -60,7 +55,7 @@ class HU27IT extends IntegrationTest {
         var lista = Api.exigir(api.get("/solicitantes?estado=PENDIENTE&ignorado=x", api.admin()), "listar pendientes", 200);
         assertThat(lista.<List<String>>json("$[?(@.rutEmpresa=='" + rut + "')].correo")).containsExactly(a, b, c, d);
         assertThat(lista.<List<String>>json("$[*].estadoSolicitante")).containsOnly("PENDIENTE");
-        assertThat(lista.cuerpo()).doesNotContain("password", "tokenFcm");
+        assertThat(lista.cuerpo()).doesNotContain("password");
         Api.exigir(revisar(a, "aprobar", api.admin()), "aprobar", 200);
         Api.exigir(revisar(b, "rechazar", api.admin()), "rechazar", 200);
         assertThat(api.get("/solicitantes?estado=PENDIENTE", api.admin()).<List<String>>json("$[*].correo")).doesNotContain(a, b).contains(c, d);
@@ -70,7 +65,7 @@ class HU27IT extends IntegrationTest {
         for (String filtro : List.of("pendiente", "OTRO", "CANCELADO")) assertThat(api.get("/solicitantes?estado=" + filtro, api.admin()).status()).isEqualTo(400);
     }
 
-    @Test void aprobarHabilitaLoginYEnviaUnSoloCorreoConEmpresaCanonica() throws Exception {
+    @Test void aprobarHabilitaLoginSinCambiarLosDatosNiLaClave() {
         String correo = pendiente();
         assertThat(api.iniciarSesion(correo, Api.CLAVE).status()).isEqualTo(403);
         String hash = jdbc.queryForObject("select password_hash from usuario where correo=?", String.class, correo);
@@ -82,31 +77,18 @@ class HU27IT extends IntegrationTest {
         }
         assertThat(jdbc.queryForObject("select password_hash from usuario where correo=?", String.class, correo)).isEqualTo(hash);
         assertThat(api.iniciarSesion(correo, Api.CLAVE).status()).isEqualTo(200);
-        assertThat(CORREO.waitForIncomingEmail(5000, 1)).isTrue(); esperarEnvios();
-        assertThat(CORREO.getReceivedMessages()).hasSize(1);
-        var mensaje = CORREO.getReceivedMessages()[0];
-        assertThat(mensaje.getAllRecipients()[0].toString()).isEqualTo(correo);
-        assertThat(mensaje.getSubject()).isEqualTo("Belmonte SpA: tu cuenta fue aprobada");
-        assertThat(((String) mensaje.getContent()).replace("\r\n", "\n").stripTrailing()).isEqualTo(
-                "Hola Persona Pendiente: tu cuenta para " + antes.texto("$.razonSocial") + " fue aprobada. Ya puedes iniciar sesión con tu correo y contraseña.\n\nBelmonte SpA");
         for (String accion : List.of("aprobar", "rechazar")) assertThat(revisar(correo, accion, api.admin()).status()).isEqualTo(409);
-        esperarEnvios(); assertThat(CORREO.getReceivedMessages()).hasSize(1); assertThat(estado(correo)).isEqualTo("APROBADO");
+        assertThat(estado(correo)).isEqualTo("APROBADO");
     }
 
-    @Test void rechazarImpideLoginEsTerminalYEnviaCorreoDeRechazo() throws Exception {
+    @Test void rechazarImpideLoginYEsTerminal() {
         String correo = pendiente();
-        var antes = api.get("/solicitantes/" + correo, api.admin());
         var respuesta = Api.exigir(revisar(correo, "rechazar", api.admin()), "rechazar", 200);
         assertThat(respuesta.texto("$.estadoSolicitante")).isEqualTo("RECHAZADO");
         var login = api.iniciarSesion(correo, Api.CLAVE);
         assertThat(login.status()).isEqualTo(403); assertThat(login.texto("$.message")).isEqualTo("Tu cuenta no fue aprobada. Contacta a Belmonte SpA.");
-        assertThat(CORREO.waitForIncomingEmail(5000, 1)).isTrue();
-        assertThat(CORREO.getReceivedMessages()[0].getSubject()).isEqualTo("Belmonte SpA: tu cuenta fue rechazada");
-        assertThat(((String) CORREO.getReceivedMessages()[0].getContent()).replace("\r\n", "\n").stripTrailing()).isEqualTo(
-                "Hola Persona Pendiente: tu cuenta para " + antes.texto("$.razonSocial") + " no fue aprobada. Si crees que es un error, contacta a Belmonte SpA.\n\nBelmonte SpA");
         assertThat(revisar(correo, "aprobar", api.admin()).status()).isEqualTo(409);
         assertThat(revisar(correo, "rechazar", api.admin()).status()).isEqualTo(409);
-        esperarEnvios(); assertThat(CORREO.getReceivedMessages()).hasSize(1);
     }
 
     @Test void soloAdministradorRevisaYListaSinCambiosAnteErroresDeAcceso() {
@@ -118,7 +100,7 @@ class HU27IT extends IntegrationTest {
         }
         assertThat(api.get("/solicitantes?estado=PENDIENTE", ajena.token()).status()).isEqualTo(403);
         assertThat(api.get("/solicitantes?estado=PENDIENTE", conductor.token()).status()).isEqualTo(403);
-        assertThat(estado(correo)).isEqualTo("PENDIENTE"); esperarEnvios(); assertThat(CORREO.getReceivedMessages()).isEmpty();
+        assertThat(estado(correo)).isEqualTo("PENDIENTE");
     }
 
     @Test void recursosInexistentesYTiposDeCuentaIncorrectosDan404YLaAprobadaInicialDa409() {
@@ -129,10 +111,9 @@ class HU27IT extends IntegrationTest {
             assertThat(revisar("admin@belmontespa.cl", accion, api.admin()).status()).isEqualTo(404);
             assertThat(revisar(aprobada.correo(), accion, api.admin()).status()).isEqualTo(409);
         }
-        esperarEnvios(); assertThat(CORREO.getReceivedMessages()).isEmpty();
     }
 
-    @Test void dosAdministradoresNoConfirmanDosDecisionesNiDuplicanCorreo() throws Exception {
+    @Test void dosAdministradoresNoConfirmanDosDecisiones() throws Exception {
         String correo = pendiente(), token = api.admin(); var inicio = new CountDownLatch(1);
         // Usa hilos separados para que las dos operaciones puedan avanzar al mismo tiempo.
         try (var hilos = Executors.newFixedThreadPool(2)) {
@@ -143,10 +124,9 @@ class HU27IT extends IntegrationTest {
             assertThat(List.of(a.get(30, TimeUnit.SECONDS), b.get(30, TimeUnit.SECONDS))).containsExactlyInAnyOrder(200, 409);
         }
         assertThat(estado(correo)).isIn("APROBADO", "RECHAZADO");
-        assertThat(CORREO.waitForIncomingEmail(5000, 1)).isTrue(); esperarEnvios(); assertThat(CORREO.getReceivedMessages()).hasSize(1);
     }
 
-    @Test void rollbackNoRevisaLaCuentaNiEnviaCorreo() {
+    @Test void rollbackNoRevisaLaCuenta() {
         String correo = pendiente();
         // Ejecuta los cambios dentro de una transacción controlada para comprobar también qué ocurre al deshacerla.
         assertThatThrownBy(() -> new TransactionTemplate(transacciones).executeWithoutResult(tx -> {
@@ -155,6 +135,6 @@ class HU27IT extends IntegrationTest {
             jdbc.update("update usuario set nombre='Cambio revertido' where correo=?", correo);
             throw new IllegalStateException("Revertir toda la revisión");
         })).isInstanceOf(IllegalStateException.class);
-        assertThat(estado(correo)).isEqualTo("PENDIENTE"); esperarEnvios(); assertThat(CORREO.getReceivedMessages()).isEmpty();
+        assertThat(estado(correo)).isEqualTo("PENDIENTE");
     }
 }

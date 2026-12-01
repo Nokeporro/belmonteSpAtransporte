@@ -11,12 +11,6 @@ val apiBaseUrlRelease = providers.gradleProperty("belmonte.apiBaseUrl")
 
 // El archivo privado de firma se indica desde propiedades locales de Gradle.
 val keystoreRelease = providers.gradleProperty("belmonte.keystore.archivo")
-// Firebase se activa solo si existe su archivo de configuración, que no se guarda en Git.
-val firebaseConfigurado = file("google-services.json").isFile
-
-if (firebaseConfigurado) {
-    apply(plugin = "com.google.gms.google-services")
-}
 
 // Identifica la app y fija las versiones de Android contra las que se compila y ejecuta.
 android {
@@ -35,10 +29,9 @@ android {
 
         testInstrumentationRunner = "androidx.test.runner.AndroidJUnitRunner"
 
-        // Estas constantes permiten elegir servidor o demostración y activar los servicios disponibles.
+        // Estas constantes permiten elegir servidor o demostración y fijar las direcciones externas.
         buildConfigField("boolean", "MODO_LOCAL", "false")
         buildConfigField("boolean", "CON_SEMILLA", "false")
-        buildConfigField("boolean", "FIREBASE_CONFIGURADO", firebaseConfigurado.toString())
         buildConfigField("String", "API_BASE_URL", "\"http://10.0.2.2:8080/\"")
         // Buscador de direcciones de OpenStreetMap; la build demo no lo consulta.
         buildConfigField("String", "NOMINATIM_URL", "\"https://nominatim.openstreetmap.org/\"")
@@ -69,12 +62,11 @@ android {
             buildConfigField("String", "API_BASE_URL", "\"${apiBaseUrlRelease.getOrElse("")}\"")
             signingConfigs.findByName("release")?.let { signingConfig = it }
         }
-        // Hereda debug, pero usa Room y su semilla en vez del backend, Firebase y la búsqueda de direcciones.
+        // Hereda debug, pero usa Room y su semilla en vez del backend y la búsqueda de direcciones.
         create("demo") {
             initWith(getByName("debug"))
             buildConfigField("boolean", "MODO_LOCAL", "true")
             buildConfigField("boolean", "CON_SEMILLA", "true")
-            buildConfigField("boolean", "FIREBASE_CONFIGURADO", "false")
             matchingFallbacks += "debug"
         }
     }
@@ -139,13 +131,11 @@ dependencies {
     implementation(libs.okhttp.logging.interceptor)
     implementation(libs.androidx.work.runtime)
 
-    // Escáner de QR y avisos enviados mediante Firebase.
+    // Escáner de códigos QR.
     implementation(libs.play.services.code.scanner)
     // Consulta visual de origen y destino; se crea únicamente al abrir «Ver mapa».
     implementation(libs.maplibre.compose)
     runtimeOnly(libs.maplibre.runtime)
-    implementation(platform(libs.firebase.bom))
-    implementation(libs.firebase.messaging)
 
     debugImplementation(libs.androidx.compose.ui.tooling)
     debugImplementation(libs.androidx.compose.ui.test.manifest)

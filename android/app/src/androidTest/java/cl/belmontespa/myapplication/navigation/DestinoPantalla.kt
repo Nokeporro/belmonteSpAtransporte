@@ -30,13 +30,11 @@ import cl.belmontespa.myapplication.view.administrador.SolicitudesScreen
 import cl.belmontespa.myapplication.view.administrador.VehiculosScreen
 import cl.belmontespa.myapplication.view.auth.CambiarPasswordScreen
 import cl.belmontespa.myapplication.view.auth.LoginScreen
-import cl.belmontespa.myapplication.view.auth.NotificacionScreen
 import cl.belmontespa.myapplication.view.auth.PerfilScreen
 import cl.belmontespa.myapplication.view.auth.RestablecerPasswordScreen
 import cl.belmontespa.myapplication.view.auth.RegistroScreen
 import cl.belmontespa.myapplication.view.conductor.ConfirmarInicioScreen
 import cl.belmontespa.myapplication.view.conductor.DetalleViajeScreen
-import cl.belmontespa.myapplication.view.conductor.EscenarioDemo
 import cl.belmontespa.myapplication.view.conductor.MisViajesScreen
 import cl.belmontespa.myapplication.view.solicitante.AgregarPasajeroScreen
 import cl.belmontespa.myapplication.view.solicitante.ConfirmarCancelacionScreen
@@ -55,7 +53,7 @@ fun DestinoPantalla(
     onCerrarSesion: () -> Unit,
     raiz: Boolean = false,
 ) {
-    // Varias variantes comparten pantalla real y cambian solo argumentos, avisos o el escenario de demostración.
+    // Varias variantes comparten pantalla real y cambian solo argumentos o avisos.
     when (pantalla) {
         PantallaDemo.LOGIN, PantallaDemo.LOGIN_DEMO, PantallaDemo.SESION_EXPIRADA -> Box(
             Modifier.fillMaxSize().testTag("pantalla_contenido"),
@@ -72,11 +70,6 @@ fun DestinoPantalla(
         PantallaDemo.MIS_VIAJES -> MisViajesScreen(onNavegar = onNavegar)
         PantallaDemo.DETALLE_VIAJE, PantallaDemo.ANTES_VENTANA -> DetalleViajeScreen(
             folio = referencia, onNavegar = onNavegar, onVolver = onVolver,
-        )
-        // Estas variantes fuerzan el aspecto sin conexión o con conflicto para poder probar sus controles.
-        PantallaDemo.SIN_CONEXION, PantallaDemo.CONFLICTO -> DetalleViajeScreen(
-            folio = referencia, onNavegar = onNavegar, onVolver = onVolver,
-            escenario = if (pantalla == PantallaDemo.SIN_CONEXION) EscenarioDemo.SIN_CONEXION else EscenarioDemo.CONFLICTO,
         )
         PantallaDemo.INICIO -> InicioScreen()
         PantallaDemo.CONFIRMAR_INICIO -> ConfirmarInicioScreen(folio = referencia, onVolver = onVolver)
@@ -96,7 +89,6 @@ fun DestinoPantalla(
             pantalla = pantalla, onNavegar = onNavegar, onVolver = onVolver.takeUnless { raiz },
             onCerrarSesion = onCerrarSesion,
         )
-        PantallaDemo.NOTIFICACION -> NotificacionScreen(onNavegar = onNavegar, onVolver = onVolver)
         PantallaDemo.MIS_SOLICITUDES -> MisSolicitudesScreen(onNavegar = onNavegar)
         PantallaDemo.NUEVA_SOLICITUD -> NuevaSolicitudScreen(onNavegar = onNavegar, onVolver = onVolver)
         PantallaDemo.DETALLE_SOLICITUD, PantallaDemo.SOLICITUD_SIN_PASAJEROS -> DetalleSolicitudScreen(

@@ -13,7 +13,6 @@ import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.lifecycle.viewmodel.compose.viewModel
-import cl.belmontespa.myapplication.BuildConfig
 import cl.belmontespa.myapplication.R
 import cl.belmontespa.myapplication.model.Rol
 import cl.belmontespa.myapplication.navigation.PantallaDemo
@@ -71,9 +70,6 @@ fun PerfilScreen(
                 Accion(R.string.t06_registrar_admin, { onNavegar(PantallaDemo.REGISTRAR_ADMIN, "") }, TipoBoton.SECUNDARIO)
                 Accion(R.string.accion_restablecer_password, { onNavegar(PantallaDemo.RESTABLECER, "") }, TipoBoton.SECUNDARIO)
                 Accion(R.string.t06_cuentas_pendientes, { onNavegar(PantallaDemo.CUENTAS_PENDIENTES, "") }, TipoBoton.SECUNDARIO)
-            }
-            if (BuildConfig.MODO_LOCAL) {
-                Accion(R.string.accion_ver_escenarios, { onNavegar(PantallaDemo.NOTIFICACION, "") }, TipoBoton.SECUNDARIO)
             }
         }
         Accion(R.string.accion_cerrar_sesion, viewModel::pedirCerrarSesion, TipoBoton.SECUNDARIO)

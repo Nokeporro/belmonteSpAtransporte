@@ -22,9 +22,9 @@ La cola sale de la auditoría del 30-11 sobre `5b7b5a4` (código, pruebas y emul
 
 ## Margen hasta el congelamiento
 
-Las estimaciones son gruesas y no están medidas; incluyen apoyo de IA. Desde C06, lo pendiente suma
-de 6,5 a 7,5 horas estimadas, y a las 07:07 del 01-12 quedaban casi 11 hasta el congelamiento, sin
-contar pausas. C01 a C05 tomaron menos de lo estimado, pero **no se promete que entre todo**.
+Las estimaciones son gruesas y no están medidas; incluyen apoyo de IA. Lo pendiente (C07 a C13) suma
+unas 4,5 horas estimadas, y a las 11:40 del 01-12 quedaban algo más de 6 hasta el congelamiento, sin
+contar pausas. C01 a C06 tomaron menos de lo estimado, pero **no se promete que entre todo**.
 
 ## Cola
 
@@ -39,7 +39,7 @@ estimación mayor y terminar a las 18:00.
 | C03 | [Deslizar para actualizar](#c03-deslizar-para-actualizar) | P1 | HU07, RF07 | 1 h | — | Hecho |
 | C04 | [Búsqueda con Nominatim y retiro de Places](#c04-búsqueda-con-nominatim-y-retiro-de-places) | P1 | HU02, RNF07 | 3 h | — | Hecho |
 | C05 | [Contraseñas](#c05-contraseñas) | P2 | HU22, HU28, RF21 | 3 a 4 h | — | Hecho |
-| C06 | [Retiro de correo y push](#c06-retiro-de-correo-y-push) | P2 | HU27, RNF07 | 2 a 3 h | 15:00 | Pendiente |
+| C06 | [Retiro de correo y push](#c06-retiro-de-correo-y-push) | P2 | HU27, RNF07 | 2 a 3 h | — | Hecho |
 | C07 | [«Ver mapa» del Conductor y URL del estilo](#c07-ver-mapa-del-conductor-y-url-del-estilo) | P3 | RNF04 | 20 min | 17:40 | Pendiente |
 | C08 | [Mensajes que no se muestran](#c08-mensajes-que-no-se-muestran) | P3 | Textos y estado | 1,5 h | 16:30 | Pendiente |
 | C09 | [Catálogos al iniciar sesión](#c09-catálogos-al-iniciar-sesión) | P3 | Sesión | 45 min | 17:15 | Pendiente |
@@ -53,11 +53,9 @@ estimación mayor y terminar a las 18:00.
 - **El código se congela a las 18:00.** No se empieza lo que no alcance a terminar.
 - Cada ajuste termina compilando, con sus pruebas en verde y con su commit. Así se puede cortar
   después de cualquiera.
-- Si C06 ya no cabe, saltar a los pequeños: C13, C07, C10, C11 y C09.
-- **C06 es indivisible** (backend y Android juntos). Si queda a medias, no entra.
+- C13, el único P2 pendiente, va antes que los P3.
 - Lo que no se haga queda declarado como pendiente en la entrega.
-- Borrar archivos (C04, C05 y C06) requiere un `rm` ejecutado por la persona: el asistente lo tiene
-  denegado.
+- Borrar archivos requiere un `rm` ejecutado por la persona: el asistente lo tiene denegado.
 
 ## Detalle de los ajustes
 
@@ -239,10 +237,10 @@ recibe una que vence a las 24 h y debe cambiarla (reproducido en el emulador).
 
 - [ ] En `android/`: `./gradlew testDebugUnitTest` y después
   `./gradlew lintDebug assembleDebug assembleDemo`.
-- [ ] Instrumentadas en el emulador ([Cómo verificar](#cómo-verificar)). Referencia del 01-12:
-  557 JVM y 320 instrumentadas (314 pasan y 6 se omiten); el número cambia con cada ajuste.
+- [ ] Instrumentadas en el emulador ([Cómo verificar](#cómo-verificar)). Referencia tras C06:
+  523 JVM y 307 instrumentadas (301 pasan y 6 se omiten); el número cambia con cada ajuste.
 - [ ] Backend: `./gradlew test` con la MariaDB del compose levantada por ti, o CI en verde tras el
-  push. Referencia tras C05: 410 pruebas.
+  push. Referencia tras C06: 346 pruebas.
 
 ### E02 APK release `v1.0.0`
 
@@ -261,8 +259,6 @@ recibe una que vence a las 24 h y debe cambiarla (reproducido en el emulador).
 - [ ] Instalarlo y probar el login contra el anfitrión.
 - [ ] Publicar `belmonte-1.0.0.apk` y su SHA-256 en GitHub Releases, con la etiqueta `v1.0.0`.
 
-Si C06 no entra, el APK sale con las diferencias declaradas.
-
 ### E03 Solo si hay tiempo
 
 - [ ] Cargar `database/demo.sql` y correr `FlujosE2ETest`. En C05 solo cambió un comentario del
@@ -273,7 +269,7 @@ Si C06 no entra, el APK sale con las diferencias declaradas.
 ## Estado por historia
 
 **Hecha:** no se detectó una desviación en sus criterios propios (en Android se revisó por
-muestreo). Los incumplimientos generales, como el push (C06), también tocan historias hechas.
+muestreo). Los incumplimientos generales que quedan (C07 a C13) también tocan historias hechas.
 
 | HU | RF | SP | Historia | Estado | Pendiente |
 |---|---|---|---|---|---|
@@ -300,13 +296,13 @@ muestreo). Los incumplimientos generales, como el push (C06), también tocan his
 | HU24 | RF23 | 3 | Cancelación del Administrador | Hecha | |
 | HU25 | RF24 | 2 | Rechazar asignación | Hecha | |
 | HU26 | RF25 | 3 | Dar de baja | Hecha | |
-| HU27 | RF26 | 3 | Aprobar Solicitantes | Pendiente | C06 (hoy envía correo) |
+| HU27 | RF26 | 3 | Aprobar Solicitantes | Hecha | |
 | HU28 | RF27 | 2 | Registrar Administrador | Hecha | |
 | HU29 | RF28 | 5 | Abordar con QR | Hecha | |
 | HU30 | RF29 | 3 | Arqueo de abordaje | Hecha | |
 
-**Total:** 89 SP. Hechas 26 historias (86 SP); pendiente 1 (3 SP). HU12 a HU14 se retiraron del
-README; su código se quita en C06.
+**Total:** 89 SP. Hechas las 27 historias. HU12 a HU14 se retiraron del README; su código se quitó
+en C06.
 
 ## Ya hecho
 
@@ -352,6 +348,18 @@ README; su código se quita en C06.
     anterior dejó de servir, y los correos de un Conductor y propio se rechazaron. No hubo claves en
     el log del teléfono ni del backend. En `demo` se recorrió el restablecimiento.
     **Desviación:** Room conserva sin uso las dos columnas temporales para no migrar a la versión 3.
+  - C06: la app y el backend no envían correo ni push. Se quitaron `auth/logout`,
+    `auth/token-fcm`, `tokenFcm` y Firebase Messaging; cerrar sesión ya no llama al servidor. La
+    migración V7 borra `token_fcm`. La app queda con 41 pantallas: se retiraron «Notificación de
+    viaje» y, por decisión del 01-12, las vistas previas «Sin conexión» y «Cambio en conflicto», que
+    solo se abrían desde ella. Esos estados siguen en el detalle del Conductor. Pasan 346 pruebas
+    del backend, 523 JVM y 301 de 307 instrumentadas (6 omitidas); lint sin errores y compilan
+    `debug`, `demo` y `release` sin firma. Los tres APK ya no piden `POST_NOTIFICATIONS` ni el
+    permiso de FCM. En el emulador, contra el backend con la base de pruebas vacía (V1 a V7), se
+    aprobó una cuenta, se asignó un viaje, se anuló un pago, se inició un viaje (con la hora movida
+    por SQL) y se cerró la sesión de tres cuentas, sin llamadas a las rutas retiradas ni errores en
+    el backend. En `demo` se aprobó una cuenta. **Nota:** el lector de QR de Google trae cuatro
+    bibliotecas `com.google.firebase`, sin la de mensajería.
 
 ## Cómo verificar
 
@@ -377,7 +385,7 @@ README; su código se quita en C06.
 | **El Anexo exige abrir apps de navegación** con *Intents*, con Google Maps y/o Waze y rutas con tráfico (§3.3 y §3.4). La app ya no lo hace; el README lo declara en [Limitaciones aceptadas](README.md#limitaciones-aceptadas). | Consultarlo con quien evalúa. Si hay que deshacerlo, no revertir `770efb8` completo, porque también trae el README y este backlog: recuperar solo sus cambios de `android/` y `backend/`. |
 | **Evaluación individual:** habrá que explicar y modificar todo el Android, incluidas partes que escribió el otro integrante, como el mapa. | Reservar tiempo para leer `view/components/MapaViaje.kt` y `mapa/RecorridoMapa.kt`. |
 | **Zona horaria del anfitrión:** en UTC fallan pruebas, porque parte de la validación de `fhAgenda` usa la zona de la JVM. | Fijar `TZ=America/Santiago` al arrancar el backend, como hace el CI. |
-| **Sin probar:** API 26 y 36, TalkBack y QR con cámara. Contra el backend solo se recorrieron por la interfaz el login de los tres roles, la creación de solicitudes (también sin respuesta), la actualización de listas y detalles de viaje y las contraseñas (restablecer, registrar Administrador y cambiar la propia); no asignar, cancelar, pagar, iniciar ni finalizar. | Cubrir lo posible en E03 y declarar el resto. |
+| **Sin probar:** API 26 y 36, TalkBack y QR con cámara. Contra el backend solo se recorrieron por la interfaz el login de los tres roles, la creación de solicitudes (también sin respuesta), la actualización de listas y detalles de viaje, las contraseñas (restablecer, registrar Administrador y cambiar la propia), aprobar una cuenta, asignar, anular un pago e iniciar un viaje; no reasignar, rechazar, cancelar desde su pantalla, registrar un pago, marcarlo pagado ni finalizar. | Cubrir lo posible en E03 y declarar el resto. |
 | **Comuna en el Gran Santiago:** Nominatim suele poner «Santiago» en `city`. La regla con `suburb` corrigió los casos vistos (Las Condes, Vitacura y Maipú, con pocas direcciones). Si no viene `suburb`, queda «Santiago» **sin aviso**. | Revisar la comuna al probar direcciones reales; la lista de resultados la muestra antes de elegir. |
-| **V6 no se puede deshacer:** borra dos columnas. La base `belmonte`, que sigue en la versión 5, se migrará la próxima vez que el backend arranque contra ella (es la base por defecto). | Respaldarla antes si sus datos importan. |
+| **V6 y V7 no se pueden deshacer:** borran columnas. La base `belmonte`, que sigue en la versión 5, recibirá ambas la próxima vez que el backend arranque contra ella (es la base por defecto). | Respaldarla antes si sus datos importan. |
 | **Muestreo:** la auditoría dio HU03 por hecha sin estarlo. Otras historias de Android marcadas como hechas se revisaron igual. | Recorrerlas contra el backend en E03, empezando por las de prioridad Alta. |

@@ -43,13 +43,10 @@ enum class PantallaDemo(@param:StringRes val titulo: Int, val rol: Rol?, val rut
     DETALLE_PAGO(R.string.t06_detalle_pago, null, "detalle_pago?id={id}"),
     PERFIL_ADMIN(R.string.t06_perfil_admin, Rol.ADMINISTRADOR, "perfil_admin"),
     REGISTRAR_ADMIN(R.string.t06_registrar_admin, Rol.ADMINISTRADOR, "registrar_admin"),
-    NOTIFICACION(R.string.t06_notificacion, null, "notificacion"),
     MIS_VIAJES(R.string.t06_mis_viajes, Rol.CONDUCTOR, "mis_viajes"),
     DETALLE_VIAJE(R.string.t06_detalle_viaje, Rol.CONDUCTOR, "detalle_viaje?id={id}"),
     ANTES_VENTANA(R.string.t06_antes_ventana, Rol.CONDUCTOR, "antes_ventana?id={id}"),
     CONFIRMAR_INICIO(R.string.t06_confirmar_inicio, Rol.CONDUCTOR, "confirmar_inicio?id={id}"),
-    SIN_CONEXION(R.string.t06_sin_conexion, Rol.CONDUCTOR, "sin_conexion?id={id}"),
-    CONFLICTO(R.string.t06_conflicto, Rol.CONDUCTOR, "conflicto?id={id}"),
     PERFIL_CONDUCTOR(R.string.t06_perfil_conductor, Rol.CONDUCTOR, "perfil_conductor");
 
     // Las rutas de acceso y abordaje son públicas; restablecer contraseñas queda solo para el Administrador.

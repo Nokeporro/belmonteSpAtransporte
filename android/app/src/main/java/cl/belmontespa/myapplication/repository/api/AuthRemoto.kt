@@ -10,18 +10,16 @@ import cl.belmontespa.myapplication.model.Solicitante
 import cl.belmontespa.myapplication.repository.SoporteLocal
 import cl.belmontespa.myapplication.repository.dto.LoginRequest
 import cl.belmontespa.myapplication.repository.dto.SolicitanteRequest
-import cl.belmontespa.myapplication.repository.dto.TokenFcmRequest
 import cl.belmontespa.myapplication.repository.dto.aModelo
 import cl.belmontespa.myapplication.util.Validaciones
-import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.flow.first
 
 internal class AuthRemoto(private val local: SoporteLocal) {
     private val api get() = ApiClient.de(local.sesiones)
 
-    // Normaliza el correo, envía el token de avisos y calcula cuándo vencerá la sesión recibida.
+    // Normaliza el correo y calcula cuándo vencerá la sesión recibida.
     suspend fun iniciarSesion(correo: String, password: String): Resultado<EstadoSesion> = llamar {
-        val respuesta = api.login(LoginRequest(Validaciones.correo(correo), password, local.tokenDispositivo.leerToken()))
+        val respuesta = api.login(LoginRequest(Validaciones.correo(correo), password))
         val sesion = Sesion(
             respuesta.accessToken,
             respuesta.correo,
@@ -54,17 +52,8 @@ internal class AuthRemoto(private val local: SoporteLocal) {
         ).aModelo()
     }
 
-    // Reemplaza en el servidor el token de avisos asociado a la sesión actual.
-    suspend fun actualizarTokenFcm(token: String): Resultado<Unit> = llamar { api.tokenFcm(TokenFcmRequest(token)) }
-
-    // Intenta avisar al servidor y después borra sesión y copia de viajes, aunque la red falle.
+    // El servidor no guarda sesiones: basta borrar aquí la copia de viajes y la sesión, también sin red.
     suspend fun cerrarSesion(): Resultado<Unit> {
-        try {
-            api.logout()
-        } catch (e: CancellationException) {
-            throw e
-        } catch (_: Exception) {
-        }
         local.db.viajeDao().borrarCache()
         local.sesiones.borrar()
         return Resultado.Exito(Unit)

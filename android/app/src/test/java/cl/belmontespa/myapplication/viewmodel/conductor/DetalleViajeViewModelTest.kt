@@ -22,7 +22,6 @@ import cl.belmontespa.myapplication.model.disponibleDesde
 import cl.belmontespa.myapplication.model.pasajeroDePrueba
 import cl.belmontespa.myapplication.model.retraso
 import cl.belmontespa.myapplication.model.viajeDePrueba
-import cl.belmontespa.myapplication.notificaciones.AvisoPush
 import cl.belmontespa.myapplication.repository.ViajeRepository
 import cl.belmontespa.myapplication.viewmodel.aplicacionFalsa
 import cl.belmontespa.myapplication.viewmodel.soporteVacio
@@ -33,7 +32,6 @@ import kotlinx.coroutines.CompletableDeferred
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.flow.Flow
-import kotlinx.coroutines.flow.MutableSharedFlow
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.flow
 import kotlinx.coroutines.test.UnconfinedTestDispatcher
@@ -53,7 +51,6 @@ class DetalleViajeViewModelTest {
     private val zona = ZoneId.of("America/Santiago")
     private val reloj = RelojMovil(LocalDateTime.of(2026, 10, 28, 12, 0), zona)
     private val viajes = DetalleDeViajeFalso()
-    private val avisos = MutableSharedFlow<AvisoPush>(extraBufferCapacity = 8)
 
     // Antes de cada caso prepara los objetos y ajustes que necesita esta prueba.
     @Before
@@ -66,7 +63,7 @@ class DetalleViajeViewModelTest {
     fun soltarHilo() = Dispatchers.resetMain()
 
     private fun crear(folio: String = "TR-1042") =
-        DetalleViajeViewModel(aplicacionFalsa(), viajes, reloj, avisos).also { it.cargar(folio) }
+        DetalleViajeViewModel(aplicacionFalsa(), viajes, reloj).also { it.cargar(folio) }
 
     private fun viaje(
         estado: EstadoViaje = EstadoViaje.ASIGNADO,
@@ -764,28 +761,6 @@ class DetalleViajeViewModelTest {
 
         assertFalse(vm.estado.value.cargando)
         assertEquals(ErrorApp.SinConexion, vm.estado.value.error)
-    }
-
-    @Test
-    fun unAvisoDeEsteViajeLoVuelveAPedirAlServidor() {
-        viajes.viaje.value = viaje()
-        val vm = crear()
-
-        avisos.tryEmit(AvisoPush.desde("VIAJE", "TR-1042"))
-
-        assertEquals(listOf("TR-1042", "TR-1042"), viajes.refrescados)
-        assertNull(vm.estado.value.error)
-    }
-
-    @Test
-    fun unAvisoDeOtroViajeOSinFolioNoRecargaEstaPantalla() {
-        viajes.viaje.value = viaje()
-        crear()
-
-        avisos.tryEmit(AvisoPush.desde("VIAJE", "TR-1099"))
-        avisos.tryEmit(AvisoPush.desde("CUENTAS", null))
-
-        assertEquals(listOf("TR-1042"), viajes.refrescados)
     }
 }
 

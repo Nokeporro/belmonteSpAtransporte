@@ -13,9 +13,6 @@ import cl.belmontespa.myapplication.model.Viaje
 import cl.belmontespa.myapplication.model.disponibleDesde
 import cl.belmontespa.myapplication.model.retraso
 import cl.belmontespa.myapplication.model.vigente
-import cl.belmontespa.myapplication.notificaciones.AvisoPush
-import cl.belmontespa.myapplication.notificaciones.AvisosEntrantes
-import cl.belmontespa.myapplication.notificaciones.TipoAviso
 import cl.belmontespa.myapplication.repository.CuentaRepository
 import cl.belmontespa.myapplication.repository.ViajeRepository
 import cl.belmontespa.myapplication.util.Reloj
@@ -23,7 +20,6 @@ import java.time.Clock
 import java.time.LocalDate
 import java.time.LocalDateTime
 import kotlinx.coroutines.Job
-import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
@@ -54,7 +50,7 @@ data class MisViajesUiState(
     val bannerSinConexion: Boolean get() = sinConexion && filas.any { it.viaje.cambioPendiente?.enConflicto == false }
 }
 
-/** Mantiene la agenda del conductor por fecha, con retrasos, cambios pendientes y refrescos por notificación.
+/** Mantiene la agenda del conductor por fecha, con retrasos y cambios pendientes.
  * El ViewModel conserva estos datos cuando se redibuja la pantalla; la vista solo muestra el estado y envía acciones.
  */
 class MisViajesViewModel @JvmOverloads constructor(
@@ -63,7 +59,6 @@ class MisViajesViewModel @JvmOverloads constructor(
     private val viajes: ViajeRepository = ViajeRepository(application),
     private val cuentas: CuentaRepository = CuentaRepository(application),
     private val clock: Clock = Reloj.santiago,
-    private val avisos: Flow<AvisoPush> = AvisosEntrantes.flujo,
 ) : AndroidViewModel(application) {
 
     // null significa seguir mostrando hoy, incluso cuando cambie el día.
@@ -85,13 +80,6 @@ class MisViajesViewModel @JvmOverloads constructor(
     init {
         actualizar()
         cargarNombre()
-        viewModelScope.launch {
-            avisos.collect { aviso ->
-                if (aviso.tipo == TipoAviso.VIAJE || aviso.tipo == TipoAviso.AGENDA) {
-                    pedirViajes()
-                }
-            }
-        }
     }
 
     // Guarda una fecha distinta de hoy y reinicia la agenda con ese filtro.

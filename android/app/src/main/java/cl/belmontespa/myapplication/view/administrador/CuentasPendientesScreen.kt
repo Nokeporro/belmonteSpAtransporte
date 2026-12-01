@@ -15,7 +15,6 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.res.stringResource
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.lifecycle.viewmodel.compose.viewModel
-import cl.belmontespa.myapplication.BuildConfig
 import cl.belmontespa.myapplication.R
 import cl.belmontespa.myapplication.model.Solicitante
 import cl.belmontespa.myapplication.navigation.PantallaDemo
@@ -51,7 +50,8 @@ fun CuentasPendientesScreen(
         onReintentar = viewModel::cargar,
     ) {
         val sinError = estado.error == null
-        if (BuildConfig.MODO_LOCAL) Aviso(stringResource(R.string.cuenta_revision_demo), TonoAviso.INFORMACION)
+        // La decisión no se envía sola: quien revisa tiene que comunicarla.
+        Aviso(stringResource(R.string.cuenta_revision_sin_aviso), TonoAviso.INFORMACION)
         if (estado.pendientes.isEmpty()) Text(stringResource(R.string.vacio_cuentas_por_aprobar))
         estado.pendientes.forEach { cuenta ->
             Bloque(cuenta.nombre) {

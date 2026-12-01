@@ -44,7 +44,6 @@ import cl.belmontespa.myapplication.view.components.BotonAncho
 import cl.belmontespa.myapplication.view.components.CampoTexto
 import cl.belmontespa.myapplication.view.components.DeslizarParaActualizar
 import cl.belmontespa.myapplication.view.components.EstadoChip
-import cl.belmontespa.myapplication.view.components.EstiloChip
 import cl.belmontespa.myapplication.view.components.PantallaCargando
 import cl.belmontespa.myapplication.view.components.PantallaError
 import cl.belmontespa.myapplication.view.components.TipoBoton
@@ -64,7 +63,6 @@ fun DetalleViajeScreen(
     folio: String,
     onNavegar: (PantallaDemo, String) -> Unit,
     onVolver: () -> Unit,
-    escenario: EscenarioDemo? = null,
     viewModel: DetalleViajeViewModel = viewModel(),
 ) {
     // Observa el estado mientras la pantalla está activa; Compose vuelve a dibujar lo que cambió.
@@ -88,14 +86,9 @@ fun DetalleViajeScreen(
         onMotivo = viewModel::escribirMotivo,
         onConfirmarRechazo = viewModel::confirmarRechazo,
         onDescartarRechazo = viewModel::descartarRechazo,
-        escenario = escenario,
-        onDescartarCambio = { onNavegar(PantallaDemo.DETALLE_VIAJE, folio) },
         onDescartarCambioPendiente = viewModel::descartarCambio,
     )
 }
-
-// Escenarios visuales de demostración; permiten enseñar falta de conexión y conflictos.
-enum class EscenarioDemo { SIN_CONEXION, CONFLICTO }
 
 // Dibuja datos y controles y abre los diálogos de finalización o rechazo.
 @Composable
@@ -112,8 +105,6 @@ fun DetalleViajeContenido(
     onMotivo: (String) -> Unit,
     onConfirmarRechazo: () -> Unit,
     onDescartarRechazo: () -> Unit,
-    escenario: EscenarioDemo? = null,
-    onDescartarCambio: () -> Unit = {},
     onDescartarCambioPendiente: () -> Unit = {},
 ) {
     val viaje = estado.viaje
@@ -143,7 +134,6 @@ fun DetalleViajeContenido(
                         }
                     }
                     if (estado.bannerSinConexion) BannerSinConexion()
-                    Escenario(escenario, onActualizar, onDescartarCambio)
                     CambioEnConflicto(estado, onDescartarCambio = onDescartarCambioPendiente)
                     Datos(estado)
                     estado.arqueo?.let { ArqueoDeAbordaje(it, viaje.pasajeros) }
@@ -183,25 +173,6 @@ fun DetalleViajeContenido(
             },
             dismissButton = { TextButton(onClick = onDescartarRechazo) { Text(stringResource(R.string.accion_cancelar)) } },
         )
-    }
-}
-
-// Dibuja los avisos ilustrativos del modo demo sin cambiar el viaje real.
-@Composable
-private fun Escenario(escenario: EscenarioDemo?, onActualizar: () -> Unit, onDescartarCambio: () -> Unit) {
-    when (escenario) {
-        EscenarioDemo.SIN_CONEXION -> {
-            BannerSinConexion()
-            EstadoChip(stringResource(R.string.etiqueta_pendiente_sincronizar), EstiloChip.AVISO)
-            Aviso(stringResource(R.string.aviso_sincronizacion_demo), TonoAviso.INFORMACION)
-        }
-        EscenarioDemo.CONFLICTO -> {
-            Aviso(stringResource(R.string.aviso_escenario_conflicto), TonoAviso.INFORMACION)
-            BotonAncho(stringResource(R.string.accion_descartar_cambio), onDescartarCambio, tipo = TipoBoton.SECUNDARIO)
-            Aviso(stringResource(R.string.aviso_cambio_conflicto), TonoAviso.PELIGRO)
-            BotonAncho(stringResource(R.string.accion_actualizar), onActualizar, tipo = TipoBoton.SECUNDARIO)
-        }
-        null -> Unit
     }
 }
 
