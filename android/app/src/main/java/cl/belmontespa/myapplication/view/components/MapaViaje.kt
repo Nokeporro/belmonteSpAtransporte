@@ -44,6 +44,7 @@ import androidx.compose.ui.unit.DpSize
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.window.Dialog
 import androidx.compose.ui.window.DialogProperties
+import cl.belmontespa.myapplication.BuildConfig
 import cl.belmontespa.myapplication.R
 import cl.belmontespa.myapplication.mapa.PuntoMapa
 import cl.belmontespa.myapplication.mapa.RecorridoMapa
@@ -78,6 +79,8 @@ internal fun VerMapaViaje(
     folio: String,
     origen: Ubicacion,
     destino: Ubicacion,
+    // El detalle del Conductor pide botones de 56 dp de alto; los demás usan el mínimo de 48 dp.
+    alto56: Boolean = false,
     mapa: @Composable (RecorridoMapa, Modifier) -> Unit = { recorrido, modifier -> MapaInteractivo(recorrido, modifier) },
 ) {
     val recorrido = remember(origen, destino) { recorridoParaMapa(origen, destino) }
@@ -88,6 +91,7 @@ internal fun VerMapaViaje(
         tipo = TipoBoton.SECUNDARIO,
         habilitado = recorrido != null,
         modifier = Modifier.testTag("ver_mapa_viaje"),
+        alto56 = alto56,
     )
     if (recorrido == null) {
         Text(stringResource(R.string.mapa_coordenadas_invalidas), color = MaterialTheme.colorScheme.error)
@@ -173,7 +177,7 @@ private fun MotorMapa(
     val renderizado = remember { RenderOptions { maximumFps = 30 } }
     val state = rememberMapState(
         runtime = runtime,
-        baseStyle = BaseStyle.Uri("https://tiles.openfreemap.org/styles/liberty"),
+        baseStyle = BaseStyle.Uri(BuildConfig.ESTILO_MAPA_URL),
         initialCameraPosition = CameraPosition(center = recorrido.origen.posicion(), zoom = 12.0),
     ) {
         val linea = rememberGeoJsonSource(GeoJsonData.JsonString(recorrido.geoJsonLinea()))

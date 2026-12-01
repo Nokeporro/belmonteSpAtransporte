@@ -7,8 +7,11 @@
 package cl.belmontespa.myapplication.view.conductor
 
 import androidx.compose.ui.test.assertCountEquals
+import androidx.compose.ui.test.assertHeightIsAtLeast
 import androidx.compose.ui.test.assertIsEnabled
 import androidx.compose.ui.test.assertIsNotEnabled
+import androidx.compose.ui.test.assertWidthIsEqualTo
+import androidx.compose.ui.test.getUnclippedBoundsInRoot
 import androidx.compose.ui.test.hasAnyAncestor
 import androidx.compose.ui.test.hasClickAction
 import androidx.compose.ui.test.hasText
@@ -19,8 +22,11 @@ import androidx.compose.ui.test.onAllNodesWithText
 import androidx.compose.ui.test.onNodeWithContentDescription
 import androidx.compose.ui.test.onNodeWithTag
 import androidx.compose.ui.test.onNodeWithText
+import androidx.compose.ui.test.onRoot
 import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.performScrollTo
+import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.width
 import androidx.test.platform.app.InstrumentationRegistry
 import cl.belmontespa.myapplication.R
 import cl.belmontespa.myapplication.model.CambioPendiente
@@ -213,6 +219,21 @@ class DetalleViajeScreenTest {
         compose.onNodeWithText(texto(R.string.accion_iniciar)).assertDoesNotExist()
         compose.onNodeWithText("Abordaron 1 de 2. Faltan: Tomás Vidal.").assertDoesNotExist()
         compose.onNodeWithText(texto(R.string.campo_abordaje)).assertDoesNotExist()
+    }
+
+    @Test
+    fun lasCuatroAccionesDelConductorMiden56DpDeAltoYOcupanElAncho() {
+        mostrar(estado())
+        // El contenido deja 16 dp a cada lado: un botón a todo el ancho ocupa el resto.
+        val ancho = compose.onRoot().getUnclippedBoundsInRoot().width - 32.dp
+
+        listOf(R.string.accion_iniciar, R.string.accion_finalizar, R.string.accion_ver_mapa, R.string.accion_rechazar)
+            .forEach { accion ->
+                compose.onNode(hasText(texto(accion)) and hasClickAction())
+                    .performScrollTo()
+                    .assertHeightIsAtLeast(56.dp)
+                    .assertWidthIsEqualTo(ancho)
+            }
     }
 
     @Test

@@ -35,6 +35,8 @@ android {
         buildConfigField("String", "API_BASE_URL", "\"http://10.0.2.2:8080/\"")
         // Buscador de direcciones de OpenStreetMap; la build demo no lo consulta.
         buildConfigField("String", "NOMINATIM_URL", "\"https://nominatim.openstreetmap.org/\"")
+        // Estilo del fondo del mapa de «Ver mapa», que lo pide a OpenFreeMap en las tres builds.
+        buildConfigField("String", "ESTILO_MAPA_URL", "\"https://tiles.openfreemap.org/styles/liberty\"")
     }
 
     // Solo configura la firma de release si se proporcionó el archivo de claves.
