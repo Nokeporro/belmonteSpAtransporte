@@ -1,5 +1,4 @@
-// Guarda la sesión normal en las preferencias del teléfono y expone sus cambios mediante Flow.
-// La sesión con contraseña temporal se conserva solo en memoria.
+// Guarda la sesión en las preferencias del teléfono y expone sus cambios mediante Flow.
 package cl.belmontespa.myapplication.session
 
 import android.content.Context
@@ -17,8 +16,6 @@ import cl.belmontespa.myapplication.model.Sesion
 import cl.belmontespa.myapplication.util.Reloj
 import java.time.Clock
 import kotlinx.coroutines.flow.Flow
-import kotlinx.coroutines.flow.MutableStateFlow
-import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.distinctUntilChanged
 import kotlinx.coroutines.flow.map
 
@@ -26,17 +23,12 @@ class SesionStore(
     private val dataStore: DataStore<Preferences>,
     private val clock: Clock,
 ) {
-    private val temporal = MutableStateFlow<Sesion?>(null)
-
     val estado: Flow<EstadoSesion> =
-        // Recalcula el estado cuando cambian las preferencias o la sesión temporal; descarta la sesión vencida.
-        combine(dataStore.data, temporal) { preferencias, sesionTemporal ->
-            val sesion = sesionTemporal ?: leer(preferencias)
-            when {
-                sesion == null || sesion.expiraEn <= clock.millis() -> EstadoSesion.SinSesion
-                sesionTemporal != null -> EstadoSesion.Temporal(sesion)
-                else -> EstadoSesion.Autenticada(sesion)
-            }
+        // Recalcula el estado cuando cambian las preferencias; descarta la sesión vencida.
+        dataStore.data.map { preferencias ->
+            val sesion = leer(preferencias)
+            if (sesion == null || sesion.expiraEn <= clock.millis()) EstadoSesion.SinSesion
+            else EstadoSesion.Autenticada(sesion)
         }.distinctUntilChanged()
 
     // No otorga acceso: solo permite decidir si se debe limpiar la caché del usuario anterior.
@@ -52,23 +44,10 @@ class SesionStore(
             it[EXPIRA_EN] = sesion.expiraEn
             it[ULTIMA_CUENTA] = sesion.correo
         }
-        temporal.value = null
     }
 
-    // Borra la sesión persistida y conserva la temporal mientras vive el proceso de la app.
-    suspend fun guardarTemporal(sesion: Sesion) {
-        borrarGuardada()
-        temporal.value = sesion
-    }
-
-    // Elimina las credenciales guardadas y la sesión temporal al cerrar el acceso.
+    // Elimina las credenciales guardadas y mantiene la última cuenta para reconocer un cambio de usuario.
     suspend fun borrar() {
-        borrarGuardada()
-        temporal.value = null
-    }
-
-    // Mantiene la última cuenta recordada para reconocer cambios de usuario en el siguiente acceso.
-    private suspend fun borrarGuardada() {
         dataStore.edit {
             it.remove(TOKEN)
             it.remove(CORREO)

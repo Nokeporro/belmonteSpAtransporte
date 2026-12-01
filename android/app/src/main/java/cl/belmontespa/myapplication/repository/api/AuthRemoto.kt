@@ -2,7 +2,6 @@
 package cl.belmontespa.myapplication.repository.api
 
 import cl.belmontespa.myapplication.model.EstadoSesion
-import cl.belmontespa.myapplication.model.PasswordTemporal
 import cl.belmontespa.myapplication.model.RegistroSolicitante
 import cl.belmontespa.myapplication.model.Resultado
 import cl.belmontespa.myapplication.model.Rol
@@ -10,7 +9,6 @@ import cl.belmontespa.myapplication.model.Sesion
 import cl.belmontespa.myapplication.model.Solicitante
 import cl.belmontespa.myapplication.repository.SoporteLocal
 import cl.belmontespa.myapplication.repository.dto.LoginRequest
-import cl.belmontespa.myapplication.repository.dto.RecuperarPasswordRequest
 import cl.belmontespa.myapplication.repository.dto.SolicitanteRequest
 import cl.belmontespa.myapplication.repository.dto.TokenFcmRequest
 import cl.belmontespa.myapplication.repository.dto.aModelo
@@ -32,15 +30,10 @@ internal class AuthRemoto(private val local: SoporteLocal) {
         )
         // Al cambiar de cuenta evita mostrar datos guardados por la persona anterior.
         if (local.sesiones.ultimaCuenta.first() != sesion.correo) local.db.viajeDao().borrarCache()
-        // Una sesión temporal queda restringida; una sesión completa puede retomar los envíos pendientes.
-        if (respuesta.cambioPasswordRequerido) {
-            local.sesiones.guardarTemporal(sesion)
-            EstadoSesion.Temporal(sesion)
-        } else {
-            local.sesiones.guardar(sesion)
-            if (local.db.operacionPendienteDao().contarDeLaCuenta(sesion.correo) > 0) local.programador.programar()
-            EstadoSesion.Autenticada(sesion)
-        }
+        local.sesiones.guardar(sesion)
+        // Con la sesión abierta se retoman los envíos pendientes de esta cuenta.
+        if (local.db.operacionPendienteDao().contarDeLaCuenta(sesion.correo) > 0) local.programador.programar()
+        EstadoSesion.Autenticada(sesion)
     }
 
     // Consulta si quedan envíos de otra cuenta antes de permitir cambiar de usuario.
@@ -59,11 +52,6 @@ internal class AuthRemoto(private val local: SoporteLocal) {
                 rutEmpresa = Validaciones.rut(registro.rutEmpresa),
             ),
         ).aModelo()
-    }
-
-    // Solicita una contraseña temporal al servidor y conserva su fecha de vencimiento.
-    suspend fun recuperarPassword(correo: String): Resultado<PasswordTemporal> = llamar {
-        api.recuperarPassword(RecuperarPasswordRequest(Validaciones.correo(correo))).aModelo()
     }
 
     // Reemplaza en el servidor el token de avisos asociado a la sesión actual.

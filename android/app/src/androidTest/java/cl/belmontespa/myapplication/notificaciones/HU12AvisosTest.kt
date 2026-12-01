@@ -89,15 +89,6 @@ class HU12AvisosTest {
         detalle()
     }
 
-    @Test fun unaSesionTemporalDebeCambiarSuClaveAntesDeAbrirElViaje() {
-        runBlocking { entorno.sesiones.guardarTemporal(sesion()) }
-        esperar(R.string.aviso_cambio_password_obligatorio)
-        abrir(aviso()); compose.waitForIdle()
-        esperar(R.string.aviso_cambio_password_obligatorio)
-        runBlocking { entorno.sesiones.guardar(sesion()) }
-        detalle()
-    }
-
     @Test fun noAbreCuentasConUnRolDeSolicitante() {
         entrar()
         abrir(AvisoPush.deDatos(mapOf("tipo" to "CUENTAS"))!!)

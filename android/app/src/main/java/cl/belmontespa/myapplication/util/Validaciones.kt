@@ -42,17 +42,25 @@ object Validaciones {
         val dv = when (val resto = 11 - suma % 11) { 11 -> '0'; 10 -> 'K'; else -> ('0'.code + resto).toChar() }
         return dni.last() == dv
     }
+    // Mensaje común de los formularios que piden una contraseña nueva.
+    private const val REGLA_PASSWORD = "Usa entre 8 y 72 caracteres, con una letra y un dígito (máximo 72 bytes)."
     // Exige letra y número y respeta también el límite en bytes, que cambia con algunos caracteres.
     fun passwordValida(valor: String) = valor.length in 8..72 && valor.toByteArray(Charsets.UTF_8).size <= 72 &&
         valor.any(Char::isLetter) && valor.any(Char::isDigit)
-    // Solo comprueba que el correo tenga un formato y largo válidos; la existencia la revisa el servidor.
-    fun recuperarPassword(valor: String): Map<String, String> =
-        if (correo(valor).length <= 150 && correo(valor).matches(Regex("[^\\s@]+@[^\\s@]+\\.[^\\s@]+"))) emptyMap()
-        else mapOf("correo" to "Ingresa un correo válido.")
+    // Del correo solo comprueba el formato y el largo; que la cuenta exista lo revisa el repositorio.
+    // La clave usa el campo «password», igual que los errores del servidor.
+    fun restablecerPassword(correo: String, nueva: String, confirmacion: String): Map<String, String> = buildMap {
+        val direccion = correo(correo)
+        if (direccion.length > 150 || !direccion.matches(Regex("[^\\s@]+@[^\\s@]+\\.[^\\s@]+"))) {
+            put("correo", "Ingresa un correo válido.")
+        }
+        if (!passwordValida(nueva)) put("password", REGLA_PASSWORD)
+        if (nueva != confirmacion) put("confirmacion", "Las contraseñas no coinciden.")
+    }
     // Asocia cada problema a su campo, incluida la confirmación de la nueva clave.
     fun cambioPassword(actual: String, nueva: String, confirmacion: String): Map<String, String> = buildMap {
-        if (actual.isEmpty()) put("passwordActual", "Ingresa tu contraseña actual o temporal.")
-        if (!passwordValida(nueva)) put("passwordNueva", "Usa entre 8 y 72 caracteres, con una letra y un dígito (máximo 72 bytes).")
+        if (actual.isEmpty()) put("passwordActual", "Ingresa tu contraseña actual.")
+        if (!passwordValida(nueva)) put("passwordNueva", REGLA_PASSWORD)
         if (nueva != confirmacion) put("confirmacion", "Las contraseñas no coinciden.")
     }
     // Usa el dígito verificador para RUT y un formato alfanumérico para pasaporte.
@@ -94,14 +102,14 @@ object Validaciones {
         if (c.nombre.trim().length !in 2..120) put("nombre", "Debe tener entre 2 y 120 caracteres.")
         if (!correo(c.correo).matches(Regex("[^\\s@]+@[^\\s@]+\\.[^\\s@]+")) || correo(c.correo).length > 150) put("correo", "Ingresa un correo válido.")
         if (telefono(c.telefono)?.matches(Regex("\\+56[0-9]{9}")) == false) put("telefono", "Ingresa un teléfono chileno válido.")
-        if ((passwordRequerida || c.password.isNotEmpty()) && !passwordValida(c.password)) put("password", "Usa entre 8 y 72 caracteres, con una letra y un dígito (máximo 72 bytes).")
+        if ((passwordRequerida || c.password.isNotEmpty()) && !passwordValida(c.password)) put("password", REGLA_PASSWORD)
     }
     // Valida los datos personales y los de la empresa solicitante.
     fun registro(r: RegistroSolicitante): Map<String, String> = buildMap {
         if (r.nombre.trim().length !in 2..120) put("nombre", "Debe tener entre 2 y 120 caracteres.")
         if (!correo(r.correo).matches(Regex("[^\\s@]+@[^\\s@]+\\.[^\\s@]+")) || correo(r.correo).length > 150) put("correo", "Ingresa un correo válido.")
         if (telefono(r.telefono)?.matches(Regex("\\+56[0-9]{9}")) == false) put("telefono", "Ingresa un teléfono chileno válido.")
-        if (!passwordValida(r.password)) put("password", "Usa entre 8 y 72 caracteres, con una letra y un dígito (máximo 72 bytes).")
+        if (!passwordValida(r.password)) put("password", REGLA_PASSWORD)
         if (r.razonSocial.trim().length !in 2..50) put("razonSocial", "Debe tener entre 2 y 50 caracteres.")
         if (!rutValido(r.rutEmpresa)) put("rutEmpresa", "Ingresa un RUT válido.")
     }

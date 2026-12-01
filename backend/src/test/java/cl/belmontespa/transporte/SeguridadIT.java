@@ -190,8 +190,6 @@ class SeguridadIT extends IntegrationTest {
 	@DisplayName("los endpoints públicos no piden token")
 	void endpointsPublicos() {
 		assertThat(api.post("/solicitantes", null, "{\"correo\":\"x\"}").status()).isEqualTo(400);
-		assertThat(api.post("/auth/recuperar-password", null, "{\"correo\":\"nadie@test.cl\"}").status())
-				.isEqualTo(401);
 	}
 
 	@Test
@@ -275,21 +273,6 @@ class SeguridadIT extends IntegrationTest {
 		Api.exigir(api.post("/auth/token-fcm", cuenta.token(), "{\"tokenFcm\":\"" + limite + "\"}"),
 				"token de 255 caracteres", 200);
 		assertThat(tokenFcm(cuenta.correo())).isEqualTo(limite);
-	}
-
-	@Test
-	@DisplayName("una sesión con contraseña temporal no puede actualizar el token FCM")
-	void tokenFcmDenegadoParaSesionTemporal() {
-		Cuenta cuenta = api.solicitante();
-		String anterior = api.dispositivo(cuenta);
-		var temporal = Api.exigir(api.recuperarPassword(api.admin(), cuenta.correo()), "recuperar contraseña", 200);
-		var login = Api.exigir(api.iniciarSesion(cuenta.correo(), temporal.texto("$.passwordTemporal")),
-				"login temporal", 200);
-		assertThat(login.<Boolean>json("$.cambioPasswordRequerido")).isTrue();
-		var respuesta = api.post("/auth/token-fcm", login.texto("$.accessToken"), "{\"tokenFcm\":\"otro-token\"}");
-		assertThat(respuesta.status()).isEqualTo(403);
-		assertThat(respuesta.texto("$.message")).isEqualTo("Debes cambiar la contraseña");
-		assertThat(tokenFcm(cuenta.correo())).isEqualTo(anterior);
 	}
 
 	private String tokenFcm(String correo) {

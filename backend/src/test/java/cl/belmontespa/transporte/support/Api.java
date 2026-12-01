@@ -117,10 +117,10 @@ public class Api {
 				{"correo":"%s","password":"%s","tokenFcm":"%s"}""".formatted(correo, clave, tokenFcm));
 	}
 
-	// Solicita una contraseña temporal usando la sesión del usuario que realiza la petición.
-	public Resp recuperarPassword(String token, String correo) {
-		return post("/auth/recuperar-password", token, """
-				{"correo":"%s"}""".formatted(correo));
+	// Fija la contraseña de otra cuenta como lo hace el Administrador: solo con password (RF21).
+	public Resp restablecerPassword(String token, String correo, String nueva) {
+		return put("/usuarios/" + correo, token, """
+				{"password":"%s"}""".formatted(nueva));
 	}
 
 	// Asocia una dirección ficticia de Firebase a esta cuenta para poder comprobar sus avisos.
@@ -143,17 +143,10 @@ public class Api {
 		return exigir(iniciarSesion(correo, clave), "login " + correo, 200).texto("$.accessToken");
 	}
 
-	// Reutiliza una sesión de administrador; la primera vez cambia su clave temporal si el servidor lo exige.
+	// Reutiliza una sesión del Administrador inicial.
 	public String admin() {
 		if (tokenAdmin == null) {
-			Resp login = exigir(iniciarSesion(ADMIN_CORREO, ADMIN_CLAVE), "login administrador", 200);
-			tokenAdmin = login.texto("$.accessToken");
-			if (Boolean.TRUE.equals(login.json("$.cambioPasswordRequerido"))) {
-				exigir(put("/usuarios/" + ADMIN_CORREO, tokenAdmin, """
-						{"nombre":"Administrador","correo":"%s","password":"%s","passwordActual":"%s"}
-						""".formatted(ADMIN_CORREO, ADMIN_CLAVE, ADMIN_CLAVE)), "cambiar temporal inicial", 200);
-				tokenAdmin = login(ADMIN_CORREO, ADMIN_CLAVE);
-			}
+			tokenAdmin = login(ADMIN_CORREO, ADMIN_CLAVE);
 		}
 		return tokenAdmin;
 	}

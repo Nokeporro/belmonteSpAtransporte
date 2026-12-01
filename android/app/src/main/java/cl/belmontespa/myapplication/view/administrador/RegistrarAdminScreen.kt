@@ -15,7 +15,7 @@ import cl.belmontespa.myapplication.view.components.CampoFormulario
 import cl.belmontespa.myapplication.view.components.ContenedorPantalla
 import cl.belmontespa.myapplication.viewmodel.administrador.RegistrarAdminViewModel
 
-// Muestra el formulario para crear otra cuenta administradora con contraseña inicial temporal.
+// Muestra el formulario para crear otra cuenta administradora con su contraseña inicial.
 @Composable
 fun RegistrarAdminScreen(
     onVolver: () -> Unit,
@@ -33,6 +33,8 @@ fun RegistrarAdminScreen(
         error = estado.error,
         aviso = estado.aviso,
         onReintentar = viewModel::reintentar,
+        // El aviso pide enviar la clave por correo: no puede quedar fuera de la vista.
+        subirAlAvisar = true,
     ) {
         val e = estado.error
         val enviando = estado.enviando

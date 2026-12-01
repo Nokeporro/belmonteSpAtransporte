@@ -18,7 +18,7 @@ import org.springframework.stereotype.Component;
 
 @Component
 /**
- * Crea y comprueba JWT: pases firmados que contienen cuenta, rol, vencimiento y marca de contraseña temporal.
+ * Crea y comprueba JWT: pases firmados que contienen cuenta, rol y vencimiento.
  */
 public class JwtProvider {
 
@@ -38,19 +38,13 @@ public class JwtProvider {
 		this.expirationSeconds = expirationSeconds;
 	}
 
-	// Firma el token con cuenta, rol y vencimiento; la variante sin temporal equivale a una sesión habitual.
+	// Firma el token con cuenta, rol y vencimiento.
 	public String generar(String correo, String rol) {
-		return generar(correo, rol, false);
-	}
-
-	// Firma el token con cuenta, rol y vencimiento; la variante sin temporal equivale a una sesión habitual.
-	public String generar(String correo, String rol, boolean temporal) {
 		Instant ahora = Instant.now();
-		// Los claims son los datos firmados del pase: cuenta, rol, marca temporal y fechas de emisión y caducidad.
+		// Los claims son los datos firmados del pase: cuenta, rol y fechas de emisión y caducidad.
 		JwtClaimsSet claims = JwtClaimsSet.builder()
 				.subject(correo)
 				.claim("rol", rol)
-				.claim("temporal", temporal)
 				.issuedAt(ahora)
 				.expiresAt(ahora.plusSeconds(expirationSeconds))
 				.build();

@@ -9,6 +9,7 @@ import jakarta.validation.constraints.Size;
 
 /**
  * Cambios del perfil; si se pide una nueva contraseña, el servicio comprueba la contraseña actual.
+ * Sobre la cuenta de otra persona, un Administrador solo usa password y lo demás se ignora (RF21).
  * DTO es el paquete de datos que viaja entre la app y el servidor.
  */
 public record UsuarioDTORequest(
@@ -20,7 +21,7 @@ public record UsuarioDTORequest(
 		@Pattern(regexp = Reglas.TELEFONO) String telefono,
 		// Contraseña recibida para verificarla o guardar su huella, según la operación.
 		@Contrasena String password,
-		// Contraseña habitual o temporal vigente que autoriza el cambio de contraseña.
+		// Contraseña vigente que autoriza el cambio de la propia.
 		String passwordActual
 ) {
 	// Mantiene la variante de construcción que no entrega una contraseña actual.

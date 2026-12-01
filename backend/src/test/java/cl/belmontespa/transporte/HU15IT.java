@@ -39,8 +39,7 @@ class HU15IT extends IntegrationTest {
 		assertThat(alta.entero("$.viajesAsignados")).isZero();
 		assertThat(alta.texto("$.folioEnCurso")).isNull();
 		assertThat(alta.cuerpo()).doesNotContain("password", "idUsuario");
-		assertThat(Api.exigir(api.iniciarSesion(correo, "Definitiva123"), "login inmediato", 200)
-				.<Boolean>json("$.cambioPasswordRequerido")).isFalse();
+		Api.exigir(api.iniciarSesion(correo, "Definitiva123"), "login inmediato", 200);
 		String hash = jdbc.queryForObject("SELECT password_hash FROM usuario WHERE correo = ?", String.class, correo);
 		assertThat(hash).isNotEqualTo("Definitiva123");
 		assertThat(encoder.matches("Definitiva123", hash)).isTrue();
@@ -91,16 +90,11 @@ class HU15IT extends IntegrationTest {
 		assertThat(editado.texto("$.correo")).isEqualTo(conductor.correo());
 		assertThat(editado.texto("$.telefono")).isEqualTo("+56944442222");
 		assertThat(api.iniciarSesion(conductor.correo(), Api.CLAVE).status()).isEqualTo(200);
-		// Modifica la base directamente para preparar una situación que la prueba necesita reproducir.
-		jdbc.update("UPDATE usuario SET password_temporal_hash = ?, password_temporal_expira = ? WHERE correo = ?",
-				encoder.encode("Temporal123"), LocalDateTime.now(ClockConfig.ZONA).plusHours(1), conductor.correo());
 		Api.exigir(api.put(ruta, api.admin(), """
 				{"nombre":"Nombre Editado","correo":"%s","password":"NuevaClave123"}
 				""".formatted(conductor.correo())), "reemplazar contraseña", 200);
 		assertThat(api.iniciarSesion(conductor.correo(), Api.CLAVE).status()).isEqualTo(401);
-		assertThat(api.iniciarSesion(conductor.correo(), "Temporal123").status()).isEqualTo(401);
 		assertThat(api.iniciarSesion(conductor.correo(), "NuevaClave123").status()).isEqualTo(200);
-		assertThat(jdbc.queryForObject("SELECT password_temporal_hash FROM usuario WHERE correo = ?", String.class, conductor.correo())).isNull();
 	}
 
 	@Test

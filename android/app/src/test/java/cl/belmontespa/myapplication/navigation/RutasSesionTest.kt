@@ -1,5 +1,5 @@
 /*
- * Comprueba el inicio de navegación según el usuario y el cambio obligatorio de clave.
+ * Comprueba el inicio de navegación según el usuario y qué pantalla se conserva al cambiar la sesión.
  * Se ejecuta en la JVM, sin arrancar un teléfono; los colaboradores se simulan cuando hace falta.
  * Cada @Test es un caso independiente. Primero prepara datos, luego ejecuta una acción y finalmente
  * comprueba el resultado.
@@ -26,7 +26,7 @@ class RutasSesionTest {
     fun cadaPantallaTieneSuPropiaRuta() {
         val rutas = PantallaDemo.entries.map { it.ruta }
         // Estas comprobaciones comparan el resultado con lo esperado y detienen la prueba si no coincide.
-        assertEquals(45, rutas.toSet().size)
+        assertEquals(44, rutas.toSet().size)
     }
 
     @Test
@@ -73,12 +73,6 @@ class RutasSesionTest {
     }
 
     @Test
-    fun conUnaContrasenaTemporalVaAlCambioObligatorio() {
-        val temporal = EstadoSesion.Temporal(sesion(Rol.ADMINISTRADOR))
-        assertEquals(Destino(PantallaDemo.CAMBIO_OBLIGATORIO), destinoPorSesion(EstadoSesion.SinSesion, temporal, false))
-    }
-
-    @Test
     fun perderLaSesionMuestraSesionExpiradaPeroCerrarlaVaAlLogin() {
         val anterior = autenticada(Rol.CONDUCTOR)
         assertEquals(Destino(PantallaDemo.SESION_EXPIRADA), destinoPorSesion(anterior, EstadoSesion.SinSesion, false))
@@ -97,7 +91,6 @@ class RutasSesionTest {
         val estado = autenticada(Rol.ADMINISTRADOR)
         assertEquals(Rutas.GRAFO_ADMINISTRADOR, grafoDeSesion(Destino(PantallaDemo.SOLICITUDES), estado))
         assertNull(grafoDeSesion(Destino(PantallaDemo.SESION_EXPIRADA), EstadoSesion.SinSesion))
-        assertNull(grafoDeSesion(Destino(PantallaDemo.CAMBIO_OBLIGATORIO), EstadoSesion.Temporal(sesion(Rol.SOLICITANTE))))
     }
 
 
@@ -114,7 +107,6 @@ class RutasSesionTest {
         val admin = autenticada(Rol.ADMINISTRADOR)
         assertFalse(conservarPantalla(null, admin, null))
         assertFalse(conservarPantalla(EstadoSesion.SinSesion, admin, detalle))
-        assertFalse(conservarPantalla(EstadoSesion.Temporal(sesion(Rol.ADMINISTRADOR)), admin, detalle))
         assertFalse(conservarPantalla(autenticada(Rol.ADMINISTRADOR, "a@belmontespa.cl"), autenticada(Rol.ADMINISTRADOR, "b@belmontespa.cl"), detalle))
     }
 
@@ -130,12 +122,5 @@ class RutasSesionTest {
         val registro = Destino(PantallaDemo.REGISTRO)
         assertTrue(conservarPantalla(null, EstadoSesion.SinSesion, registro))
         assertFalse(conservarPantalla(autenticada(Rol.SOLICITANTE), EstadoSesion.SinSesion, registro))
-    }
-
-    @Test
-    fun elCambioObligatorioSeAbandonaAlTenerSesionCompleta() {
-        val cambio = Destino(PantallaDemo.CAMBIO_OBLIGATORIO)
-        assertTrue(conservarPantalla(null, EstadoSesion.Temporal(sesion(Rol.ADMINISTRADOR)), cambio))
-        assertFalse(conservarPantalla(null, autenticada(Rol.ADMINISTRADOR), cambio))
     }
 }

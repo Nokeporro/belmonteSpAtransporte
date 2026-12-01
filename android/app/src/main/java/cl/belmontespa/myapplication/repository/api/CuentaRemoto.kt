@@ -2,7 +2,6 @@
 package cl.belmontespa.myapplication.repository.api
 
 import cl.belmontespa.myapplication.model.Cuenta
-import cl.belmontespa.myapplication.model.EstadoSesion
 import cl.belmontespa.myapplication.model.NuevaCuenta
 import cl.belmontespa.myapplication.model.Resultado
 import cl.belmontespa.myapplication.model.Rol
@@ -11,6 +10,7 @@ import cl.belmontespa.myapplication.model.Solicitante
 import cl.belmontespa.myapplication.repository.SoporteLocal
 import cl.belmontespa.myapplication.repository.dto.AdministradorRequest
 import cl.belmontespa.myapplication.repository.dto.LoginRequest
+import cl.belmontespa.myapplication.repository.dto.RestablecerPasswordRequest
 import cl.belmontespa.myapplication.repository.dto.UsuarioRequest
 import cl.belmontespa.myapplication.repository.dto.aCuenta
 import cl.belmontespa.myapplication.repository.dto.aModelo
@@ -18,17 +18,15 @@ import cl.belmontespa.myapplication.repository.obtener
 import cl.belmontespa.myapplication.repository.sinPermiso
 import cl.belmontespa.myapplication.util.Validaciones
 import kotlinx.coroutines.CancellationException
-import kotlinx.coroutines.flow.first
 
 internal class CuentaRemoto(private val local: SoporteLocal) {
     private val api get() = ApiClient.de(local.sesiones)
 
-    // Combina el perfil común con la empresa si es solicitante y tiene sesión completa.
+    // Combina el perfil común con la empresa si es solicitante.
     suspend fun obtenerPerfil(): Resultado<Cuenta> = intentar {
-        val sesion = local.sesion(permitirTemporal = true).obtener { return@intentar it }
-        val temporal = local.sesiones.estado.first() is EstadoSesion.Temporal
+        val sesion = local.sesion().obtener { return@intentar it }
         val usuario = api.usuario(sesion.correo)
-        val solicitante = if (sesion.rol == Rol.SOLICITANTE && !temporal) api.solicitante(sesion.correo) else null
+        val solicitante = if (sesion.rol == Rol.SOLICITANTE) api.solicitante(sesion.correo) else null
         Resultado.Exito(usuario.aCuenta(sesion.rol, solicitante))
     }
 
@@ -43,9 +41,9 @@ internal class CuentaRemoto(private val local: SoporteLocal) {
         Resultado.Exito(usuario.aCuenta(sesion.rol, solicitante))
     }
 
-    // Cambia la clave y vuelve a iniciar sesión para obtener permisos completos con la nueva contraseña.
+    // Cambia la clave y vuelve a iniciar sesión para renovar el token con la contraseña nueva.
     suspend fun cambiarPassword(passwordActual: String, passwordNueva: String): Resultado<Unit> = intentar {
-        val sesion = local.sesion(permitirTemporal = true).obtener { return@intentar it }
+        val sesion = local.sesion().obtener { return@intentar it }
         if (sesion.rol == Rol.CONDUCTOR) return@intentar sinPermiso()
         val perfil = api.usuario(sesion.correo)
         api.actualizarUsuario(
@@ -64,6 +62,12 @@ internal class CuentaRemoto(private val local: SoporteLocal) {
             local.sesiones.borrar()
         }
         Resultado.Exito(Unit)
+    }
+
+    // Envía solo la contraseña nueva; el servidor no cambia ningún otro dato de la cuenta.
+    suspend fun restablecerPassword(correo: String, passwordNueva: String): Resultado<Unit> = llamar {
+        api.restablecerPassword(correo, RestablecerPasswordRequest(passwordNueva))
+        Unit
     }
 
     // Pide solo las cuentas que todavía esperan la revisión del administrador.

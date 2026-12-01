@@ -11,8 +11,7 @@ enum class PantallaDemo(@param:StringRes val titulo: Int, val rol: Rol?, val rut
     LOGIN(R.string.t06_login, null, "login?id={id}"),
     LOGIN_DEMO(R.string.t06_login_demo, null, "login_demo"),
     REGISTRO(R.string.t06_registro, null, "registro"),
-    RECUPERAR(R.string.t06_recuperar, Rol.ADMINISTRADOR, "recuperar"),
-    CAMBIO_OBLIGATORIO(R.string.t06_cambio_obligatorio, null, "cambio_obligatorio"),
+    RESTABLECER(R.string.t06_restablecer, Rol.ADMINISTRADOR, "restablecer"),
     SESION_EXPIRADA(R.string.t06_sesion_expirada, null, "sesion_expirada"),
     ABORDAR(R.string.t06_abordar, null, "abordar"),
     ESCANEAR(R.string.t06_escanear, null, "escanear"),
@@ -53,8 +52,8 @@ enum class PantallaDemo(@param:StringRes val titulo: Int, val rol: Rol?, val rut
     CONFLICTO(R.string.t06_conflicto, Rol.CONDUCTOR, "conflicto?id={id}"),
     PERFIL_CONDUCTOR(R.string.t06_perfil_conductor, Rol.CONDUCTOR, "perfil_conductor");
 
-    // Las rutas de acceso y abordaje son públicas; recuperación y cambio obligatorio tienen su propia restricción.
-    val publica: Boolean get() = ordinal <= ABORDADO.ordinal && this != CAMBIO_OBLIGATORIO && this != RECUPERAR
+    // Las rutas de acceso y abordaje son públicas; restablecer contraseñas queda solo para el Administrador.
+    val publica: Boolean get() = ordinal <= ABORDADO.ordinal && this != RESTABLECER
 
     // Detecta si esta ruta admite un identificador y obtiene su nombre sin la plantilla del parámetro.
     val conId: Boolean get() = ruta.endsWith(SUFIJO_ID)

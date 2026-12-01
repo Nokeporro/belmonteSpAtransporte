@@ -17,11 +17,7 @@ class AuthInterceptor(private val sesiones: SesionStore) : Interceptor {
         val pedido = chain.request()
         if (esPublica(pedido)) return chain.proceed(pedido)
         // OkHttp ejecuta este paso de forma síncrona; se lee la sesión almacenada antes de continuar.
-        val sesion = when (val estado = runBlocking { sesiones.estado.first() }) {
-            is EstadoSesion.Autenticada -> estado.sesion
-            is EstadoSesion.Temporal -> estado.sesion
-            EstadoSesion.SinSesion -> null
-        }
+        val sesion = (runBlocking { sesiones.estado.first() } as? EstadoSesion.Autenticada)?.sesion
         val conToken = sesion?.let { pedido.newBuilder().header("Authorization", "Bearer ${it.token}").build() } ?: pedido
         val respuesta = chain.proceed(conToken)
         if (respuesta.code == 401 && sesion != null) runBlocking { sesiones.borrar() }

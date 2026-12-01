@@ -7,7 +7,7 @@ import cl.belmontespa.myapplication.model.Resultado
 
 enum class ResultadoRegistroToken { LISTO, REINTENTAR }
 
-// Solo registra con sesión completa y token válido; los fallos temporales piden reintentar más tarde.
+// Solo registra con una sesión abierta y un token válido; los fallos temporales piden reintentar más tarde.
 suspend fun registrarTokenFcm(
     estado: EstadoSesion,
     token: String?,

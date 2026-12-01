@@ -1,5 +1,5 @@
 /*
- * Comprueba la creación de administradores con una contraseña inicial temporal.
+ * Comprueba la creación de administradores con la contraseña inicial que define quien los registra.
  * Se ejecuta en un teléfono o emulador: puede usar Android, Room y la interfaz real.
  * Cada @Test es un caso independiente. Primero prepara datos, luego ejecuta una acción y finalmente
  * comprueba el resultado.
@@ -27,6 +27,7 @@ import cl.belmontespa.myapplication.navigation.PantallaDemo
 import cl.belmontespa.myapplication.repository.AuthRepository
 import cl.belmontespa.myapplication.repository.usuario
 import cl.belmontespa.myapplication.ui.theme.BelmonteTheme
+import cl.belmontespa.myapplication.util.Hashes
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.runBlocking
 import org.junit.*
@@ -68,17 +69,19 @@ class HU28ScreenTest {
         campo(R.string.campo_telefono).performScrollTo().performTextReplacement("9 5555-0101")
         campo(R.string.admin_password_inicial).performScrollTo().performTextReplacement("Inicial12345")
     }
-    @Test fun altaDesdePerfilAl200PorCientoYPrimerLoginExigeCambioAntesDeAbrirElInicio() {
+    @Test fun altaDesdePerfilAl200PorCientoYElNuevoAdministradorEntraDirectoASuInicio() {
         abrir(2f); formulario(correo.uppercase()); accion(R.string.accion_guardar).performScrollTo().performClick()
         esperar(R.string.admin_alta_guardada)
+        // El aviso recuerda enviar la clave: tiene que quedar a la vista sin desplazarse.
+        compose.onNodeWithText(texto(R.string.admin_alta_guardada)).assertIsDisplayed()
         campo(R.string.admin_password_inicial).assert(SemanticsMatcher.expectValue(SemanticsProperties.EditableText, AnnotatedString("")))
         runBlocking {
             val creador = sesiones.estado.first() as EstadoSesion.Autenticada
             // Estas comprobaciones comparan el resultado con lo esperado y detienen la prueba si no coincide.
             assertEquals("recepcion@belmontespa.cl", creador.sesion.correo)
-            assertNull(local.usuario(correo).passwordSha256)
+            assertEquals(Hashes.password("Inicial12345"), local.usuario(correo).passwordSha256)
             val authLocal = AuthRepository(local)
-            assertTrue((authLocal.iniciarSesion(correo, "Inicial12345") as Resultado.Exito).valor is EstadoSesion.Temporal)
+            assertTrue((authLocal.iniciarSesion(correo, "Inicial12345") as Resultado.Exito).valor is EstadoSesion.Autenticada)
         }
         compose.activity.runOnUiThread { compose.activity.setContent {
             val sesion by sesiones.estado.collectAsState(initial = null)
@@ -86,17 +89,8 @@ class HU28ScreenTest {
                 BelmonteTheme { BelmonteApp(sesion, onCerrarSesion = { runBlocking { sesiones.borrar() } }) }
             }
         } }
-        esperar(R.string.aviso_cambio_password_obligatorio)
-        campo(R.string.campo_password_actual).performScrollTo().performTextInput("Inicial12345")
-        campo(R.string.campo_password_nueva).performScrollTo().performTextInput("NuevaClave987")
-        campo(R.string.campo_confirmacion).performScrollTo().performTextInput("NuevaClave987")
-        accion(R.string.accion_guardar).performScrollTo().performClick()
-        compose.waitUntil(15_000) { runBlocking { sesiones.estado.first() is EstadoSesion.Autenticada } }
-        runBlocking {
-            assertNull(local.usuario(correo).passwordTemporalSha256)
-            assertEquals(correo, (sesiones.estado.first() as EstadoSesion.Autenticada).sesion.correo)
-        }
-        compose.waitUntil(15_000) { compose.onAllNodesWithText(texto(R.string.aviso_cambio_password_obligatorio)).fetchSemanticsNodes().isEmpty() }
+        esperar(R.string.nav_solicitudes)
+        runBlocking { assertEquals(correo, (sesiones.estado.first() as EstadoSesion.Autenticada).sesion.correo) }
     }
     @Test fun erroresDeCamposYCorreoRepetidoConservanDatosParaCorregirSinSobrescribir() {
         abrir()

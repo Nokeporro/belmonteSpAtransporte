@@ -29,7 +29,7 @@ public class SecurityConfig {
 
 	@Bean
 	// Ordena autenticación y permisos por método HTTP y ruta; lo no declarado se rechaza.
-	public SecurityFilterChain securityFilterChain(HttpSecurity http, tools.jackson.databind.ObjectMapper json) throws Exception {
+	public SecurityFilterChain securityFilterChain(HttpSecurity http) throws Exception {
 		return http
 				// La API usa JWT enviado en la cabecera, sin login de formulario ni sesión guardada en el servidor.
 				.csrf(csrf -> csrf.disable())
@@ -37,14 +37,11 @@ public class SecurityConfig {
 				.formLogin(form -> form.disable())
 				.sessionManagement(session -> session.sessionCreationPolicy(SessionCreationPolicy.STATELESS))
 				.oauth2ResourceServer(oauth -> oauth.jwt(jwt -> jwt.jwtAuthenticationConverter(rolDelToken())))
-				// Primero verifica el JWT y luego restringe las sesiones que aún deben cambiar contraseña.
-				.addFilterAfter(new PasswordTemporalFilter(json), org.springframework.security.oauth2.server.resource.web.authentication.BearerTokenAuthenticationFilter.class)
 				// Las reglas se evalúan en este orden; cada una combina verbo HTTP, ruta y permiso requerido.
 				.authorizeHttpRequests(auth -> auth
 						// Entrada, registro y sesión: permitAll abre una ruta; las otras reglas exigen el permiso indicado.
 						.requestMatchers("/error").permitAll()
 						.requestMatchers(POST, "/api/v1/auth/login").permitAll()
-						.requestMatchers(POST, "/api/v1/auth/recuperar-password").hasRole(ADM)
 						.requestMatchers(POST, "/api/v1/solicitantes").permitAll()
 						.requestMatchers(POST, "/api/v1/abordajes").permitAll()
 						.requestMatchers(POST, "/api/v1/auth/logout", "/api/v1/auth/token-fcm").authenticated()

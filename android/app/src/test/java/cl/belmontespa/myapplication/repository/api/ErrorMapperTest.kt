@@ -68,10 +68,6 @@ class ErrorMapperTest {
             ErrorApp.SinPermiso(MotivoSinPermiso.CUENTA_RECHAZADA),
             ErrorMapper.aErrorApp(http(403, mensaje("Tu cuenta no fue aprobada. Contacta a Belmonte SpA."))),
         )
-        assertEquals(
-            ErrorApp.SinPermiso(MotivoSinPermiso.CAMBIAR_PASSWORD),
-            ErrorMapper.aErrorApp(http(403, mensaje("Debes cambiar la contraseña"))),
-        )
         assertEquals(ErrorApp.SinPermiso(MotivoSinPermiso.GENERAL), ErrorMapper.aErrorApp(http(403)))
     }
 

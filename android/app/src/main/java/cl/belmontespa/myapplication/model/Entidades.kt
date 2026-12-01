@@ -23,6 +23,7 @@ data class UsuarioEntity(
     @ColumnInfo(name = "rut_empresa") val rutEmpresa: String?,
     @ColumnInfo(name = "fecha_registro") val fechaRegistro: String,
     @ColumnInfo(name = "password_sha256") val passwordSha256: String?,
+    // Las dos columnas temporales quedaron sin uso; se conservan para no migrar la base a la versión 3.
     @ColumnInfo(name = "password_temporal_sha256") val passwordTemporalSha256: String? = null,
     @ColumnInfo(name = "password_temporal_expira") val passwordTemporalExpira: Long? = null,
 )

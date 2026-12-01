@@ -53,38 +53,6 @@ class NotificacionesIT extends IntegrationTest {
 	}
 
 	@Nested
-	@DisplayName("Contraseña temporal (CU-13): la entrega el Administrador, no el correo del sistema")
-	class SinCorreoDeRecuperacion {
-
-		@Test
-		@DisplayName("el Administrador recibe la clave en la respuesta y no sale ningún correo")
-		void noEnviaCorreo() {
-			Cuenta ana = api.solicitante();
-
-			var resp = Api.exigir(api.recuperarPassword(api.admin(), ana.correo()), "recuperar contraseña", 200);
-
-			// Compara el resultado real con lo esperado; cualquier diferencia hace fallar la prueba.
-			assertThat(resp.texto("$.passwordTemporal")).matches("[A-Za-z0-9]{12}");
-			assertThat(api.iniciarSesion(ana.correo(), resp.texto("$.passwordTemporal")).status()).isEqualTo(200);
-			dejarPasarEnvios();
-			assertThat(CORREO.getReceivedMessages()).isEmpty();
-		}
-
-		@Test
-		@DisplayName("un correo inexistente o un conductor no tienen temporal (404) y tampoco reciben correo")
-		void soloSolicitanteYAdministrador() {
-			Cuenta conductor = api.conductor();
-
-			assertThat(api.recuperarPassword(api.admin(), "fantasma-" + System.nanoTime() + "@test.cl").status())
-					.isEqualTo(404);
-			assertThat(api.recuperarPassword(api.admin(), conductor.correo()).status()).isEqualTo(404);
-
-			dejarPasarEnvios();
-			assertThat(CORREO.getReceivedMessages()).isEmpty();
-		}
-	}
-
-	@Nested
 	@DisplayName("Push a los actores de un viaje (RF12/RF13)")
 	class PushDeViajes {
 

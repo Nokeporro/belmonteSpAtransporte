@@ -18,16 +18,11 @@ import java.time.Duration;
 import java.time.LocalDateTime;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
-import org.springframework.beans.factory.annotation.Autowired;
-import org.springframework.jdbc.core.JdbcTemplate;
 
 @DisplayName("Reloj: lo que escribe la app y lo que escribe la base están en hora de Chile (README, Fechas)")
 class RelojIT extends IntegrationTest {
 
 	private static final Duration TOLERANCIA = Duration.ofMinutes(1);
-
-	@Autowired
-	private JdbcTemplate jdbc;
 
 	private static LocalDateTime ahoraEnChile() {
 		return LocalDateTime.now(ClockConfig.ZONA);
@@ -78,19 +73,5 @@ class RelojIT extends IntegrationTest {
 
 		Resp pago = Api.exigir(api.get("/pagos/" + hash, api.admin()), "ver pago", 200);
 		assertCerca(LocalDateTime.parse(pago.texto("$.fechaPago")), ahoraEnChile(), "fecha_pago");
-	}
-
-	@Test
-	@DisplayName("la contraseña temporal vence a las 24 horas contadas en hora de Chile")
-	void vencimientoDeLaTemporal() {
-		Cuenta solicitante = api.solicitante();
-		Api.exigir(api.recuperarPassword(api.admin(), solicitante.correo()), "recuperar contraseña", 200);
-
-		LocalDateTime vence = jdbc.queryForObject(
-				"SELECT password_temporal_expira FROM usuario WHERE correo = ?", LocalDateTime.class,
-				solicitante.correo());
-
-		assertThat(vence).isNotNull();
-		assertCerca(vence, ahoraEnChile().plusHours(24), "vencimiento de la temporal");
 	}
 }

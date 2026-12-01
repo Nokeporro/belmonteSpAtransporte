@@ -14,7 +14,7 @@ import org.junit.Test
 
 class PantallasT06Test {
     // Estas comprobaciones comparan el resultado con lo esperado y detienen la prueba si no coincide.
-    @Test fun defineLas45Variantes() { assertEquals(45, PantallaDemo.entries.size) }
+    @Test fun defineLas44Variantes() { assertEquals(44, PantallaDemo.entries.size) }
     @Test fun sinSesionNoAbrePantallasPrivadas() {
         PantallaDemo.entries.filter { !it.publica }.forEach { assertFalse(permitePantalla(it, EstadoSesion.SinSesion)) }
     }
@@ -45,15 +45,11 @@ class PantallasT06Test {
         assertFalse(reemplazaDetalleAnterior(d(PantallaDemo.DETALLE_ADMIN), d(PantallaDemo.DETALLE_ADMIN), d(PantallaDemo.DETALLE_ADMIN)))
         assertFalse(reemplazaDetalleAnterior(null, d(PantallaDemo.DETALLE_ADMIN), d(PantallaDemo.DETALLE_ADMIN)))
     }
-    @Test fun recuperarLaContrasenaEsDelAdministradorYNoEsPublica() {
-        assertEquals(Rol.ADMINISTRADOR, PantallaDemo.RECUPERAR.rol)
-        assertFalse(PantallaDemo.RECUPERAR.publica)
-        assertFalse(permitePantalla(PantallaDemo.RECUPERAR, EstadoSesion.SinSesion))
+    @Test fun restablecerContrasenasEsDelAdministradorYNoEsPublica() {
+        assertEquals(Rol.ADMINISTRADOR, PantallaDemo.RESTABLECER.rol)
+        assertFalse(PantallaDemo.RESTABLECER.publica)
+        assertFalse(permitePantalla(PantallaDemo.RESTABLECER, EstadoSesion.SinSesion))
         val administrador = EstadoSesion.Autenticada(Sesion("prueba", "admin@ejemplo.cl", Rol.ADMINISTRADOR, Long.MAX_VALUE))
-        assertTrue(permitePantalla(PantallaDemo.RECUPERAR, administrador))
-    }
-    @Test fun laTemporalSoloAbreElCambioObligatorio() {
-        val estado = EstadoSesion.Temporal(Sesion("temporal", "cuenta@ejemplo.cl", Rol.ADMINISTRADOR, Long.MAX_VALUE))
-        PantallaDemo.entries.forEach { assertEquals(it == PantallaDemo.CAMBIO_OBLIGATORIO, permitePantalla(it, estado)) }
+        assertTrue(permitePantalla(PantallaDemo.RESTABLECER, administrador))
     }
 }

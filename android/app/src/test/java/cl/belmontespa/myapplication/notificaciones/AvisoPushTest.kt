@@ -77,10 +77,9 @@ class AvisoPushTest {
         }
     }
 
-    @Test fun unaSesionTemporalOSinSesionNoAbreElViaje() {
+    @Test fun sinSesionNoSeAbreElViaje() {
         assertNull(viaje().destino(null))
         assertNull(viaje().destino(EstadoSesion.SinSesion))
-        assertNull(viaje().destino(EstadoSesion.Temporal(sesion(Rol.SOLICITANTE).sesion)))
     }
 
     @Test fun ignoraLosTiposDesconocidosYLosFoliosMalFormados() {

@@ -209,7 +209,7 @@ class ColaDeCambiosTest {
         val local = SoporteLocal(entorno.db, entorno.sesiones, Reloj.santiago, modoLocal = false, programador = programador)
         servidor.responder(
             200,
-            """{"accessToken":"nuevo","tokenType":"Bearer","expiresIn":3600,"correo":"$CONDUCTOR","rol":"CONDUCTOR","cambioPasswordRequerido":false}""",
+            """{"accessToken":"nuevo","tokenType":"Bearer","expiresIn":3600,"correo":"$CONDUCTOR","rol":"CONDUCTOR"}""",
         )
 
         val resultado = AuthRepository(local).iniciarSesion(CONDUCTOR, "Clave12345")

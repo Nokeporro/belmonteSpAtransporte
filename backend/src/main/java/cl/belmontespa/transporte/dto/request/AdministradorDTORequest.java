@@ -8,7 +8,7 @@ import jakarta.validation.constraints.Pattern;
 import jakarta.validation.constraints.Size;
 
 /**
- * Datos para crear un administrador con contraseña inicial temporal.
+ * Datos para crear un administrador con su contraseña inicial.
  * DTO es el paquete de datos que viaja entre la app y el servidor.
  */
 public record AdministradorDTORequest(

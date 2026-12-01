@@ -15,11 +15,9 @@ import java.util.List;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.jdbc.core.JdbcTemplate;
-import org.springframework.security.crypto.password.PasswordEncoder;
 
 class P1AIT extends IntegrationTest {
     @Autowired JdbcTemplate jdbc;
-    @Autowired PasswordEncoder encoder;
     private LocalDateTime ahora() { return LocalDateTime.now(ClockConfig.ZONA); }
 
     @Test void conductorInactivoTieneElMismo401QueUnaClaveIncorrecta() {
@@ -31,27 +29,6 @@ class P1AIT extends IntegrationTest {
         // Compara el resultado real con lo esperado; cualquier diferencia hace fallar la prueba.
         assertThat(inactivo.status()).isEqualTo(401);
         assertThat(inactivo.texto("$.message")).isEqualTo(error.texto("$.message"));
-    }
-
-    @Test void laTemporalSoloPermitePerfilPropioCambioDeClaveYLogout() {
-        var cuenta = api.solicitante();
-        jdbc.update("UPDATE usuario SET password_temporal_hash=?, password_temporal_expira=? WHERE correo=?",
-                encoder.encode("Temporal12345"), ahora().plusMinutes(30), cuenta.correo());
-        var login = Api.exigir(api.iniciarSesion(cuenta.correo(), "Temporal12345"), "login temporal", 200);
-        assertThat(login.<Boolean>json("$.cambioPasswordRequerido")).isTrue();
-        String token = login.texto("$.accessToken");
-        assertThat(api.get("/usuarios/" + cuenta.correo(), token).status()).isEqualTo(200);
-        var bloqueado = api.get("/viajes", token);
-        assertThat(bloqueado.status()).isEqualTo(403);
-        assertThat(bloqueado.texto("$.message")).isEqualTo("Debes cambiar la contraseña");
-        assertThat(api.get("/usuarios/ajena@test.cl", token).status()).isEqualTo(403);
-        String cuerpo = """
-                {"nombre":"Solicitante","correo":"%s","password":"NuevaClave123","passwordActual":"Temporal12345"}
-                """.formatted(cuenta.correo());
-        assertThat(api.put("/usuarios/" + cuenta.correo(), token, cuerpo).status()).isEqualTo(200);
-        assertThat(api.iniciarSesion(cuenta.correo(), "Temporal12345").status()).isEqualTo(401);
-        assertThat(api.iniciarSesion(cuenta.correo(), "NuevaClave123").<Boolean>json("$.cambioPasswordRequerido")).isFalse();
-        assertThat(api.post("/auth/logout", token, null).status()).isEqualTo(204);
     }
 
     @Test void validaLaAgendaYTruncaAlMinuto() {

@@ -92,7 +92,6 @@ fun mensajeLogin(error: ErrorApp): Int = when (error) {
     is ErrorApp.SinPermiso -> when (error.motivo) {
         MotivoSinPermiso.CUENTA_PENDIENTE -> R.string.error_cuenta_pendiente
         MotivoSinPermiso.CUENTA_RECHAZADA -> R.string.error_cuenta_rechazada
-        MotivoSinPermiso.CAMBIAR_PASSWORD -> R.string.error_debes_cambiar_password
         MotivoSinPermiso.GENERAL -> R.string.error_sin_permiso
     }
     ErrorApp.SinConexion -> R.string.error_sin_conexion

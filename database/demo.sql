@@ -1,6 +1,6 @@
 -- Datos de demostración (T16). No es una migración: Flyway no lo ve.
 -- Equivale a DatosDemo.kt del Android (mismas cuentas, vehículos, códigos de abordaje, pasajeros,
--- viajes y pagos), sobre el esquema de las migraciones V1 a V5. Se recarga antes de cada
+-- viajes y pagos), sobre el esquema de las migraciones V1 a V6. Se recarga antes de cada
 -- demostración y de FlujosE2ETest; puede ejecutarse las veces que haga falta.
 --
 -- ATENCIÓN: vacía las tablas de negocio (usuarios, empresas, flota, viajes, pasajeros y pagos), incluido
@@ -67,7 +67,7 @@ ALTER SEQUENCE seq_folio_viaje RESTART WITH 1001;
 
 -- ---------------------------------------------------------------- cuentas
 
--- Contraseña permanente (sin password_temporal_*): entran sin el cambio obligatorio.
+-- Todas comparten la contraseña ficticia de @clave_demo.
 INSERT INTO usuario (nombre, correo, telefono, password_hash, fecha_registro) VALUES
   ('Andrea Castro',   'recepcion@belmontespa.cl',    NULL,           @clave_demo, @ahora - INTERVAL 90 DAY),
   ('Camila Herrera',  'cherrera@belmontespa.cl',     '+56955550505', @clave_demo, @ahora - INTERVAL 90 DAY),

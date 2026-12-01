@@ -3,6 +3,8 @@ package cl.belmontespa.transporte.service;
 import cl.belmontespa.transporte.dto.request.UsuarioDTORequest;
 import cl.belmontespa.transporte.dto.response.UsuarioDTOResponse;
 import cl.belmontespa.transporte.model.Usuario;
+import cl.belmontespa.transporte.repository.AdministradorRepository;
+import cl.belmontespa.transporte.repository.SolicitanteRepository;
 import cl.belmontespa.transporte.repository.UsuarioRepository;
 import java.util.Optional;
 import org.springframework.data.jpa.repository.JpaRepository;
@@ -19,14 +21,17 @@ import org.springframework.web.server.ResponseStatusException;
 public class UsuarioService extends CrudService<Usuario, String, UsuarioDTORequest, UsuarioDTOResponse> {
 
 	private final UsuarioRepository usuarioRepository;
+	private final AdministradorRepository administradorRepository;
+	private final SolicitanteRepository solicitanteRepository;
 	private final PasswordEncoder passwordEncoder;
-	private final java.time.Clock clock;
 
 	// Spring entrega las dependencias compartidas al crear el servicio durante el inicio del backend.
-	public UsuarioService(UsuarioRepository usuarioRepository, PasswordEncoder passwordEncoder, java.time.Clock clock) {
+	public UsuarioService(UsuarioRepository usuarioRepository, AdministradorRepository administradorRepository,
+			SolicitanteRepository solicitanteRepository, PasswordEncoder passwordEncoder) {
 		this.usuarioRepository = usuarioRepository;
+		this.administradorRepository = administradorRepository;
+		this.solicitanteRepository = solicitanteRepository;
 		this.passwordEncoder = passwordEncoder;
-		this.clock = clock;
 	}
 
 	@Override
@@ -51,6 +56,24 @@ public class UsuarioService extends CrudService<Usuario, String, UsuarioDTOReque
 		return aResponse(usuario);
 	}
 
+	@Transactional
+	// Un Administrador fija la contraseña de un Solicitante o de otro Administrador; nada más cambia (RF21).
+	// El destino se comprueba antes que la contraseña: sobre un Conductor o una cuenta inexistente es 404.
+	public UsuarioDTOResponse fijarPassword(String correo, String password, String motivoInvalida) {
+		Usuario usuario = usuarioRepository.bloquearPorCorreo(correo)
+				.filter(u -> solicitanteRepository.existsById(u.getIdUsuario())
+						|| administradorRepository.existsById(u.getIdUsuario()))
+				.orElseThrow(() -> new ResponseStatusException(HttpStatus.NOT_FOUND));
+		if (password == null || password.isBlank()) {
+			throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "password: Es obligatorio.");
+		}
+		if (motivoInvalida != null) {
+			throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "password: " + motivoInvalida);
+		}
+		usuario.setPasswordHash(passwordEncoder.encode(password));
+		return aResponse(usuario);
+	}
+
 	@Override
 	// Mantiene fijo el correo y exige contraseña actual para establecer una nueva.
 	protected void reemplazar(Usuario usuario, UsuarioDTORequest request) {
@@ -59,13 +82,9 @@ public class UsuarioService extends CrudService<Usuario, String, UsuarioDTOReque
 		}
 		if (request.password() != null && !request.password().isBlank()) {
 			String actual = request.passwordActual();
-			// Cambiar contraseña requiere conocer la habitual o una temporal aún vigente.
-			boolean normal = actual != null && passwordEncoder.matches(actual, usuario.getPasswordHash());
-			boolean temporal = actual != null && usuario.getPasswordTemporalHash() != null
-					&& usuario.getPasswordTemporalExpira() != null
-					&& usuario.getPasswordTemporalExpira().isAfter(java.time.LocalDateTime.now(clock))
-					&& passwordEncoder.matches(actual, usuario.getPasswordTemporalHash());
-			if (!normal && !temporal) throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "passwordActual: No coincide.");
+			if (actual == null || !passwordEncoder.matches(actual, usuario.getPasswordHash())) {
+				throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "passwordActual: No coincide.");
+			}
 		}
 		reemplazarDatos(usuario, request.nombre(), usuario.getCorreo(), request.telefono(), request.password());
 	}
@@ -76,20 +95,10 @@ public class UsuarioService extends CrudService<Usuario, String, UsuarioDTOReque
 		return UsuarioDTOResponse.from(usuario);
 	}
 
-	// Crea una cuenta con la huella BCrypt de su contraseña habitual y obtiene la clave interna al guardar.
+	// Crea una cuenta con la huella BCrypt de su contraseña y obtiene la clave interna al guardar.
 	Usuario nuevo(String nombre, String correo, String telefono, String password) {
 		Usuario usuario = prepararAlta(nombre, correo, telefono, password);
 		usuario.setPasswordHash(passwordEncoder.encode(password));
-		return usuarioRepository.saveAndFlush(usuario);
-	}
-
-	// Crea una cuenta sin contraseña habitual utilizable y con una temporal de duración limitada.
-	Usuario nuevoConTemporal(String nombre, String correo, String telefono, String password, long horas) {
-		Usuario usuario = prepararAlta(nombre, correo, telefono, password);
-		// Esta marca no es una huella BCrypt válida: la cuenta solo puede usar la temporal.
-		usuario.setPasswordHash("*");
-		usuario.setPasswordTemporalHash(passwordEncoder.encode(password));
-		usuario.setPasswordTemporalExpira(java.time.LocalDateTime.now(clock).plusHours(horas).withNano(0));
 		return usuarioRepository.saveAndFlush(usuario);
 	}
 
@@ -108,7 +117,7 @@ public class UsuarioService extends CrudService<Usuario, String, UsuarioDTOReque
 		return usuario;
 	}
 
-	// Actualiza datos y, al guardar una nueva contraseña, borra cualquier temporal anterior.
+	// Actualiza los datos y, si llega una contraseña nueva, reemplaza la anterior.
 	void reemplazarDatos(Usuario usuario, String nombre, String correo, String telefono, String password) {
 		if (!usuario.getCorreo().equalsIgnoreCase(correo) && usuarioRepository.existsByCorreoIgnoreCase(correo)) {
 			throw new ResponseStatusException(HttpStatus.CONFLICT, "El correo ya está registrado");
@@ -118,8 +127,6 @@ public class UsuarioService extends CrudService<Usuario, String, UsuarioDTOReque
 		usuario.setTelefono(telefono);
 		if (password != null && !password.isBlank()) {
 			usuario.setPasswordHash(passwordEncoder.encode(password));
-			usuario.setPasswordTemporalHash(null);
-			usuario.setPasswordTemporalExpira(null);
 		}
 	}
 }

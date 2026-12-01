@@ -4,9 +4,6 @@ package cl.belmontespa.myapplication.model
 
 import java.time.LocalDateTime
 
-// La clave se muestra con su vencimiento para que el administrador pueda entregarla al usuario.
-data class PasswordTemporal(val correo: String, val password: String, val expira: LocalDateTime)
-
 // Perfil común; la empresa y el estado de aprobación solo corresponden a solicitantes.
 data class Cuenta(
     val nombre: String,

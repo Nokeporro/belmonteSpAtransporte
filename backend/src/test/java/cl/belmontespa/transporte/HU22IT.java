@@ -1,5 +1,5 @@
 /*
- * Comprueba la contraseña temporal y el cambio obligatorio de contraseña.
+ * Comprueba que un Administrador restablece la contraseña de un Solicitante o de otro Administrador.
  * IT significa prueba de integración: recorre varias capas y usa la base de datos de pruebas.
  * Cada @Test es un caso independiente. Primero prepara datos, luego ejecuta una acción y finalmente
  * comprueba el resultado.
@@ -9,13 +9,11 @@ package cl.belmontespa.transporte;
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
 
-import cl.belmontespa.transporte.config.ClockConfig;
-import cl.belmontespa.transporte.dto.request.RecuperarPasswordDTORequest;
-import cl.belmontespa.transporte.service.AuthService;
+import cl.belmontespa.transporte.service.UsuarioService;
 import cl.belmontespa.transporte.support.Api;
 import cl.belmontespa.transporte.support.IntegrationTest;
-import java.time.LocalDateTime;
 import java.util.List;
+import java.util.Map;
 import java.util.concurrent.CountDownLatch;
 import java.util.concurrent.Executors;
 import java.util.concurrent.TimeUnit;
@@ -27,19 +25,21 @@ import org.springframework.transaction.PlatformTransactionManager;
 import org.springframework.transaction.support.TransactionTemplate;
 
 class HU22IT extends IntegrationTest {
+    private static final String NUEVA = "NuevaClave987";
     @Autowired JdbcTemplate jdbc;
     @Autowired PasswordEncoder encoder;
-    @Autowired AuthService auth;
+    @Autowired UsuarioService usuarios;
     @Autowired PlatformTransactionManager transacciones;
 
-    private Api.Resp recuperar(String correo) {
-        return api.recuperarPassword(api.admin(), correo);
-    }
     private String columna(String correo, String columna) {
         return jdbc.queryForObject("select " + columna + " from usuario where correo = ?", String.class, correo);
     }
-    private String pedirClave(String correo) {
-        return Api.exigir(recuperar(correo), "recuperar contraseña", 200).texto("$.passwordTemporal");
+    private String administrador() {
+        String correo = "hu22-" + System.nanoTime() + "@test.cl";
+        Api.exigir(api.post("/administradores", api.admin(), """
+                {"nombre":"Administrador HU22","correo":"%s","password":"%s"}
+                """.formatted(correo, Api.CLAVE)), "alta", 201);
+        return correo;
     }
     private String cuerpo(String correo, String actual, String nueva) {
         return """
@@ -47,106 +47,102 @@ class HU22IT extends IntegrationTest {
                 """.formatted(correo, actual, nueva);
     }
 
-    @Test void recuperaSolicitanteYAdministradorConCorreoExactoHashYVencimiento() {
-        String administrador = "hu22-" + System.nanoTime() + "@test.cl";
-        Api.exigir(api.post("/administradores", api.admin(), """
-                {"nombre":"Administrador HU22","correo":"%s","password":"ClaveOriginal123"}
-                """.formatted(administrador)), "alta", 201);
-        for (String correo : List.of(api.solicitante().correo(), administrador)) {
-            String anterior = columna(correo, "password_hash");
-            var respuesta = Api.exigir(recuperar("  " + correo.toUpperCase() + "  "), "recuperar contraseña", 200);
-            String clave = respuesta.texto("$.passwordTemporal"), hash = columna(correo, "password_temporal_hash");
+    @Test void fijaLaClaveDeUnSolicitanteODeOtroAdministradorYNadaMas() {
+        for (String correo : List.of(api.solicitante().correo(), administrador())) {
+            Map<String, Object> antes = jdbc.queryForMap("select nombre, correo, telefono from usuario where correo = ?", correo);
+            // El resto del cuerpo se ignora, aunque no cumpla las reglas del PUT de la cuenta propia.
+            var respuesta = Api.exigir(api.put("/usuarios/" + correo.toUpperCase(java.util.Locale.ROOT), api.admin(), """
+                    {"password":"%s","nombre":"x","correo":"otro","telefono":"1","passwordActual":"cualquiera"}
+                    """.formatted(NUEVA)), "restablecer", 200);
             // Compara el resultado real con lo esperado; cualquier diferencia hace fallar la prueba.
             assertThat(respuesta.texto("$.correo")).isEqualTo(correo);
-            assertThat(clave).matches("[A-Za-z0-9]{12}");
-            assertThat(hash).startsWith("$2").isNotEqualTo(clave); assertThat(encoder.matches(clave, hash)).isTrue();
-            assertThat(columna(correo, "password_hash")).isEqualTo(anterior);
-            LocalDateTime vence = jdbc.queryForObject("select password_temporal_expira from usuario where correo = ?", LocalDateTime.class, correo);
-            assertThat(vence).isBetween(LocalDateTime.now(ClockConfig.ZONA).plusHours(24).minusMinutes(1), LocalDateTime.now(ClockConfig.ZONA).plusHours(24).plusMinutes(1));
-            assertThat(LocalDateTime.parse(respuesta.texto("$.expira"))).isEqualTo(vence);
+            assertThat(respuesta.cuerpo()).doesNotContain(NUEVA, "password", "$2");
+            assertThat(jdbc.queryForMap("select nombre, correo, telefono from usuario where correo = ?", correo)).isEqualTo(antes);
+            assertThat(encoder.matches(NUEVA, columna(correo, "password_hash"))).isTrue();
             assertThat(CORREO.getReceivedMessages()).isEmpty();
-            var login = Api.exigir(api.iniciarSesion(correo, clave), "temporal", 200);
-            assertThat(login.<Boolean>json("$.cambioPasswordRequerido")).isTrue();
-            assertThat(api.get("/viajes", login.texto("$.accessToken")).status()).isEqualTo(403);
+
+            assertThat(api.iniciarSesion(correo, Api.CLAVE).status()).isEqualTo(401);
+            var login = Api.exigir(api.iniciarSesion(correo, NUEVA), "entrar con la nueva", 200);
+            assertThat(login.cuerpo()).doesNotContain("cambioPasswordRequerido");
+            // Sirve de inmediato: no hay un cambio obligatorio antes de operar.
+            assertThat(api.get("/viajes", login.texto("$.accessToken")).status()).isEqualTo(200);
         }
     }
 
-    @Test void segundoPedidoReemplazaLaTemporalYLoginNormalLaInvalida() {
-        var cuenta = api.solicitante(); String primera = pedirClave(cuenta.correo()); String segunda = pedirClave(cuenta.correo());
-        assertThat(segunda).isNotEqualTo(primera);
-        assertThat(api.iniciarSesion(cuenta.correo(), primera).status()).isEqualTo(401);
-        assertThat(api.iniciarSesion(cuenta.correo(), segunda).<Boolean>json("$.cambioPasswordRequerido")).isTrue();
-        assertThat(api.iniciarSesion(cuenta.correo(), Api.CLAVE).<Boolean>json("$.cambioPasswordRequerido")).isFalse();
-        assertThat(columna(cuenta.correo(), "password_temporal_hash")).isNull();
-        assertThat(columna(cuenta.correo(), "password_temporal_expira")).isNull();
-        assertThat(api.iniciarSesion(cuenta.correo(), segunda).status()).isEqualTo(401);
-    }
-
-    @Test void temporalVencidaNoSirveParaLoginNiCambioYElErrorNoModificaElPerfil() {
-        var cuenta = api.solicitante(); String clave = pedirClave(cuenta.correo());
-        String token = Api.exigir(api.iniciarSesion(cuenta.correo(), clave), "temporal", 200).texto("$.accessToken");
-        // Modifica la base directamente para preparar una situación que la prueba necesita reproducir.
-        jdbc.update("update usuario set password_temporal_expira = ? where correo = ?", LocalDateTime.now(ClockConfig.ZONA).minusSeconds(1), cuenta.correo());
-        assertThat(api.iniciarSesion(cuenta.correo(), clave).status()).isEqualTo(401);
-        String nombre = columna(cuenta.correo(), "nombre"), hash = columna(cuenta.correo(), "password_hash");
-        var error = api.put("/usuarios/" + cuenta.correo(), token, cuerpo(cuenta.correo(), clave, "NuevaClave987"));
-        assertThat(error.status()).isEqualTo(400); assertThat(error.texto("$.message")).isEqualTo("passwordActual: No coincide.");
-        assertThat(columna(cuenta.correo(), "nombre")).isEqualTo(nombre); assertThat(columna(cuenta.correo(), "password_hash")).isEqualTo(hash);
-        assertThat(api.iniciarSesion(cuenta.correo(), Api.CLAVE).status()).isEqualTo(200);
-    }
-
-    @Test void cambioExigeClaveActualCorreoInmutableYAnulaLaTemporal() {
-        var cuenta = api.solicitante(); String clave = pedirClave(cuenta.correo());
-        String token = Api.exigir(api.iniciarSesion(cuenta.correo(), clave), "temporal", 200).texto("$.accessToken");
-        String ruta = "/usuarios/" + cuenta.correo(), original = api.get(ruta, token).cuerpo();
-        assertThat(api.put(ruta, token, cuerpo(cuenta.correo(), "", "NuevaClave987")).status()).isEqualTo(400);
-        assertThat(api.put(ruta, token, cuerpo("otra@test.cl", clave, "NuevaClave987")).status()).isEqualTo(400);
-        assertThat(api.put(ruta, token, cuerpo(cuenta.correo(), clave, "sinNumeros")).status()).isEqualTo(400);
-        assertThat(api.get(ruta, token).cuerpo()).isEqualTo(original);
-        Api.exigir(api.put(ruta, token, cuerpo(cuenta.correo(), clave, "NuevaClave987")), "cambiar", 200);
-        assertThat(columna(cuenta.correo(), "password_temporal_hash")).isNull();
-        assertThat(api.iniciarSesion(cuenta.correo(), clave).status()).isEqualTo(401);
-        assertThat(api.iniciarSesion(cuenta.correo(), Api.CLAVE).status()).isEqualTo(401);
-        assertThat(api.iniciarSesion(cuenta.correo(), "NuevaClave987").<Boolean>json("$.cambioPasswordRequerido")).isFalse();
-    }
-
-    @Test void conductorYCorreoInexistenteDanNotFoundYNoDejanTemporal() {
-        var conductor = api.conductor(); String antes = columna(conductor.correo(), "password_hash");
+    @Test void conductorOCuentaInexistenteDanNotFoundAntesDeRevisarLaClave() {
+        var conductor = api.conductor();
+        String antes = columna(conductor.correo(), "password_hash");
         for (String correo : List.of(conductor.correo(), "ausente-" + System.nanoTime() + "@test.cl")) {
-            assertThat(recuperar(correo).status()).isEqualTo(404);
+            for (String pedido : List.of("{\"password\":\"" + NUEVA + "\"}", "{\"password\":\"corta\"}", "{}")) {
+                assertThat(api.put("/usuarios/" + correo, api.admin(), pedido).status()).as(pedido).isEqualTo(404);
+            }
         }
-        assertThat(columna(conductor.correo(), "password_temporal_hash")).isNull(); assertThat(columna(conductor.correo(), "password_hash")).isEqualTo(antes);
-        jdbc.update("update usuario set password_temporal_hash=?,password_temporal_expira=? where correo=?", encoder.encode("Temporal1234"), LocalDateTime.now(ClockConfig.ZONA).plusHours(1), conductor.correo());
-        assertThat(api.iniciarSesion(conductor.correo(), "Temporal1234").status()).isEqualTo(401);
+        assertThat(columna(conductor.correo(), "password_hash")).isEqualTo(antes);
+        assertThat(api.iniciarSesion(conductor.correo(), Api.CLAVE).status()).isEqualTo(200);
     }
 
-    @Test void cuentaPendienteRecibeTemporalPeroNoPuedeEntrar() {
+    @Test void exigeUnaClaveValidaYNoCambiaNadaSiNoLoEs() {
+        String correo = api.solicitante().correo(), antes = columna(correo, "password_hash");
+        Map<String, String> casos = Map.of(
+                "{}", "password: Es obligatorio.",
+                "{\"password\":null}", "password: Es obligatorio.",
+                "{\"password\":\"\"}", "password: Es obligatorio.",
+                "{\"password\":\"corta1\"}", "password: Debe tener entre 8 y 72 caracteres.",
+                "{\"password\":\"sinnumeros\"}", "password: Debe incluir al menos una letra y un dígito.",
+                "{\"password\":\"" + "ñ".repeat(36) + "1\"}", "password: Debe ocupar como máximo 72 bytes en UTF-8.");
+        casos.forEach((pedido, mensaje) -> {
+            var error = api.put("/usuarios/" + correo, api.admin(), pedido);
+            assertThat(error.status()).as(pedido).isEqualTo(400);
+            assertThat(error.texto("$.message")).as(pedido).isEqualTo(mensaje);
+        });
+        assertThat(columna(correo, "password_hash")).isEqualTo(antes);
+    }
+
+    @Test void soloElAdministradorFijaLaClaveDeOtraCuenta() {
+        var cuenta = api.solicitante(); var otra = api.solicitante(); var conductor = api.conductor();
+        String antes = columna(cuenta.correo(), "password_hash"), pedido = "{\"password\":\"" + NUEVA + "\"}";
+        assertThat(api.put("/usuarios/" + cuenta.correo(), null, pedido).status()).isEqualTo(401);
+        assertThat(api.put("/usuarios/" + cuenta.correo(), otra.token(), pedido).status()).isEqualTo(403);
+        assertThat(api.put("/usuarios/ausente@test.cl", otra.token(), pedido).status()).isEqualTo(403);
+        assertThat(api.put("/usuarios/" + cuenta.correo(), conductor.token(), pedido).status()).isEqualTo(403);
+        assertThat(columna(cuenta.correo(), "password_hash")).isEqualTo(antes);
+    }
+
+    @Test void enSuPropiaCuentaElAdministradorSigueEnviandoElFormularioCompletoYLaClaveActual() {
+        String correo = administrador(), token = api.login(correo, Api.CLAVE), antes = columna(correo, "password_hash");
+        var incompleto = api.put("/usuarios/" + correo, token, "{\"password\":\"" + NUEVA + "\"}");
+        assertThat(incompleto.status()).isEqualTo(400);
+        assertThat(incompleto.texto("$.message")).isEqualTo("correo: Es obligatorio.\nnombre: Es obligatorio.");
+        var sinActual = api.put("/usuarios/" + correo.toUpperCase(java.util.Locale.ROOT), token, """
+                {"nombre":"Administrador","correo":"%s","password":"%s"}""".formatted(correo, NUEVA));
+        assertThat(sinActual.status()).isEqualTo(400);
+        assertThat(sinActual.texto("$.message")).isEqualTo("passwordActual: No coincide.");
+        assertThat(columna(correo, "password_hash")).isEqualTo(antes);
+    }
+
+    @Test void cuentaPendienteRecibeLaClaveNuevaPeroNoPuedeEntrar() {
         var pendiente = api.solicitante();
         jdbc.update("update solicitante s join usuario u on u.id_usuario=s.id_usuario set s.estado_solicitante_id=(select id from estado_solicitante where estado='PENDIENTE') where u.correo=?", pendiente.correo());
-        String clave = pedirClave(pendiente.correo());
-        assertThat(api.iniciarSesion(pendiente.correo(), clave).status()).isEqualTo(403);
+        Api.exigir(api.restablecerPassword(api.admin(), pendiente.correo(), NUEVA), "restablecer", 200);
+        assertThat(api.iniciarSesion(pendiente.correo(), NUEVA).status()).isEqualTo(403);
     }
 
-    @Test void soloElAdministradorPuedePedirla() {
-        var cuenta = api.solicitante(); var conductor = api.conductor();
-        assertThat(api.recuperarPassword(null, cuenta.correo()).status()).isEqualTo(401);
-        assertThat(api.recuperarPassword(cuenta.token(), cuenta.correo()).status()).isEqualTo(403);
-        assertThat(api.recuperarPassword(conductor.token(), cuenta.correo()).status()).isEqualTo(403);
-        assertThat(columna(cuenta.correo(), "password_temporal_hash")).isNull();
+    @Test void laRecuperacionConContrasenaTemporalYaNoExiste() {
+        String pedido = "{\"correo\":\"" + api.solicitante().correo() + "\"}";
+        assertThat(api.post("/auth/recuperar-password", api.admin(), pedido).status()).isEqualTo(403);
+        assertThat(api.post("/auth/recuperar-password", null, pedido).status()).isEqualTo(401);
     }
 
-    @Test void unaSesionTemporalNoPuedePedirla() {
-        String administrador = "hu22-temporal-" + System.nanoTime() + "@test.cl";
-        Api.exigir(api.post("/administradores", api.admin(), """
-                {"nombre":"Administrador HU22","correo":"%s","password":"ClaveOriginal123"}
-                """.formatted(administrador)), "alta", 201);
-        String token = Api.exigir(api.iniciarSesion(administrador, "ClaveOriginal123"), "temporal inicial", 200).texto("$.accessToken");
-        assertThat(api.recuperarPassword(token, api.solicitante().correo()).status()).isEqualTo(403);
-    }
-
-    @Test void validaElCorreo() {
-        assertThat(recuperar("no-es-correo").status()).isEqualTo(400);
-        assertThat(api.post("/auth/recuperar-password", api.admin(), "{}").status()).isEqualTo(400);
+    @Test void cambioPropioExigeClaveActualCorreoInmutableYReglas() {
+        var cuenta = api.solicitante();
+        String ruta = "/usuarios/" + cuenta.correo(), original = api.get(ruta, cuenta.token()).cuerpo();
+        assertThat(api.put(ruta, cuenta.token(), cuerpo(cuenta.correo(), "", NUEVA)).status()).isEqualTo(400);
+        assertThat(api.put(ruta, cuenta.token(), cuerpo("otra@test.cl", Api.CLAVE, NUEVA)).status()).isEqualTo(400);
+        assertThat(api.put(ruta, cuenta.token(), cuerpo(cuenta.correo(), Api.CLAVE, "sinNumeros")).status()).isEqualTo(400);
+        assertThat(api.get(ruta, cuenta.token()).cuerpo()).isEqualTo(original);
+        Api.exigir(api.put(ruta, cuenta.token(), cuerpo(cuenta.correo(), Api.CLAVE, NUEVA)), "cambiar", 200);
+        assertThat(api.iniciarSesion(cuenta.correo(), Api.CLAVE).status()).isEqualTo(401);
+        assertThat(api.iniciarSesion(cuenta.correo(), NUEVA).status()).isEqualTo(200);
     }
 
     @Test void dosCambiosSimultaneosNoAceptanDosVecesLaClaveAnterior() throws Exception {
@@ -163,13 +159,13 @@ class HU22IT extends IntegrationTest {
         }
     }
 
-    @Test void rollbackDeRecuperacionNoDejaTemporal() {
-        var cuenta = api.solicitante();
+    @Test void rollbackDeRestablecimientoConservaLaClave() {
+        String correo = api.solicitante().correo(), antes = columna(correo, "password_hash");
         // Ejecuta los cambios dentro de una transacción controlada para comprobar también qué ocurre al deshacerla.
         assertThatThrownBy(() -> new TransactionTemplate(transacciones).executeWithoutResult(tx -> {
-            auth.recuperarPassword(new RecuperarPasswordDTORequest(cuenta.correo()));
+            usuarios.fijarPassword(correo, NUEVA, null);
             throw new IllegalStateException("Revertir");
         })).isInstanceOf(IllegalStateException.class);
-        assertThat(columna(cuenta.correo(), "password_temporal_hash")).isNull();
+        assertThat(columna(correo, "password_hash")).isEqualTo(antes);
     }
 }

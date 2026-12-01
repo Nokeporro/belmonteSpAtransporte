@@ -10,7 +10,6 @@ import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
 import static org.awaitility.Awaitility.await;
 
-import cl.belmontespa.transporte.config.JwtProvider;
 import cl.belmontespa.transporte.service.SolicitanteService;
 import cl.belmontespa.transporte.support.Api;
 import cl.belmontespa.transporte.support.IntegrationTest;
@@ -29,7 +28,6 @@ class HU27IT extends IntegrationTest {
     @Autowired JdbcTemplate jdbc;
     @Autowired SolicitanteService solicitantes;
     @Autowired PlatformTransactionManager transacciones;
-    @Autowired JwtProvider jwt;
 
     private String rutDeEmpresa() {
         var dueno = api.solicitante();
@@ -117,7 +115,6 @@ class HU27IT extends IntegrationTest {
             assertThat(revisar(correo, accion, null).status()).isEqualTo(401);
             assertThat(revisar(correo, accion, ajena.token()).status()).isEqualTo(403);
             assertThat(revisar(correo, accion, conductor.token()).status()).isEqualTo(403);
-            assertThat(revisar(correo, accion, jwt.generar("admin@belmontespa.cl", "ADMINISTRADOR", true)).status()).isEqualTo(403);
         }
         assertThat(api.get("/solicitantes?estado=PENDIENTE", ajena.token()).status()).isEqualTo(403);
         assertThat(api.get("/solicitantes?estado=PENDIENTE", conductor.token()).status()).isEqualTo(403);

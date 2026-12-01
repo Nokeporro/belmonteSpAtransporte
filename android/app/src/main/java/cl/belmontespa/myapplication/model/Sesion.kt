@@ -14,8 +14,6 @@ data class Sesion(
 
 sealed interface EstadoSesion {
     data object SinSesion : EstadoSesion
-    // La contraseña temporal permite entrar solo para cambiarla.
-    data class Temporal(val sesion: Sesion) : EstadoSesion
-    // La sesión completa permite usar las funciones correspondientes al rol.
+    // La sesión permite usar las funciones correspondientes al rol.
     data class Autenticada(val sesion: Sesion) : EstadoSesion
 }

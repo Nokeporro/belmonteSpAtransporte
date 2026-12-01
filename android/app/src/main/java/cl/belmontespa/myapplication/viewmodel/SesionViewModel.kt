@@ -42,14 +42,10 @@ class SesionViewModel @JvmOverloads constructor(
         }
     }
 
-    // Cancela el temporizador anterior y espera hasta que venza la sesión actual, incluso si usa contraseña temporal.
+    // Cancela el temporizador anterior y espera hasta que venza la sesión actual.
     private fun esperarVencimiento(estado: EstadoSesion) {
         vencimiento?.cancel()
-        val sesion = when (estado) {
-            is EstadoSesion.Autenticada -> estado.sesion
-            is EstadoSesion.Temporal -> estado.sesion
-            else -> return
-        }
+        val sesion = (estado as? EstadoSesion.Autenticada)?.sesion ?: return
         vencimiento = viewModelScope.launch {
             delay(sesion.expiraEn - clock.millis())
             _estado.value = EstadoSesion.SinSesion

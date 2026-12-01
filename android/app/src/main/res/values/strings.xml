@@ -41,7 +41,6 @@
     <string name="login_abordar_viaje">Abordar viaje</string>
     <string name="login_nota_conductores">Conductores: usen las credenciales que entrega el Administrador.</string>
     <string name="aviso_modo_demo">Modo demostración: datos ficticios, sin conexión al servidor.</string>
-    <string name="aviso_cambio_password_obligatorio">Debes cambiar la contraseña: entraste con una contraseña temporal.</string>
 
     <!-- Mensajes que traducen los errores técnicos a instrucciones para el usuario. -->
     <string name="error_sin_conexion">Sin conexión. Revisa tu red e inténtalo de nuevo.</string>
@@ -53,7 +52,6 @@
     <string name="error_sin_permiso">No tienes permiso para ver esto.</string>
     <string name="error_cuenta_pendiente">Tu cuenta espera la aprobación de un Administrador.</string>
     <string name="error_cuenta_rechazada">Tu cuenta no fue aprobada. Contacta a Belmonte SpA.</string>
-    <string name="error_debes_cambiar_password">Debes cambiar la contraseña.</string>
     <string name="error_no_encontrado">No encontramos este registro.</string>
     <string name="error_revisa_datos">Revisa los datos ingresados.</string>
     <string name="error_registro_sin_respuesta">No pudimos confirmar el registro. Tu cuenta puede existir: inicia sesión o recupera tu contraseña.</string>
@@ -169,8 +167,7 @@
     <string name="t06_login">Login</string>
     <string name="t06_login_demo">Login en modo demo</string>
     <string name="t06_registro">Crear cuenta solicitante</string>
-    <string name="t06_recuperar">Recuperar contraseña</string>
-    <string name="t06_cambio_obligatorio">Cambiar contraseña</string>
+    <string name="t06_restablecer">Restablecer contraseña</string>
     <string name="t06_sesion_expirada">Sesión expirada</string>
     <string name="t06_abordar">Abordar viaje</string>
     <string name="t06_escanear">Escanear código QR</string>
@@ -269,16 +266,11 @@
     <string name="campo_abordaje">Abordaje</string>
     <string name="campo_registrado">Fecha de registro</string>
     <string name="aviso_descartar">Tienes cambios sin guardar. ¿Quieres descartarlos?</string>
-    <string name="aviso_pedir_temporal_admin">Pide una contraseña temporal a un Administrador de Belmonte SpA.</string>
+    <string name="aviso_pedir_password_admin">Pide una contraseña nueva a un Administrador de Belmonte SpA. Te la enviará desde su correo institucional.</string>
     <string name="accion_restablecer_password">Restablecer contraseña</string>
-    <string name="recuperar_explicacion">Genera una contraseña temporal de 24 horas para un Solicitante o un Administrador. Su contraseña actual sigue funcionando. Envíasela desde tu correo: el sistema no envía ninguno.</string>
-    <string name="recuperar_generar">Generar contraseña temporal</string>
-    <string name="recuperar_resultado">Contraseña temporal</string>
-    <string name="recuperar_una_vez">Se muestra una sola vez: cópiala y envíala por tu correo.</string>
+    <string name="restablecer_explicacion">Define la contraseña nueva de un Solicitante o de otro Administrador y envíasela desde tu correo institucional: la app no la envía.</string>
+    <string name="restablecer_listo">Contraseña restablecida. Envíasela desde tu correo institucional.</string>
     <string name="campo_correo_cuenta">Correo de la cuenta</string>
-    <string name="campo_password_temporal">Contraseña</string>
-    <string name="campo_vence">Vence</string>
-    <string name="accion_copiar">Copiar</string>
     <string name="cuenta_aprobar_titulo">Aprobar cuenta</string>
     <string name="cuenta_rechazar_titulo">Rechazar cuenta</string>
     <string name="cuenta_aprobar_confirmacion">%1$s (%2$s) pertenece a %3$s. Al aprobar, podrá iniciar sesión.</string>
@@ -363,7 +355,7 @@
     <string name="pago_consulta_error">No se pudo consultar el pago. Puedes volver a intentarlo.</string>
     <string name="pago_consulta_reintentar">Reintentar consulta del pago</string>
     <string name="pago_consulta_ver_detalle">Ver detalle del pago</string>
-    <string name="admin_password_inicial">Contraseña inicial temporal</string>
-    <string name="admin_alta_ayuda">La contraseña inicial tiene vencimiento. El nuevo Administrador deberá cambiarla al iniciar sesión.</string>
-    <string name="admin_alta_guardada">Administrador registrado. Deberá cambiar su contraseña inicial al entrar.</string>
+    <string name="admin_password_inicial">Contraseña inicial</string>
+    <string name="admin_alta_ayuda">La contraseña inicial no vence. El nuevo Administrador puede cambiarla en su Perfil.</string>
+    <string name="admin_alta_guardada">Administrador registrado. Envíale la contraseña desde tu correo institucional.</string>
 </resources>

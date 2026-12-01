@@ -86,7 +86,7 @@ class SesionViewModelTest {
         val viewModel = SesionViewModel(aplicacionFalsa(), auth, reloj())
         sesiones.emit(EstadoSesion.Autenticada(sesion(expiraEn = 1_000)))
         runCurrent()
-        val nueva = EstadoSesion.Temporal(sesion(expiraEn = 5_000))
+        val nueva = EstadoSesion.Autenticada(sesion(expiraEn = 5_000))
         sesiones.emit(nueva)
         runCurrent()
 

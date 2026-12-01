@@ -123,10 +123,10 @@ class DtosTest {
     @Test
     fun elLoginSeLeConLaDuracionEnSegundos() {
         val login = json.decodeFromString<LoginResponse>(
-            """{"accessToken":"jwt","tokenType":"Bearer","expiresIn":28800,"correo":"a@x.cl","rol":"CONDUCTOR","cambioPasswordRequerido":false}""",
+            """{"accessToken":"jwt","tokenType":"Bearer","expiresIn":28800,"correo":"a@x.cl","rol":"CONDUCTOR"}""",
         )
 
         assertEquals(28800L, login.expiresIn)
-        assertFalse(login.cambioPasswordRequerido)
+        assertEquals("CONDUCTOR", login.rol)
     }
 }

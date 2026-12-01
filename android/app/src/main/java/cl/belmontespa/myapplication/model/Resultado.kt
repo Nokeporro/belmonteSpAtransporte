@@ -33,5 +33,5 @@ sealed interface ErrorApp {
     data object SolicitudSinConfirmar : ErrorApp
 }
 
-// Permite ofrecer una salida concreta, como cambiar la clave o esperar aprobación.
-enum class MotivoSinPermiso { GENERAL, CUENTA_PENDIENTE, CUENTA_RECHAZADA, CAMBIAR_PASSWORD }
+// Permite ofrecer una salida concreta, como esperar la aprobación.
+enum class MotivoSinPermiso { GENERAL, CUENTA_PENDIENTE, CUENTA_RECHAZADA }

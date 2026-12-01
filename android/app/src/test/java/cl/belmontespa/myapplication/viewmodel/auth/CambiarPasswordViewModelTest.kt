@@ -45,7 +45,7 @@ class CambiarPasswordViewModelTest {
     // Después de cada caso restaura los ajustes y libera los recursos para no afectar al siguiente.
     @After fun cerrar() { Dispatchers.resetMain() }
 
-    private fun datos(actual: String = "Temporal1234", nueva: String = "NuevaClave123", confirmacion: String = nueva) {
+    private fun datos(actual: String = "ClaveActual1234", nueva: String = "NuevaClave123", confirmacion: String = nueva) {
         vm.escribirActual(actual); vm.escribirNueva(nueva); vm.escribirConfirmacion(confirmacion)
     }
 
@@ -73,7 +73,7 @@ class CambiarPasswordViewModelTest {
         vm.cargar(); runCurrent(); datos()
         repos.fallo = ErrorApp.Validacion(mapOf("passwordActual" to "No coincide."))
         vm.guardar(); runCurrent()
-        assertEquals("Temporal1234", vm.estado.value.passwordActual)
+        assertEquals("ClaveActual1234", vm.estado.value.passwordActual)
         assertEquals("NuevaClave123", vm.estado.value.passwordNueva); assertNull(vm.estado.value.aviso)
         // Esta señal permite detener y liberar una respuesta para comprobar qué ocurre durante un envío lento.
         repos.fallo = null; repos.espera = CompletableDeferred()
@@ -82,7 +82,7 @@ class CambiarPasswordViewModelTest {
         repos.espera!!.complete(Unit); runCurrent()
         assertEquals("", vm.estado.value.passwordActual)
         assertEquals("", vm.estado.value.passwordNueva); assertEquals("", vm.estado.value.confirmacion)
-        assertEquals("Temporal1234" to "NuevaClave123", repos.clavesCambiadas)
+        assertEquals("ClaveActual1234" to "NuevaClave123", repos.clavesCambiadas)
         assertEquals(R.string.aviso_password_guardada, vm.estado.value.aviso)
     }
 

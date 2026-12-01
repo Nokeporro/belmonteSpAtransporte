@@ -44,10 +44,6 @@ class NotificacionesAdministracionIT extends IntegrationTest {
 		Api.exigir(api.post("/administradores", api.admin(), """
 				{"nombre":"Administración de prueba","correo":"%s","password":"%s"}
 				""".formatted(correo, Api.CLAVE)), "crear administrador", 201);
-		String temporal = api.login(correo, Api.CLAVE);
-		Api.exigir(api.put("/usuarios/" + correo, temporal, """
-				{"nombre":"Administración de prueba","correo":"%s","password":"%s","passwordActual":"%s"}
-				""".formatted(correo, Api.CLAVE, Api.CLAVE)), "cambiar contraseña inicial", 200);
 		return new Cuenta(correo, api.login(correo, Api.CLAVE));
 	}
 

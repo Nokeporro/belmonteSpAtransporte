@@ -1,10 +1,8 @@
 package cl.belmontespa.transporte.controller;
 
 import cl.belmontespa.transporte.dto.request.LoginDTORequest;
-import cl.belmontespa.transporte.dto.request.RecuperarPasswordDTORequest;
 import cl.belmontespa.transporte.dto.request.TokenFcmDTORequest;
 import cl.belmontespa.transporte.dto.response.LoginDTOResponse;
-import cl.belmontespa.transporte.dto.response.PasswordTemporalDTOResponse;
 import cl.belmontespa.transporte.service.AuthService;
 import jakarta.validation.Valid;
 import org.springframework.http.HttpStatus;
@@ -17,7 +15,7 @@ import org.springframework.web.bind.annotation.RestController;
 @RestController
 @RequestMapping("/api/v1/auth")
 /**
- * Recibe las acciones de sesión: entrar, salir, renovar el destino de avisos y generar contraseñas temporales.
+ * Recibe las acciones de sesión: entrar, salir y renovar el destino de avisos.
  */
 public class AuthController {
 
@@ -39,12 +37,6 @@ public class AuthController {
 	// Usa la cuenta del JWT, no un correo enviado por el cliente, y responde sin contenido.
 	public void logout(org.springframework.security.core.Authentication auth) {
 		authService.logout(auth.getName());
-	}
-
-	@PostMapping("/recuperar-password")
-	// Genera una temporal para la cuenta indicada; SecurityConfig reserva la ruta al administrador.
-	public PasswordTemporalDTOResponse recuperarPassword(@Valid @RequestBody RecuperarPasswordDTORequest request) {
-		return authService.recuperarPassword(request);
 	}
 
 	@PostMapping("/token-fcm")

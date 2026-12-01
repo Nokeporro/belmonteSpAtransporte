@@ -4,7 +4,6 @@ package cl.belmontespa.myapplication.repository.dto
 
 import cl.belmontespa.myapplication.model.Cuenta
 import cl.belmontespa.myapplication.model.EstadoSolicitante
-import cl.belmontespa.myapplication.model.PasswordTemporal
 import cl.belmontespa.myapplication.model.Rol
 import cl.belmontespa.myapplication.model.Solicitante
 import java.time.LocalDateTime
@@ -22,22 +21,14 @@ data class LoginResponse(
     val expiresIn: Long,
     val correo: String,
     val rol: String,
-    val cambioPasswordRequerido: Boolean,
 )
 
 @Serializable
 data class TokenFcmRequest(val tokenFcm: String)
 
 @Serializable
-data class RecuperarPasswordRequest(val correo: String)
-
-@Serializable
-// La clave temporal llega junto con su vencimiento; solo debe mostrarse para entregarla al usuario.
-data class PasswordTemporalResponse(
-    val correo: String,
-    val passwordTemporal: String,
-    @Serializable(with = SerializadorFecha::class) val expira: LocalDateTime,
-)
+// Cuerpo con que un administrador fija la contraseña de otra cuenta.
+data class RestablecerPasswordRequest(val password: String)
 
 @Serializable
 data class SolicitanteRequest(
@@ -81,10 +72,7 @@ data class UsuarioResponse(
 @Serializable
 data class AdministradorRequest(val nombre: String, val correo: String, val telefono: String?, val password: String)
 
-// Pasa de los campos de la respuesta a los modelos de contraseña o solicitante usados por la app.
-fun PasswordTemporalResponse.aModelo() = PasswordTemporal(correo, passwordTemporal, expira)
-
-// Pasa de los campos de la respuesta a los modelos de contraseña o solicitante usados por la app.
+// Pasa de los campos de la respuesta al modelo de solicitante usado por la app.
 fun SolicitanteResponse.aModelo() = Solicitante(
     nombre, correo, telefono, fechaRegistro, razonSocial, rutEmpresa, EstadoSolicitante.valueOf(estadoSolicitante),
 )

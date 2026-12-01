@@ -55,24 +55,18 @@ class SesionStoreTest {
     }
 
     @Test
-    fun sesionTemporalNoRecuperaLaCuentaAnteriorAlReabrir() = runTest {
+    fun otraCuentaReemplazaLaSesionGuardada() = runTest {
         val preferencias = PreferenciasEnMemoria()
         val reloj = Clock.fixed(Instant.EPOCH, ZoneOffset.UTC)
         val store = SesionStore(preferencias, reloj)
-        val anterior = sesion(expiraEn = 60_000)
-        val temporal = anterior.copy(
-            token = "token-temporal",
-            correo = "otra@ejemplo.cl",
-        )
+        val otra = sesion(expiraEn = 60_000).copy(token = "otro-token", correo = "otra@ejemplo.cl")
 
-        store.guardar(anterior)
-        store.guardarTemporal(temporal)
-
-        assertEquals(EstadoSesion.Temporal(temporal), store.estado.first())
+        store.guardar(sesion(expiraEn = 60_000))
+        store.guardar(otra)
 
         val reabierta = SesionStore(preferencias, reloj)
-        assertEquals(EstadoSesion.SinSesion, reabierta.estado.first())
-        assertEquals(anterior.correo, reabierta.ultimaCuenta.first())
+        assertEquals(EstadoSesion.Autenticada(otra), reabierta.estado.first())
+        assertEquals(otra.correo, reabierta.ultimaCuenta.first())
     }
 
     @Test
@@ -91,23 +85,17 @@ class SesionStoreTest {
     }
 
     @Test
-    fun ambasClasesDeSesionVencenSinModificarPreferencias() = runTest {
-        val reloj = RelojDePrueba(ahora = { testScheduler.currentTime })
-        val normal = SesionStore(PreferenciasEnMemoria(), reloj)
-        val temporal = SesionStore(PreferenciasEnMemoria(), reloj)
+    fun laSesionVenceSinModificarPreferencias() = runTest {
+        val store = SesionStore(PreferenciasEnMemoria(), RelojDePrueba(ahora = { testScheduler.currentTime }))
         val sesion = sesion(expiraEn = 1_000)
 
-        normal.guardar(sesion)
-        temporal.guardarTemporal(sesion)
-
-        assertEquals(EstadoSesion.Autenticada(sesion), normal.estado.first())
-        assertEquals(EstadoSesion.Temporal(sesion), temporal.estado.first())
+        store.guardar(sesion)
+        assertEquals(EstadoSesion.Autenticada(sesion), store.estado.first())
 
         // Adelanta el reloj de prueba sin esperar ese tiempo en la vida real.
         advanceTimeBy(1_000)
 
-        assertEquals(EstadoSesion.SinSesion, normal.estado.first())
-        assertEquals(EstadoSesion.SinSesion, temporal.estado.first())
+        assertEquals(EstadoSesion.SinSesion, store.estado.first())
     }
 
     private fun sesion(expiraEn: Long) = Sesion(

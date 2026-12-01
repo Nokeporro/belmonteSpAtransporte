@@ -24,7 +24,6 @@ import cl.belmontespa.myapplication.model.NuevoMovil
 import cl.belmontespa.myapplication.model.NuevoPago
 import cl.belmontespa.myapplication.model.NuevoPasajero
 import cl.belmontespa.myapplication.model.Pago
-import cl.belmontespa.myapplication.model.PasswordTemporal
 import cl.belmontespa.myapplication.model.Region
 import cl.belmontespa.myapplication.model.RegistroSolicitante
 import cl.belmontespa.myapplication.model.Resultado
@@ -78,9 +77,8 @@ internal class ReposP1Falsos {
     var esperaPago: CompletableDeferred<Unit>? = null
     var enviosPago = 0
     var cambiosPago = 0
-    var recuperaciones = 0
-    var correoRecuperacion: String? = null
-    val TEMPORAL = "Abc123xyzQ98"
+    var restablecimientos = 0
+    var restablecida: Pair<String, String>? = null
     var cambiosPassword = 0
     var clavesCambiadas: Pair<String, String>? = null
     var pendientesRevision = emptyList<Solicitante>()
@@ -141,6 +139,10 @@ internal class ReposP1Falsos {
         override suspend fun actualizarCuentaPropia(nombre: String, telefono: String?): Resultado<Cuenta> = sinUso()
         override suspend fun cambiarPassword(passwordActual: String, passwordNueva: String): Resultado<Unit> {
             cambiosPassword++; clavesCambiadas = passwordActual to passwordNueva; espera?.await()
+            return fallo?.let { Resultado.Fallo(it) } ?: Resultado.Exito(Unit)
+        }
+        override suspend fun restablecerPassword(correo: String, passwordNueva: String): Resultado<Unit> {
+            restablecimientos++; restablecida = correo to passwordNueva; espera?.await()
             return fallo?.let { Resultado.Fallo(it) } ?: Resultado.Exito(Unit)
         }
         override suspend fun listarSolicitantesPendientes(): Resultado<List<Solicitante>> =
@@ -246,7 +248,7 @@ internal class ReposP1Falsos {
     }
     val pagos = PagoFalso()
 
-    // Simula entrada, registro y recuperación de clave, y cuenta cuántas veces se solicitaron.
+    // Simula la entrada y el registro, y cuenta cuántas veces se solicitaron.
     inner class AuthFalso : AuthRepository(soporteVacio()) {
         override suspend fun iniciarSesion(correo: String, password: String): Resultado<EstadoSesion> {
             iniciosDeSesion++
@@ -260,10 +262,6 @@ internal class ReposP1Falsos {
             fallo?.let { return Resultado.Fallo(it) }
             return Resultado.Exito(Solicitante(registro.nombre, registro.correo, registro.telefono, perfil.fechaRegistro,
                 registro.razonSocial, registro.rutEmpresa, estadoRegistro))
-        }
-        override suspend fun recuperarPassword(correo: String): Resultado<PasswordTemporal> {
-            recuperaciones++; correoRecuperacion = correo; espera?.await()
-            return fallo?.let { Resultado.Fallo(it) } ?: Resultado.Exito(PasswordTemporal(correo, TEMPORAL, perfil.fechaRegistro.plusHours(24)))
         }
         override suspend fun actualizarTokenFcm(token: String): Resultado<Unit> = sinUso()
         override suspend fun cerrarSesion(): Resultado<Unit> = sinUso()

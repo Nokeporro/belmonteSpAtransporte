@@ -26,9 +26,8 @@ import cl.belmontespa.myapplication.repository.dto.PasajeroRequest
 import cl.belmontespa.myapplication.repository.dto.PasajeroResponse
 import cl.belmontespa.myapplication.repository.dto.PasajeroViajeRequest
 import cl.belmontespa.myapplication.repository.dto.PasajeroViajeResponse
-import cl.belmontespa.myapplication.repository.dto.PasswordTemporalResponse
 import cl.belmontespa.myapplication.repository.dto.RechazarRequest
-import cl.belmontespa.myapplication.repository.dto.RecuperarPasswordRequest
+import cl.belmontespa.myapplication.repository.dto.RestablecerPasswordRequest
 import cl.belmontespa.myapplication.repository.dto.SolicitanteRequest
 import cl.belmontespa.myapplication.repository.dto.SolicitanteResponse
 import cl.belmontespa.myapplication.repository.dto.TokenFcmRequest
@@ -57,10 +56,6 @@ interface BelmonteApi {
     // Actualiza el destino de las notificaciones para la cuenta autenticada.
     suspend fun tokenFcm(@Body pedido: TokenFcmRequest)
 
-    @POST("auth/recuperar-password")
-    // Pide una clave temporal; el servidor exige permisos de administrador.
-    suspend fun recuperarPassword(@Body pedido: RecuperarPasswordRequest): PasswordTemporalResponse
-
     @GET("catalogos")
     // Consulta las opciones válidas que se muestran en los formularios.
     suspend fun catalogos(): CatalogosResponse
@@ -72,6 +67,10 @@ interface BelmonteApi {
     @PUT("usuarios/{correo}")
     // Actualiza el perfil o cambia la contraseña según los campos enviados.
     suspend fun actualizarUsuario(@Path("correo") correo: String, @Body pedido: UsuarioRequest): UsuarioResponse
+
+    @PUT("usuarios/{correo}")
+    // Fija la contraseña de otra cuenta; el servidor exige permisos de administrador.
+    suspend fun restablecerPassword(@Path("correo") correo: String, @Body pedido: RestablecerPasswordRequest): UsuarioResponse
 
     @POST("solicitantes")
     // Crea una cuenta solicitante sin necesitar una sesión previa.
@@ -94,7 +93,7 @@ interface BelmonteApi {
     suspend fun rechazarSolicitante(@Path("correo") correo: String): SolicitanteResponse
 
     @POST("administradores")
-    // Crea otro administrador con contraseña inicial temporal.
+    // Crea otro administrador con su contraseña inicial.
     suspend fun registrarAdministrador(@Body pedido: AdministradorRequest): UsuarioResponse
 
     @GET("conductores")

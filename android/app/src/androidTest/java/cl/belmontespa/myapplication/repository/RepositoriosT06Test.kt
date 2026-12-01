@@ -75,33 +75,21 @@ class RepositoriosT06Test {
     // Después de cada caso restaura los ajustes y libera los recursos para no afectar al siguiente.
     @After fun cerrar() { db.close() }
     // Espera aquí a que termine la operación suspendida; así la preparación o la comprobación queda completa.
-    @Test fun hu28AltaNormalizadaSoloConTemporalYExigeCambioAntesDeOperar() = runBlocking {
+    @Test fun hu28AltaNormalizadaGuardaLaClaveInicialYEntraSinCambiarla() = runBlocking {
         entrar(Rol.ADMINISTRADOR); val cuentas = CuentaRepository(local)
         val administrador = (cuentas.registrarAdministrador(NuevaCuenta("  Nueva Administradora  ", "  ADMIN@TEST.CL  ", "9 5555-0101", "Inicial12345")) as Resultado.Exito).valor
         // Estas comprobaciones comparan el resultado con lo esperado y detienen la prueba si no coincide.
         assertEquals("Nueva Administradora", administrador.nombre); assertEquals("admin@test.cl", administrador.correo)
         assertEquals("+56955550101", administrador.telefono); assertEquals(Rol.ADMINISTRADOR, administrador.rol)
-        val usuario = local.usuario(administrador.correo)
-        assertNull(usuario.passwordSha256); assertEquals(Hashes.password("Inicial12345"), usuario.passwordTemporalSha256)
-        assertEquals(reloj.millis() + java.time.Duration.ofHours(24).toMillis(), usuario.passwordTemporalExpira)
+        assertEquals(Hashes.password("Inicial12345"), local.usuario(administrador.correo).passwordSha256)
         val auth = AuthRepository(local)
-        assertTrue((auth.iniciarSesion(administrador.correo, "Inicial12345") as Resultado.Exito).valor is EstadoSesion.Temporal)
+        assertTrue((auth.iniciarSesion(administrador.correo, "Inicial12345") as Resultado.Exito).valor is EstadoSesion.Autenticada)
         assertEquals(administrador, (cuentas.obtenerPerfil() as Resultado.Exito).valor)
-        assertTrue((cuentas.registrarAdministrador(NuevaCuenta("Otro Administrador", "otro@test.cl", null, "Inicial12345")) as Resultado.Fallo).error is ErrorApp.SinPermiso)
+        // Opera de inmediato: puede registrar a otro Administrador sin cambiar antes su clave.
+        assertTrue(cuentas.registrarAdministrador(NuevaCuenta("Otro Administrador", "otro@test.cl", null, "Inicial12345")) is Resultado.Exito)
         assertTrue(cuentas.cambiarPassword("Inicial12345", "NuevaClave987") is Resultado.Exito)
-        assertTrue(sesiones.estado.first() is EstadoSesion.Autenticada)
         assertEquals(Resultado.Fallo(ErrorApp.SesionExpirada), auth.iniciarSesion(administrador.correo, "Inicial12345"))
-        assertTrue((auth.iniciarSesion(administrador.correo, "NuevaClave987") as Resultado.Exito).valor is EstadoSesion.Autenticada)
-        assertNull(local.usuario(administrador.correo).passwordTemporalSha256)
-    }
-    @Test fun hu28TemporalVencidaInclusoEnElLimiteNoEsUnaClavePermanente() = runBlocking {
-        entrar(Rol.ADMINISTRADOR); val cuentas = CuentaRepository(local)
-        cuentas.registrarAdministrador(NuevaCuenta("Administrador", "admin@test.cl", null, "Inicial12345"))
-        val usuario = local.usuario("admin@test.cl")
-        db.usuarioDao().guardar(usuario.copy(passwordTemporalExpira = reloj.millis()))
-        val auth = AuthRepository(local)
-        assertEquals(Resultado.Fallo(ErrorApp.SesionExpirada), auth.iniciarSesion(usuario.correo, "Inicial12345"))
-        assertNull(local.usuario(usuario.correo).passwordSha256)
+        assertTrue(auth.iniciarSesion(administrador.correo, "NuevaClave987") is Resultado.Exito)
     }
     @Test fun hu28ValidaDatosYRolSinSobrescribirCuentasExistentes() = runBlocking {
         val cuentas = CuentaRepository(local); val alta = NuevaCuenta("Administrador", "nuevo@test.cl", null, "Inicial12345")
@@ -266,75 +254,54 @@ class RepositoriosT06Test {
         assertEquals(Resultado.Fallo(ErrorApp.NoEncontrado), repos.aprobarSolicitante("ireyes@belmontespa.cl"))
         assertEquals(Resultado.Fallo(ErrorApp.NoEncontrado), repos.rechazarSolicitante("ausente@test.cl"))
     }
-    @Test fun temporalAbreSoloCambioObligatorioYLoginNormalLaInvalida() = runBlocking {
-        val correo = "recepcion@belmontespa.cl"
-        val original = local.usuario(correo).copy(passwordSha256 = Hashes.password("Normal1234"),
-            passwordTemporalSha256 = Hashes.password("Temporal1234"), passwordTemporalExpira = reloj.millis() + 1800000)
-        db.usuarioDao().guardar(original)
-        val auth = AuthRepository(local)
-        assertTrue((auth.iniciarSesion(correo, "Temporal1234") as Resultado.Exito).valor is EstadoSesion.Temporal)
-        assertTrue(sesiones.estado.first() is EstadoSesion.Temporal)
-        assertEquals(original.passwordSha256, local.usuario(correo).passwordSha256)
-        assertTrue(viajes.observarViajes(FiltroViajes()).first().isEmpty())
-        assertTrue((auth.iniciarSesion(correo, "Normal1234") as Resultado.Exito).valor is EstadoSesion.Autenticada)
-        assertNull(local.usuario(correo).passwordTemporalSha256); assertNull(local.usuario(correo).passwordTemporalExpira)
-        assertEquals(Resultado.Fallo(ErrorApp.SesionExpirada), auth.iniciarSesion(correo, "Temporal1234"))
+    @Test fun restablecerFijaLaClaveDeUnSolicitanteODeOtroAdministradorSinTocarLoDemas() = runBlocking {
+        val cuentas = CuentaRepository(local); val auth = AuthRepository(local)
+        for (correo in listOf("crios@andesconsult.cl", "cherrera@belmontespa.cl")) {
+            entrar(Rol.ADMINISTRADOR)
+            val antes = local.usuario(correo)
+            assertEquals(Resultado.Exito(Unit), cuentas.restablecerPassword("  ${correo.uppercase()} ", "NuevaClave123"))
+            assertEquals(antes.copy(passwordSha256 = Hashes.password("NuevaClave123")), local.usuario(correo))
+            // Restablecer no cambia la sesión de quien lo hace.
+            assertEquals("recepcion@belmontespa.cl", (sesiones.estado.first() as EstadoSesion.Autenticada).sesion.correo)
+            assertTrue((auth.iniciarSesion(correo, "NuevaClave123") as Resultado.Exito).valor is EstadoSesion.Autenticada)
+        }
     }
-    @Test fun cambiarConTemporalVigentePersisteLaNuevaClaveYLimpiaTemporal() = runBlocking {
-        val correo = "crios@andesconsult.cl"
-        db.usuarioDao().guardar(local.usuario(correo).copy(passwordSha256 = Hashes.password("Normal1234"),
-            passwordTemporalSha256 = Hashes.password("Temporal1234"), passwordTemporalExpira = reloj.millis() + 1800000))
-        val auth = AuthRepository(local)
-        auth.iniciarSesion(correo, "Temporal1234")
-        assertEquals(Resultado.Exito(Unit), CuentaRepository(local).cambiarPassword("Temporal1234", "NuevaClave123"))
-        assertTrue(sesiones.estado.first() is EstadoSesion.Autenticada)
-        assertNull(local.usuario(correo).passwordTemporalSha256); assertNull(local.usuario(correo).passwordTemporalExpira)
-        assertEquals(Resultado.Fallo(ErrorApp.SesionExpirada), auth.iniciarSesion(correo, "Normal1234"))
-        assertEquals(Resultado.Fallo(ErrorApp.SesionExpirada), auth.iniciarSesion(correo, "Temporal1234"))
-        assertTrue(auth.iniciarSesion(correo, "NuevaClave123") is Resultado.Exito)
-    }
-    @Test fun temporalVencidaEnElLimiteNoSirveNiRetiraElFlujoObligatorio() = runBlocking {
-        val correo = "recepcion@belmontespa.cl"
-        val original = local.usuario(correo).copy(passwordTemporalSha256 = Hashes.password("Temporal1234"), passwordTemporalExpira = reloj.millis())
-        db.usuarioDao().guardar(original)
-        val auth = AuthRepository(local)
-        assertEquals(Resultado.Fallo(ErrorApp.SesionExpirada), auth.iniciarSesion(correo, "Temporal1234"))
-        sesiones.guardarTemporal(Sesion("temporal", correo, Rol.ADMINISTRADOR, reloj.millis() + 3600000))
-        assertEquals(Resultado.Fallo(ErrorApp.Validacion(mapOf("passwordActual" to "No coincide."))),
-            CuentaRepository(local).cambiarPassword("Temporal1234", "NuevaClave123"))
-        assertEquals(original, local.usuario(correo)); assertTrue(sesiones.estado.first() is EstadoSesion.Temporal)
-    }
-    @Test fun cambioPasswordValidaCamposYElConductorNoCambiaNiUsaTemporal() = runBlocking {
+    @Test fun restablecerEsSoloDelAdministradorYNuncaSobreUnConductorNiSobreSuPropiaCuenta() = runBlocking {
+        val cuentas = CuentaRepository(local)
+        val solicitante = local.usuario("crios@andesconsult.cl")
+        for (rol in listOf(Rol.SOLICITANTE, Rol.CONDUCTOR)) {
+            entrar(rol)
+            assertTrue((cuentas.restablecerPassword("cherrera@belmontespa.cl", "NuevaClave123") as Resultado.Fallo).error is ErrorApp.SinPermiso)
+        }
         entrar(Rol.ADMINISTRADOR)
-        val antes = local.usuario("recepcion@belmontespa.cl")
+        val conductor = local.usuario("ireyes@belmontespa.cl")
+        assertEquals(Resultado.Fallo(ErrorApp.NoEncontrado), cuentas.restablecerPassword(conductor.correo, "NuevaClave123"))
+        assertEquals(Resultado.Fallo(ErrorApp.NoEncontrado), cuentas.restablecerPassword("ausente@test.cl", "NuevaClave123"))
+        assertEquals(conductor, local.usuario(conductor.correo))
+        val propia = local.usuario("recepcion@belmontespa.cl")
+        assertEquals(Resultado.Fallo(ErrorApp.Validacion(mapOf("correo" to CORREO_PROPIO))),
+            cuentas.restablecerPassword(" RECEPCION@belmontespa.cl", "NuevaClave123"))
+        assertEquals(propia, local.usuario(propia.correo))
+        for ((correo, clave) in listOf("sin-correo" to "NuevaClave123", solicitante.correo to "corta1")) {
+            assertTrue((cuentas.restablecerPassword(correo, clave) as Resultado.Fallo).error is ErrorApp.Validacion)
+        }
+        assertEquals(solicitante, local.usuario(solicitante.correo))
+    }
+    @Test fun cambioPasswordExigeLaActualValidaCamposYElConductorNoCambia() = runBlocking {
+        val correo = "recepcion@belmontespa.cl"
+        db.usuarioDao().guardar(local.usuario(correo).copy(passwordSha256 = Hashes.password("Actual1234")))
+        entrar(Rol.ADMINISTRADOR)
+        val antes = local.usuario(correo)
         for (nueva in listOf("corta1", "soloLetras", "123456789", "á".repeat(36) + "1")) {
             assertTrue((CuentaRepository(local).cambiarPassword("Actual1234", nueva) as Resultado.Fallo).error is ErrorApp.Validacion)
         }
-        assertEquals(antes, local.usuario(antes.correo))
+        assertEquals(Resultado.Fallo(ErrorApp.Validacion(mapOf("passwordActual" to "No coincide."))),
+            CuentaRepository(local).cambiarPassword("Otra12345", "NuevaClave123"))
+        assertEquals(antes, local.usuario(correo))
+        assertEquals(Resultado.Exito(Unit), CuentaRepository(local).cambiarPassword("Actual1234", "NuevaClave123"))
+        assertEquals(Hashes.password("NuevaClave123"), local.usuario(correo).passwordSha256)
         entrar(Rol.CONDUCTOR)
         assertTrue((CuentaRepository(local).cambiarPassword("Actual1234", "NuevaClave123") as Resultado.Fallo).error is ErrorApp.SinPermiso)
-        val conductor = local.usuario("ireyes@belmontespa.cl").copy(passwordTemporalSha256 = Hashes.password("Temporal1234"), passwordTemporalExpira = reloj.millis() + 1800000)
-        db.usuarioDao().guardar(conductor)
-        assertEquals(Resultado.Fallo(ErrorApp.SesionExpirada), AuthRepository(local).iniciarSesion(conductor.correo, "Temporal1234"))
-    }
-    @Test fun recuperarGeneraLaTemporalDe24HorasSoloParaElAdministradorYConservaLaClaveActual() = runBlocking {
-        val auth = AuthRepository(local)
-        val solicitante = local.usuario("crios@andesconsult.cl")
-        entrar(Rol.SOLICITANTE)
-        assertTrue((auth.recuperarPassword(solicitante.correo) as Resultado.Fallo).error is ErrorApp.SinPermiso)
-        assertEquals(solicitante, local.usuario(solicitante.correo))
-        entrar(Rol.ADMINISTRADOR)
-        val temporal = (auth.recuperarPassword("  CRIOS@andesconsult.cl ") as Resultado.Exito).valor
-        assertEquals(solicitante.correo, temporal.correo); assertEquals(12, temporal.password.length)
-        val guardado = local.usuario(solicitante.correo)
-        assertEquals(solicitante.passwordSha256, guardado.passwordSha256)
-        assertEquals(Hashes.password(temporal.password), guardado.passwordTemporalSha256)
-        assertEquals(reloj.millis() + java.time.Duration.ofHours(24).toMillis(), guardado.passwordTemporalExpira)
-        assertTrue((auth.iniciarSesion(solicitante.correo, temporal.password) as Resultado.Exito).valor is EstadoSesion.Temporal)
-        entrar(Rol.ADMINISTRADOR)
-        assertEquals(Resultado.Fallo(ErrorApp.NoEncontrado), auth.recuperarPassword("ireyes@belmontespa.cl"))
-        assertEquals(Resultado.Fallo(ErrorApp.NoEncontrado), auth.recuperarPassword("ausente@test.cl"))
-        assertTrue((auth.recuperarPassword("sin-correo") as Resultado.Fallo).error is ErrorApp.Validacion)
     }
     @Test fun pagoPendientePermiteConfirmarRechazarOAnularSinReembolso() = runBlocking {
         entrar(Rol.ADMINISTRADOR)
@@ -602,10 +569,6 @@ class RepositoriosT06Test {
             assertEquals(Resultado.Fallo(ErrorApp.SinPermiso()), flota.actualizarConductor("ireyes@belmontespa.cl", "Sin permiso", null, "Clave12345"))
         }
         assertNull(db.usuarioDao().obtener("rechazado@demo.cl"))
-    }
-    @Test fun unaTemporalNoEntregaViajes() = runBlocking {
-        sesiones.guardarTemporal(Sesion("temporal", "recepcion@belmontespa.cl", Rol.ADMINISTRADOR, reloj.millis() + 3_600_000))
-        assertTrue(viajes.observarViajes(FiltroViajes()).first().isEmpty())
     }
     @Test fun elSolicitanteSoloVeSusPropiosViajes() = runBlocking {
         entrar(Rol.SOLICITANTE)

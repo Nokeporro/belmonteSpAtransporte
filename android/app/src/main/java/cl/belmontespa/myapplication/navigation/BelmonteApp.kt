@@ -67,7 +67,7 @@ fun BelmonteApp(
                 }
             }
         }
-        // Espera al login normal; las sesiones temporales conservan el cambio obligatorio.
+        // El aviso se atiende recién cuando hay una sesión abierta.
         if (estado is EstadoSesion.Autenticada && aviso != null) {
             aviso.destino(estado)?.let { destino ->
                 val inicio = inicioDe(estado.sesion.rol)
@@ -180,11 +180,10 @@ internal fun reemplazaDetalleAnterior(formulario: Destino?, anterior: Destino?, 
         anterior != null && anterior.pantalla in detallesDeViaje && anterior.id == destino.id
 
 
-// Comprueba acceso por rol; una contraseña temporal solo permite la pantalla de cambio obligatorio.
+// Comprueba acceso por rol.
 internal fun permitePantalla(pantalla: PantallaDemo, estado: EstadoSesion?): Boolean = when (estado) {
     is EstadoSesion.Autenticada -> (pantalla.rol == null || pantalla.rol == estado.sesion.rol) &&
         !(estado.sesion.rol == Rol.CONDUCTOR && pantalla in listOf(PantallaDemo.CAMBIAR_PASSWORD, PantallaDemo.DETALLE_PAGO))
-    is EstadoSesion.Temporal -> pantalla == PantallaDemo.CAMBIO_OBLIGATORIO
     EstadoSesion.SinSesion -> pantalla.publica
     null -> false
 }
@@ -192,10 +191,9 @@ internal fun permitePantalla(pantalla: PantallaDemo, estado: EstadoSesion?): Boo
 // Distingue el cierre voluntario del vencimiento de sesión y decide la siguiente pantalla.
 internal fun destinoPorSesion(anterior: EstadoSesion?, estado: EstadoSesion, cierreManual: Boolean): Destino = when (estado) {
     EstadoSesion.SinSesion -> {
-        val teniaSesion = anterior is EstadoSesion.Autenticada || anterior is EstadoSesion.Temporal
+        val teniaSesion = anterior is EstadoSesion.Autenticada
         Destino(if (teniaSesion && !cierreManual) PantallaDemo.SESION_EXPIRADA else PantallaDemo.LOGIN)
     }
-    is EstadoSesion.Temporal -> Destino(PantallaDemo.CAMBIO_OBLIGATORIO)
     is EstadoSesion.Autenticada -> Destino(inicioDe(estado.sesion.rol))
 }
 
@@ -220,11 +218,8 @@ internal fun grafoDeSesion(destino: Destino, estado: EstadoSesion): String? = wh
 internal fun conservarPantalla(anterior: EstadoSesion?, estado: EstadoSesion, actual: Destino?): Boolean {
     val cambioDeCuenta = anterior is EstadoSesion.Autenticada && estado is EstadoSesion.Autenticada &&
         anterior.sesion.correo != estado.sesion.correo
-    val entrando = estado is EstadoSesion.Autenticada &&
-        (anterior == EstadoSesion.SinSesion || anterior is EstadoSesion.Temporal)
-    val saliendo = estado == EstadoSesion.SinSesion &&
-        (anterior is EstadoSesion.Autenticada || anterior is EstadoSesion.Temporal)
+    val entrando = estado is EstadoSesion.Autenticada && anterior == EstadoSesion.SinSesion
+    val saliendo = estado == EstadoSesion.SinSesion && anterior is EstadoSesion.Autenticada
     return actual != null && !entrando && !cambioDeCuenta && !saliendo &&
-        permitePantalla(actual.pantalla, estado) &&
-        !(estado is EstadoSesion.Autenticada && actual.pantalla == PantallaDemo.CAMBIO_OBLIGATORIO)
+        permitePantalla(actual.pantalla, estado)
 }

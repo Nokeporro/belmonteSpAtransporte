@@ -32,7 +32,7 @@ import cl.belmontespa.myapplication.view.auth.CambiarPasswordScreen
 import cl.belmontespa.myapplication.view.auth.LoginScreen
 import cl.belmontespa.myapplication.view.auth.NotificacionScreen
 import cl.belmontespa.myapplication.view.auth.PerfilScreen
-import cl.belmontespa.myapplication.view.auth.RecuperarPasswordScreen
+import cl.belmontespa.myapplication.view.auth.RestablecerPasswordScreen
 import cl.belmontespa.myapplication.view.auth.RegistroScreen
 import cl.belmontespa.myapplication.view.conductor.ConfirmarInicioScreen
 import cl.belmontespa.myapplication.view.conductor.DetalleViajeScreen
@@ -90,10 +90,8 @@ fun DestinoPantalla(
         PantallaDemo.ASIGNAR -> AsignarScreen(folio = referencia, onNavegar = onNavegar, onVolver = onVolver)
         PantallaDemo.CANCELAR_VIAJE -> CancelarViajeScreen(folio = referencia, onNavegar = onNavegar, onVolver = onVolver)
         PantallaDemo.REGISTRO -> RegistroScreen(onNavegar = onNavegar, onVolver = onVolver)
-        PantallaDemo.RECUPERAR -> RecuperarPasswordScreen(onVolver = onVolver)
-        PantallaDemo.CAMBIAR_PASSWORD, PantallaDemo.CAMBIO_OBLIGATORIO -> CambiarPasswordScreen(
-            pantalla = pantalla, onVolver = onVolver, onCerrarSesion = onCerrarSesion,
-        )
+        PantallaDemo.RESTABLECER -> RestablecerPasswordScreen(onVolver = onVolver)
+        PantallaDemo.CAMBIAR_PASSWORD -> CambiarPasswordScreen(onVolver = onVolver)
         PantallaDemo.PERFIL_SOLICITANTE, PantallaDemo.PERFIL_ADMIN, PantallaDemo.PERFIL_CONDUCTOR -> PerfilScreen(
             pantalla = pantalla, onNavegar = onNavegar, onVolver = onVolver.takeUnless { raiz },
             onCerrarSesion = onCerrarSesion,

@@ -11,6 +11,7 @@ import androidx.compose.ui.test.junit4.v2.createAndroidComposeRule
 import androidx.compose.ui.test.onAllNodesWithText
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
+import androidx.compose.ui.test.performScrollTo
 import androidx.test.espresso.Espresso.pressBackUnconditionally
 import cl.belmontespa.myapplication.EntornoPruebas
 import cl.belmontespa.myapplication.MainActivity
@@ -75,17 +76,6 @@ class NavegacionTest {
     }
 
     @Test
-    fun sesionTemporalAbreElCambioObligatorioDeContrasena() {
-        esperarTexto(R.string.login_iniciar_sesion)
-        // Espera aquí a que termine la operación suspendida; así la preparación o la comprobación queda completa.
-        runBlocking { sesiones.guardarTemporal(sesion(Rol.ADMINISTRADOR)) }
-        esperarTexto(R.string.aviso_cambio_password_obligatorio)
-
-        compose.onNodeWithText(texto(R.string.accion_cerrar_sesion)).performClick()
-        esperarTexto(R.string.login_iniciar_sesion)
-    }
-
-    @Test
     fun perderLaSesionDesdePerfilAbreElLoginSinHistorial() {
         entrarComo(Rol.SOLICITANTE)
         esperarTexto(R.string.nav_perfil)
@@ -102,21 +92,15 @@ class NavegacionTest {
     }
 
     @Test
-    fun completarCambioObligatorioAbreElInicioDelRol() {
-        esperarTexto(R.string.login_iniciar_sesion)
-        val sesion = sesion(Rol.ADMINISTRADOR)
+    fun elAdministradorLlegaARestablecerContrasenaDesdeSuPerfil() {
+        entrarComo(Rol.ADMINISTRADOR)
+        esperarTexto(R.string.nav_perfil)
+        compose.onNodeWithText(texto(R.string.nav_perfil)).performClick()
+        esperarTexto(R.string.accion_restablecer_password)
 
-        runBlocking { sesiones.guardarTemporal(sesion) }
-        esperarTexto(R.string.aviso_cambio_password_obligatorio)
+        compose.onNodeWithText(texto(R.string.accion_restablecer_password)).performScrollTo().performClick()
 
-        runBlocking { sesiones.guardar(sesion) }
-        esperarTexto(R.string.nav_solicitudes)
-        esperarTexto(R.string.nav_conductores)
-        esperarTexto(R.string.nav_vehiculos)
-
-        val actividad = compose.activity
-        pressBackUnconditionally()
-        compose.waitUntil(5_000) { actividad.isFinishing || actividad.isDestroyed || !actividad.hasWindowFocus() }
+        esperarTexto(R.string.restablecer_explicacion)
     }
 
     private fun entrarComo(rol: Rol) {

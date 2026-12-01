@@ -35,7 +35,6 @@ import cl.belmontespa.myapplication.sync.ProgramadorWorkManager
 import cl.belmontespa.myapplication.util.FechaIso
 import cl.belmontespa.myapplication.util.Reloj
 import java.time.Clock
-import java.time.Duration
 import java.time.LocalDateTime
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.flow.first
@@ -66,12 +65,9 @@ open class SoporteLocal(
     }
 
     // Exige una sesión vigente y, si se indica un rol, comprueba que la cuenta tenga ese permiso.
-    suspend fun sesion(rol: Rol? = null, permitirTemporal: Boolean = false): Resultado<Sesion> {
-        val sesion = when (val estado = sesiones.estado.first()) {
-            is EstadoSesion.Autenticada -> estado.sesion
-            is EstadoSesion.Temporal -> if (permitirTemporal) estado.sesion else return sinPermiso()
-            else -> return Resultado.Fallo(ErrorApp.SesionExpirada)
-        }
+    suspend fun sesion(rol: Rol? = null): Resultado<Sesion> {
+        val sesion = (sesiones.estado.first() as? EstadoSesion.Autenticada)?.sesion
+            ?: return Resultado.Fallo(ErrorApp.SesionExpirada)
         if (rol != null && sesion.rol != rol) return sinPermiso()
         return Resultado.Exito(sesion)
     }
@@ -125,9 +121,6 @@ open class SoporteLocal(
 
 // Esta excepción solo sirve para obligar a Room a revertir una transacción que terminó con fallo.
 private class Deshacer(val resultado: Resultado<Nothing>) : RuntimeException()
-
-// La misma duración se usa al recuperar una clave y al crear administradores.
-internal val VIGENCIA_TEMPORAL: Duration = Duration.ofHours(24)
 
 // Representa una operación válida en forma, pero incompatible con el estado actual.
 internal fun conflicto(mensaje: String) = Resultado.Fallo(ErrorApp.Conflicto(mensaje))

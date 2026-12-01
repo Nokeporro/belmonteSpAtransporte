@@ -35,13 +35,11 @@ class RegistroTokenFcmTest {
         assertEquals(listOf("token:AbC-123", "token:AbC-123", "token:AbC-123"), enviados)
     }
 
-    @Test fun sinSesionOConTemporalConservaElTokenSinIntentarRegistrarlo() = runTest {
-        for (estado in listOf(EstadoSesion.SinSesion, EstadoSesion.Temporal(sesion()))) {
-            val resultado = registrarTokenFcm(estado, "token-dispositivo") {
-                error("No debe llamar al backend sin una sesión normal")
-            }
-            assertEquals(ResultadoRegistroToken.LISTO, resultado)
+    @Test fun sinSesionConservaElTokenSinIntentarRegistrarlo() = runTest {
+        val resultado = registrarTokenFcm(EstadoSesion.SinSesion, "token-dispositivo") {
+            error("No debe llamar al backend sin una sesión")
         }
+        assertEquals(ResultadoRegistroToken.LISTO, resultado)
     }
 
     @Test fun unTokenAusenteOVacioNoSeEnvia() = runTest {
@@ -93,7 +91,6 @@ class RegistroTokenFcmTest {
         assertFalse(permiso(configurado = false))
         assertFalse(permiso(estado = null))
         assertFalse(permiso(estado = EstadoSesion.SinSesion))
-        assertFalse(permiso(estado = EstadoSesion.Temporal(sesion())))
     }
 
     @Test fun noRepiteElPermisoDenegadoNiElYaConcedido() {

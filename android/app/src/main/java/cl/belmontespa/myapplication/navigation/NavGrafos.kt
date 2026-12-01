@@ -39,7 +39,7 @@ import cl.belmontespa.myapplication.view.auth.CambiarPasswordScreen
 import cl.belmontespa.myapplication.view.auth.LoginScreen
 import cl.belmontespa.myapplication.view.auth.NotificacionScreen
 import cl.belmontespa.myapplication.view.auth.PerfilScreen
-import cl.belmontespa.myapplication.view.auth.RecuperarPasswordScreen
+import cl.belmontespa.myapplication.view.auth.RestablecerPasswordScreen
 import cl.belmontespa.myapplication.view.auth.RegistroScreen
 import cl.belmontespa.myapplication.view.components.Aviso
 import cl.belmontespa.myapplication.view.components.BotonAncho
@@ -134,9 +134,6 @@ fun NavGraphBuilder.grafoAcceso(a: AccionesNav) {
         }
     }
     pantalla(PantallaDemo.REGISTRO, a) { RegistroScreen(onNavegar = a.navegar, onVolver = a.volver) }
-    pantalla(PantallaDemo.CAMBIO_OBLIGATORIO, a) {
-        CambiarPasswordScreen(pantalla = PantallaDemo.CAMBIO_OBLIGATORIO, onVolver = a.volver, onCerrarSesion = a.cerrarSesion)
-    }
     pantalla(PantallaDemo.ABORDAR, a) {
         AbordarScreen(pantalla = PantallaDemo.ABORDAR, onNavegar = a.navegar, onVolver = a.volver)
     }
@@ -149,9 +146,7 @@ fun NavGraphBuilder.grafoAcceso(a: AccionesNav) {
     pantalla(PantallaDemo.ABORDADO, a) { id ->
         AbordadoScreen(hora = id, onNavegar = a.navegar, onVolver = a.volver)
     }
-    pantalla(PantallaDemo.CAMBIAR_PASSWORD, a) {
-        CambiarPasswordScreen(pantalla = PantallaDemo.CAMBIAR_PASSWORD, onVolver = a.volver, onCerrarSesion = a.cerrarSesion)
-    }
+    pantalla(PantallaDemo.CAMBIAR_PASSWORD, a) { CambiarPasswordScreen(onVolver = a.volver) }
     pantalla(PantallaDemo.NOTIFICACION, a) { NotificacionScreen(onNavegar = a.navegar, onVolver = a.volver) }
     pantalla(PantallaDemo.DETALLE_PAGO, a) { id -> DetallePagoScreen(hash = id, onVolver = a.volver) }
 }
@@ -230,7 +225,7 @@ fun NavGraphBuilder.grafoAdministrador(a: AccionesNav) {
         RegistrarPagoScreen(folio = id, onNavegar = a.navegar, onVolver = a.volver)
     }
     pantalla(PantallaDemo.REGISTRAR_ADMIN, a) { RegistrarAdminScreen(onVolver = a.volver) }
-    pantalla(PantallaDemo.RECUPERAR, a) { RecuperarPasswordScreen(onVolver = a.volver) }
+    pantalla(PantallaDemo.RESTABLECER, a) { RestablecerPasswordScreen(onVolver = a.volver) }
 }
 
 // Agrupa la agenda del conductor y conecta detalle, inicio y escenarios de demostración.

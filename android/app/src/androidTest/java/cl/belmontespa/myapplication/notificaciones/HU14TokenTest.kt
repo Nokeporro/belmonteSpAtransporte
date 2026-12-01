@@ -60,7 +60,7 @@ class HU14TokenTest {
         // Se deja preparada la respuesta que recibirá la próxima petición HTTP de la aplicación.
         servidor.enqueue(MockResponse().setHeader("Content-Type", "application/json").setBody("""
             {"accessToken":"jwt-prueba","tokenType":"Bearer","expiresIn":28800,
-             "correo":"$correo","rol":"SOLICITANTE","cambioPasswordRequerido":false}
+             "correo":"$correo","rol":"SOLICITANTE"}
         """.trimIndent()))
     }
 

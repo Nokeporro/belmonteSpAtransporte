@@ -10,7 +10,7 @@ import cl.belmontespa.myapplication.model.EstadoSesion
 import cl.belmontespa.myapplication.repository.api.ApiClient
 import cl.belmontespa.myapplication.repository.dto.AbordajeRequest
 import cl.belmontespa.myapplication.repository.dto.LoginRequest
-import cl.belmontespa.myapplication.repository.dto.RecuperarPasswordRequest
+import cl.belmontespa.myapplication.repository.dto.RestablecerPasswordRequest
 import cl.belmontespa.myapplication.repository.dto.SolicitanteRequest
 import cl.belmontespa.myapplication.repository.sesionDePrueba
 import cl.belmontespa.myapplication.repository.sesionesEnMemoria
@@ -33,7 +33,7 @@ class AuthInterceptorTest {
     private val sesiones = sesionesEnMemoria()
 
     private val usuario = """{"nombre":"Ana","correo":"ana@belmontespa.cl","telefono":null,"fechaRegistro":"2026-11-01T10:00:00"}"""
-    private val login = """{"accessToken":"nuevo","tokenType":"Bearer","expiresIn":60,"correo":"ana@belmontespa.cl","rol":"ADMINISTRADOR","cambioPasswordRequerido":false}"""
+    private val login = """{"accessToken":"nuevo","tokenType":"Bearer","expiresIn":60,"correo":"ana@belmontespa.cl","rol":"ADMINISTRADOR"}"""
 
     // Antes de cada caso prepara los objetos y ajustes que necesita esta prueba.
     @Before
@@ -62,16 +62,6 @@ class AuthInterceptorTest {
     }
 
     @Test
-    fun laSesionTemporalTambienLlevaSuToken() = runBlocking {
-        sesiones.guardarTemporal(sesionDePrueba("jwt-temporal"))
-        servidor.enqueue(MockResponse().setBody(usuario))
-
-        api().usuario("ana@belmontespa.cl")
-
-        assertEquals("Bearer jwt-temporal", servidor.takeRequest().getHeader("Authorization"))
-    }
-
-    @Test
     fun elLoginElRegistroYElAbordajeVanSinToken() = runBlocking {
         sesiones.guardar(sesionDePrueba("jwt-1"))
         servidor.enqueue(MockResponse().setBody(login))
@@ -86,13 +76,16 @@ class AuthInterceptorTest {
     }
 
     @Test
-    fun laRecuperacionDeContrasenaSiLlevaElTokenDelAdministrador() = runBlocking {
+    fun elRestablecimientoLlevaElTokenDelAdministradorYSoloLaContrasenaNueva() = runBlocking {
         sesiones.guardar(sesionDePrueba("jwt-admin"))
         servidor.enqueue(MockResponse().setResponseCode(404))
 
-        runCatching { api().recuperarPassword(RecuperarPasswordRequest("x@y.cl")) }
+        runCatching { api().restablecerPassword("x@y.cl", RestablecerPasswordRequest("Clave1234")) }
 
-        assertEquals("Bearer jwt-admin", servidor.takeRequest().getHeader("Authorization"))
+        val pedido = servidor.takeRequest()
+        assertEquals("Bearer jwt-admin", pedido.getHeader("Authorization"))
+        assertEquals("PUT /api/v1/usuarios/x@y.cl", "${pedido.method} ${pedido.path}")
+        assertEquals("""{"password":"Clave1234"}""", pedido.body.readUtf8())
     }
 
     @Test

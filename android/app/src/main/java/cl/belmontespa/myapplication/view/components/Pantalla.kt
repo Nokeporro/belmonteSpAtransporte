@@ -29,6 +29,7 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.platform.LocalFocusManager
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.heading
@@ -65,6 +66,8 @@ fun ContenedorPantalla(
     // Con onDeslizar la pantalla admite «deslizar para actualizar»; actualizando indica que hay una consulta en curso.
     actualizando: Boolean = false,
     onDeslizar: (() -> Unit)? = null,
+    // Para formularios cuyo aviso de éxito pide hacer algo más: la pantalla sube sola hasta él.
+    subirAlAvisar: Boolean = false,
     contenido: @Composable ColumnScope.() -> Unit,
 ) {
     var confirmarSalida by remember { mutableStateOf(false) }
@@ -100,6 +103,14 @@ fun ContenedorPantalla(
             // Este aviso aparece arriba y se envía desde abajo: si no se ve, es fácil reenviar y duplicar el viaje.
             LaunchedEffect(error) {
                 if (error == ErrorApp.SolicitudSinConfirmar) desplazamiento.animateScrollTo(0)
+            }
+            val foco = LocalFocusManager.current
+            LaunchedEffect(aviso) {
+                if (subirAlAvisar && aviso != null) {
+                    // Un campo con foco vuelve a desplazar la pantalla hacia él; al soltarlo se cierra el teclado.
+                    foco.clearFocus()
+                    desplazamiento.animateScrollTo(0)
+                }
             }
             val cuerpo: @Composable (Modifier) -> Unit = { modificador ->
                 Column(

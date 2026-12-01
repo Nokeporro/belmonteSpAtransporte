@@ -88,7 +88,7 @@ fun LoginContenido(
     onConfirmarOtraCuenta: () -> Unit = {},
     onCancelarOtraCuenta: () -> Unit = {},
 ) {
-    var pedirTemporal by remember { mutableStateOf(false) }
+    var verAyudaPassword by remember { mutableStateOf(false) }
     Column(
         modifier = Modifier
             .fillMaxSize()
@@ -148,11 +148,11 @@ fun LoginContenido(
             onClick = onCrearCuenta,
             tipo = TipoBoton.SECUNDARIO,
         )
-        TextButton(onClick = { pedirTemporal = true }, modifier = Modifier.fillMaxWidth().heightIn(min = 48.dp)) {
+        TextButton(onClick = { verAyudaPassword = true }, modifier = Modifier.fillMaxWidth().heightIn(min = 48.dp)) {
             Text(stringResource(R.string.login_recuperar_password))
         }
-        if (pedirTemporal) {
-            Aviso(stringResource(R.string.aviso_pedir_temporal_admin), TonoAviso.INFORMACION)
+        if (verAyudaPassword) {
+            Aviso(stringResource(R.string.aviso_pedir_password_admin), TonoAviso.INFORMACION)
         }
         OutlinedButton(onClick = onAbordarViaje, modifier = Modifier.fillMaxWidth().heightIn(min = 48.dp)) {
             Icon(

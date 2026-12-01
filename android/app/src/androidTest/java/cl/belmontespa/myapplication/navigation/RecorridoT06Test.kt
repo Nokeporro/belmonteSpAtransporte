@@ -49,7 +49,7 @@ class RecorridoT06Test {
     private val authLocal by lazy { AuthRepository(local) }
     private val viajes by lazy { ViajeRepository(local) }
 
-    @Test fun las45VariantesCarganConDatosDemoSinErrores() {
+    @Test fun las44VariantesCarganConDatosDemoSinErrores() {
         var seleccion by mutableStateOf(PantallaDemo.REGISTRO to "")
         // Espera aquí a que termine la operación suspendida; así la preparación o la comprobación queda completa.
         val pagos = runBlocking { local.db.pagoDao().observarTodos().first() }
@@ -73,11 +73,8 @@ class RecorridoT06Test {
         }
         var recorridas = 0
         for (pantalla in PantallaDemo.entries) {
-            val rol = pantalla.rol ?: if (pantalla in listOf(PantallaDemo.DETALLE_PAGO, PantallaDemo.NOTIFICACION, PantallaDemo.CAMBIAR_PASSWORD, PantallaDemo.CAMBIO_OBLIGATORIO)) Rol.ADMINISTRADOR else null
-            runBlocking {
-                if (pantalla == PantallaDemo.CAMBIO_OBLIGATORIO) sesiones.guardarTemporal(sesion(Rol.ADMINISTRADOR))
-                else if (rol != null) sesiones.guardar(sesion(rol)) else sesiones.borrar()
-            }
+            val rol = pantalla.rol ?: if (pantalla in listOf(PantallaDemo.DETALLE_PAGO, PantallaDemo.NOTIFICACION, PantallaDemo.CAMBIAR_PASSWORD)) Rol.ADMINISTRADOR else null
+            runBlocking { if (rol != null) sesiones.guardar(sesion(rol)) else sesiones.borrar() }
             val id = when(pantalla) {
                 PantallaDemo.DETALLE_CONDUCTOR -> "ireyes@belmontespa.cl"
                 PantallaDemo.DETALLE_VEHICULO -> "KXJR42"
@@ -101,7 +98,7 @@ class RecorridoT06Test {
             }
             recorridas++
         }
-        assertEquals(45, recorridas)
+        assertEquals(44, recorridas)
     }
     @Test fun elFormularioPermiteLlegarAlBotonConTextoAlDoscientosPorCiento() {
         runBlocking { sesiones.guardar(sesion(Rol.SOLICITANTE)) }

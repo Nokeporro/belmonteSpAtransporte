@@ -12,7 +12,7 @@ import lombok.Setter;
 @Entity
 @Table(name = "usuario")
 /**
- * Guarda los datos comunes de una cuenta, las huellas de sus contraseñas y el destino de sus avisos al teléfono.
+ * Guarda los datos comunes de una cuenta, la huella de su contraseña y el destino de sus avisos al teléfono.
  * Las marcas @Entity y @Column conectan estos datos con sus tablas y columnas.
  */
 public class Usuario {
@@ -36,16 +36,8 @@ public class Usuario {
 	private String telefono;
 
 	@Column(name = "password_hash", length = 200, nullable = false)
-	// Huella BCrypt de la contraseña habitual; nunca es la contraseña original.
+	// Huella BCrypt de la contraseña; nunca es la contraseña original.
 	private String passwordHash;
-
-	@Column(name = "password_temporal_hash", length = 200)
-	// Huella de la contraseña temporal; null significa que no hay una vigente configurada.
-	private String passwordTemporalHash;
-
-	@Column(name = "password_temporal_expira")
-	// Límite de uso de la contraseña temporal.
-	private LocalDateTime passwordTemporalExpira;
 
 	@Column(name = "fecha_registro", nullable = false, insertable = false, updatable = false)
 	// Fecha puesta por la base de datos; Java solo la consulta.

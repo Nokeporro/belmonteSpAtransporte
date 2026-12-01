@@ -54,7 +54,7 @@ open class ViajeRepository(private val local: SoporteLocal) {
         if (sesion == null) emit(null) else emitAll(detallePara(sesion, folio))
     }
 
-    // Las sesiones temporales no pueden consultar viajes hasta cambiar la contraseña.
+    // Sin una sesión abierta no se consultan viajes.
     private suspend fun sesionAutenticada(): Sesion? = (sesionStore.estado.first() as? EstadoSesion.Autenticada)?.sesion
 
     // El conductor ve su agenda; los demás filtros se aplican a la lista correspondiente al usuario.

@@ -49,12 +49,11 @@ object ErrorMapper {
         return encontradas.associate { (campo, motivo) -> campo to motivo }
     }
 
-    // Reconoce el motivo de un 403 para conducir al usuario a aprobación o cambio de contraseña.
+    // Reconoce el motivo de un 403 para explicar el estado de aprobación de la cuenta.
     private fun motivo(mensaje: String?): MotivoSinPermiso = when {
         mensaje == null -> MotivoSinPermiso.GENERAL
         "espera la aprobación" in mensaje -> MotivoSinPermiso.CUENTA_PENDIENTE
         "no fue aprobada" in mensaje -> MotivoSinPermiso.CUENTA_RECHAZADA
-        "cambiar la contraseña" in mensaje -> MotivoSinPermiso.CAMBIAR_PASSWORD
         else -> MotivoSinPermiso.GENERAL
     }
 }

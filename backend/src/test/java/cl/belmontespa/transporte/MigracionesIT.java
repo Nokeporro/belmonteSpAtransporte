@@ -9,6 +9,7 @@ package cl.belmontespa.transporte;
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
 
+import cl.belmontespa.transporte.support.Api;
 import cl.belmontespa.transporte.support.IntegrationTest;
 import java.sql.Timestamp;
 import java.time.LocalDateTime;
@@ -21,8 +22,9 @@ import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.dao.DataIntegrityViolationException;
 import org.springframework.jdbc.core.JdbcTemplate;
+import org.springframework.security.crypto.bcrypt.BCryptPasswordEncoder;
 
-@DisplayName("Migraciones: la cadena completa, V4 y V5 sobre una base con datos")
+@DisplayName("Migraciones: la cadena completa, V4 a V6 sobre una base con datos")
 class MigracionesIT extends IntegrationTest {
 
 	@Autowired
@@ -80,9 +82,11 @@ class MigracionesIT extends IntegrationTest {
 
 		// Compara el resultado real con lo esperado; cualquier diferencia hace fallar la prueba.
 		assertThat(flyway.info().pending()).isEmpty();
-		assertThat(flyway.info().applied()).extracting(m -> m.getVersion().getVersion()).contains("1", "2", "3", "4", "5");
+		assertThat(flyway.info().applied()).extracting(m -> m.getVersion().getVersion())
+				.contains("1", "2", "3", "4", "5", "6");
 
-		assertThat(existeColumna("usuario", "password_temporal_hash")).isTrue();
+		assertThat(existeColumna("usuario", "password_temporal_hash")).isFalse();
+		assertThat(existeColumna("usuario", "password_temporal_expira")).isFalse();
 		assertThat(existeColumna("solicitante", "estado_solicitante_id")).isTrue();
 		assertThat(existeColumna("conductor", "activo")).isTrue();
 		assertThat(existeColumna("movil", "activo")).isTrue();
@@ -102,10 +106,45 @@ class MigracionesIT extends IntegrationTest {
 		assertThat(valores("SELECT estado FROM estado_pago")).contains("REEMBOLSADO");
 		assertThat(valores("SELECT nombre FROM estado_movil")).containsExactlyInAnyOrder("DISPONIBLE", "EN_USO");
 
+		assertElAdministradorInicialConservaSuClave();
+	}
+
+	// La contraseña de desarrollo que V3 dejó para el Administrador inicial sigue sirviendo, ya sin vencer.
+	private void assertElAdministradorInicialConservaSuClave() {
 		assertThat(valores("SELECT password_hash FROM usuario WHERE correo = 'admin@belmontespa.cl'"))
-				.containsExactly("*");
-		assertThat(valores("SELECT password_temporal_hash FROM usuario WHERE correo = 'admin@belmontespa.cl'"))
-				.singleElement().asString().startsWith("$2a$");
+				.singleElement().satisfies(hash -> assertThat(new BCryptPasswordEncoder()
+						.matches(Api.ADMIN_CLAVE, hash)).isTrue());
+	}
+
+	@Test
+	@DisplayName("V6: la temporal pasa a ser la contraseña solo donde no había otra, aunque hubiera vencido")
+	void retiroDeTemporales() {
+		Flyway hastaV5 = hasta("5");
+		hastaV5.clean();
+		hastaV5.migrate();
+		cuentaDeV5("solo-vigente@mig.cl", "*", "hash-vigente", LocalDateTime.now().plusHours(1));
+		cuentaDeV5("solo-vencida@mig.cl", "*", "hash-vencida", LocalDateTime.now().minusDays(40));
+		cuentaDeV5("con-pendiente@mig.cl", "hash-propio", "hash-pendiente", LocalDateTime.now().plusHours(1));
+		cuentaDeV5("normal@mig.cl", "hash-normal", null, null);
+		cuentaDeV5("sin-clave@mig.cl", "*", null, null);
+
+		flyway.migrate();
+		assertThat(flyway.info().pending()).isEmpty();
+
+		assertThat(valores("""
+				SELECT CONCAT(correo, '=', password_hash) FROM usuario WHERE correo LIKE '%@mig.cl'"""))
+				.containsExactlyInAnyOrder("solo-vigente@mig.cl=hash-vigente", "solo-vencida@mig.cl=hash-vencida",
+						"con-pendiente@mig.cl=hash-propio", "normal@mig.cl=hash-normal", "sin-clave@mig.cl=*");
+		assertThat(existeColumna("usuario", "password_temporal_hash")).isFalse();
+		assertThat(existeColumna("usuario", "password_temporal_expira")).isFalse();
+		assertElAdministradorInicialConservaSuClave();
+	}
+
+	private void cuentaDeV5(String correo, String passwordHash, String temporalHash, LocalDateTime expira) {
+		jdbc.update("""
+				INSERT INTO usuario (nombre, correo, password_hash, password_temporal_hash, password_temporal_expira)
+				VALUES (?, ?, ?, ?, ?)""", correo, correo, passwordHash, temporalHash,
+				expira == null ? null : Timestamp.valueOf(expira));
 	}
 
 	@Test
@@ -238,13 +277,9 @@ class MigracionesIT extends IntegrationTest {
 
 		assertThat(valores("SELECT password_hash FROM usuario WHERE correo = 'ana@mig.cl'"))
 				.containsExactly("hash-ana");
-		assertThat(valores("SELECT password_temporal_hash FROM usuario WHERE correo = 'ana@mig.cl'"))
-				.containsOnlyNulls();
-		assertThat(valores("SELECT password_hash FROM usuario WHERE correo = 'beto@mig.cl'")).containsExactly("*");
-		assertThat(valores("SELECT password_temporal_hash FROM usuario WHERE correo = 'beto@mig.cl'"))
+		assertThat(valores("SELECT password_hash FROM usuario WHERE correo = 'beto@mig.cl'"))
 				.containsExactly("hash-temporal-de-beto");
-		assertThat(valores("SELECT password_hash FROM usuario WHERE correo = 'admin@belmontespa.cl'"))
-				.containsExactly("*");
+		assertElAdministradorInicialConservaSuClave();
 
 		assertThat(valores("SELECT token_fcm FROM usuario WHERE correo IN ('cami@mig.cl', 'dani@mig.cl')"))
 				.containsOnlyNulls();
@@ -324,9 +359,13 @@ class MigracionesIT extends IntegrationTest {
 
 	private long usuario(String correo, String passwordHash, String tokenFcm, boolean temporalPendiente) {
 		jdbc.update("""
-				INSERT INTO usuario (nombre, correo, password_hash, token_fcm, password_temporal_expira)
-				VALUES (?, ?, ?, ?, ?)""", correo, correo, passwordHash, tokenFcm,
-				temporalPendiente ? Timestamp.valueOf(LocalDateTime.now().plusDays(1)) : null);
+				INSERT INTO usuario (nombre, correo, password_hash, token_fcm)
+				VALUES (?, ?, ?, ?)""", correo, correo, passwordHash, tokenFcm);
+		if (temporalPendiente) {
+			// La columna solo existe hasta V5: sirve para preparar datos anteriores a V6.
+			jdbc.update("UPDATE usuario SET password_temporal_expira = ? WHERE correo = ?",
+					Timestamp.valueOf(LocalDateTime.now().plusDays(1)), correo);
+		}
 		return jdbc.queryForObject("SELECT id_usuario FROM usuario WHERE correo = ?", Long.class, correo);
 	}
 

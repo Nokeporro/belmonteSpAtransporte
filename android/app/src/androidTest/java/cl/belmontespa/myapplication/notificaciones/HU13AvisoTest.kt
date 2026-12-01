@@ -107,18 +107,6 @@ class HU13AvisoTest {
     }
 
     @Test
-    fun conLaContrasenaTemporalElAvisoEsperaAlCambioObligatorio() {
-        // Espera aquí a que termine la operación suspendida; así la preparación o la comprobación queda completa.
-        runBlocking { entorno.sesiones.guardarTemporal(sesion(Rol.CONDUCTOR)) }
-        abrirCon(AvisoPush.desde("VIAJE", "TR-1042"))
-        esperarTexto(texto(R.string.aviso_cambio_password_obligatorio))
-
-        entrar(Rol.CONDUCTOR)
-
-        esperarTexto(titulo("TR-1042"))
-    }
-
-    @Test
     fun elAvisoEnPrimerPlanoSePublicaConSuCanalYAlTocarloAbreElViaje() {
         if (Build.VERSION.SDK_INT >= 33) {
             InstrumentationRegistry.getInstrumentation().uiAutomation

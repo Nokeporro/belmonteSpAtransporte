@@ -16,9 +16,9 @@ import org.springframework.http.HttpStatusCode;
 import org.springframework.http.ResponseEntity;
 import org.springframework.http.converter.HttpMessageNotReadableException;
 import org.springframework.security.access.AccessDeniedException;
+import org.springframework.validation.BindException;
 import org.springframework.validation.FieldError;
 import org.springframework.web.ErrorResponse;
-import org.springframework.web.bind.MethodArgumentNotValidException;
 import org.springframework.web.bind.annotation.ExceptionHandler;
 import org.springframework.web.bind.annotation.RestControllerAdvice;
 import org.springframework.web.server.ResponseStatusException;
@@ -38,9 +38,10 @@ public class ApiExceptionHandler {
 		return error(e.getStatusCode(), e.getReason(), request);
 	}
 
-	@ExceptionHandler(MethodArgumentNotValidException.class)
+	// MethodArgumentNotValidException, la de @Valid, es una subclase de BindException.
+	@ExceptionHandler(BindException.class)
 	// Devuelve un mensaje por campo, priorizando que falta un valor antes de explicar su formato.
-	public ResponseEntity<ApiError> validacion(MethodArgumentNotValidException e, HttpServletRequest request) {
+	public ResponseEntity<ApiError> validacion(BindException e, HttpServletRequest request) {
 		// Ordena los campos y conserva un solo motivo por campo para que la app muestre errores legibles.
 		Map<String, String> motivos = new TreeMap<>();
 		e.getBindingResult().getFieldErrors().stream()

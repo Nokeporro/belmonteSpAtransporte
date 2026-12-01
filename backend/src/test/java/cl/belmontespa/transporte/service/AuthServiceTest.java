@@ -16,7 +16,6 @@ import cl.belmontespa.transporte.repository.AdministradorRepository;
 import cl.belmontespa.transporte.repository.ConductorRepository;
 import cl.belmontespa.transporte.repository.SolicitanteRepository;
 import cl.belmontespa.transporte.repository.UsuarioRepository;
-import java.time.Clock;
 import java.util.Optional;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
@@ -31,7 +30,7 @@ class AuthServiceTest {
 	private final PasswordEncoder encoder = mock(PasswordEncoder.class);
 	private final JwtProvider jwt = mock(JwtProvider.class);
 	private final AuthService servicio = new AuthService(usuarios, administradores,
-			mock(ConductorRepository.class), mock(SolicitanteRepository.class), encoder, jwt, Clock.systemUTC(), 24);
+			mock(ConductorRepository.class), mock(SolicitanteRepository.class), encoder, jwt);
 
 	private Usuario usuario() {
 		Usuario usuario = new Usuario();

@@ -17,14 +17,16 @@ import cl.belmontespa.myapplication.util.Validaciones
 import java.text.Collator
 import java.util.Locale
 
+internal const val CORREO_PROPIO = "Para tu cuenta usa «Cambiar contraseña» en tu Perfil."
+
 open class CuentaRepository(private val local: SoporteLocal) {
     constructor(application: Application) : this(SoporteLocal.de(application))
 
     private val remoto by lazy { CuentaRemoto(local) }
 
-    // Permite leer el perfil incluso durante el cambio obligatorio de contraseña.
+    // Lee los datos de la persona conectada.
     open suspend fun obtenerPerfil(): Resultado<Cuenta> = if (!local.modoLocal) remoto.obtenerPerfil() else local.ejecutar {
-        val sesion = local.sesion(permitirTemporal = true).obtener { return@ejecutar it }
+        val sesion = local.sesion().obtener { return@ejecutar it }
         val usuario = local.buscarUsuario(sesion.correo) ?: return@ejecutar noEncontrado
         Resultado.Exito(aCuenta(usuario))
     }
@@ -36,25 +38,36 @@ open class CuentaRepository(private val local: SoporteLocal) {
         local.db.usuarioDao().guardar(u)
         Resultado.Exito(aCuenta(u))
     }
-    // Acepta la clave habitual o una temporal vigente; al cambiarla elimina la temporal y habilita la sesión.
-    open suspend fun cambiarPassword(passwordActual: String, passwordNueva: String): Resultado<Unit> {
-        if (!local.modoLocal) return remoto.cambiarPassword(passwordActual, passwordNueva)
-        val s = local.sesion(permitirTemporal = true).obtener { return it }
-        val resultado = local.ejecutar {
+    // Cambia la contraseña propia después de comprobar la actual; el Conductor no usa esta acción.
+    open suspend fun cambiarPassword(passwordActual: String, passwordNueva: String): Resultado<Unit> =
+        if (!local.modoLocal) remoto.cambiarPassword(passwordActual, passwordNueva) else local.ejecutar {
+            val s = local.sesion().obtener { return@ejecutar it }
             if (s.rol == Rol.CONDUCTOR) return@ejecutar sinPermiso()
             val errores = Validaciones.cambioPassword(passwordActual, passwordNueva, passwordNueva)
             if (errores.isNotEmpty()) return@ejecutar invalido(errores)
             val u = local.buscarUsuario(s.correo) ?: return@ejecutar noEncontrado
-            val normal = u.passwordSha256 == Hashes.password(passwordActual)
-            val temporal = u.passwordTemporalSha256 == Hashes.password(passwordActual) &&
-                (u.passwordTemporalExpira ?: Long.MIN_VALUE) > local.clock.millis()
-            if (!normal && !temporal) return@ejecutar invalido(mapOf("passwordActual" to "No coincide."))
-            local.db.usuarioDao().guardar(u.copy(passwordSha256 = Hashes.password(passwordNueva),
-                passwordTemporalSha256 = null, passwordTemporalExpira = null))
+            if (u.passwordSha256 != Hashes.password(passwordActual)) {
+                return@ejecutar invalido(mapOf("passwordActual" to "No coincide."))
+            }
+            local.db.usuarioDao().guardar(u.copy(passwordSha256 = Hashes.password(passwordNueva)))
             Resultado.Exito(Unit)
         }
-        if (resultado is Resultado.Exito) local.sesiones.guardar(s)
-        return resultado
+    // Un administrador fija la contraseña de un Solicitante o de otro Administrador (RF21). La app no la
+    // genera ni la envía: quien la define la manda desde su correo institucional.
+    open suspend fun restablecerPassword(correo: String, passwordNueva: String): Resultado<Unit> {
+        val sesion = local.sesion(Rol.ADMINISTRADOR).obtener { return it }
+        val destino = Validaciones.correo(correo)
+        // La cuenta propia se cambia en el Perfil, porque exige la contraseña actual.
+        if (destino == Validaciones.correo(sesion.correo)) return invalido(mapOf("correo" to CORREO_PROPIO))
+        val errores = Validaciones.restablecerPassword(destino, passwordNueva, passwordNueva)
+        if (errores.isNotEmpty()) return invalido(errores)
+        if (!local.modoLocal) return remoto.restablecerPassword(destino, passwordNueva)
+        return local.ejecutar {
+            val u = local.buscarUsuario(destino) ?: return@ejecutar noEncontrado
+            if (u.rol == Rol.CONDUCTOR.name) return@ejecutar noEncontrado
+            local.db.usuarioDao().guardar(u.copy(passwordSha256 = Hashes.password(passwordNueva)))
+            Resultado.Exito(Unit)
+        }
     }
     // Ordena las cuentas para revisión según el alfabeto chileno, sin separar por tildes.
     open suspend fun listarSolicitantesPendientes(): Resultado<List<Solicitante>> = if (!local.modoLocal) remoto.listarSolicitantesPendientes() else local.ejecutar {
@@ -81,7 +94,7 @@ open class CuentaRepository(private val local: SoporteLocal) {
     open suspend fun aprobarSolicitante(correo: String) = if (!local.modoLocal) remoto.aprobarSolicitante(correo) else aprobar(correo, EstadoSolicitante.APROBADO)
     // Marca la cuenta pendiente como rechazada en el origen de datos activo.
     open suspend fun rechazarSolicitante(correo: String) = if (!local.modoLocal) remoto.rechazarSolicitante(correo) else aprobar(correo, EstadoSolicitante.RECHAZADO)
-    // Crea la cuenta con una contraseña inicial temporal que deberá reemplazarse al entrar.
+    // Crea la cuenta con la contraseña inicial que define quien la registra.
     open suspend fun registrarAdministrador(cuenta: NuevaCuenta): Resultado<Cuenta> = if (!local.modoLocal) remoto.registrarAdministrador(cuenta) else local.ejecutar {
         local.sesion(Rol.ADMINISTRADOR).obtener { return@ejecutar it }
         val errores = Validaciones.administrador(cuenta)
@@ -89,8 +102,8 @@ open class CuentaRepository(private val local: SoporteLocal) {
         val correo = Validaciones.correo(cuenta.correo)
         if (local.db.usuarioDao().obtener(correo) != null) return@ejecutar conflicto("El correo ya está registrado.")
         val u = UsuarioEntity(correo, cuenta.nombre.trim(), Validaciones.telefono(cuenta.telefono),
-            "ADMINISTRADOR", true, null, null, null, null, FechaIso.texto(local.ahora()), null,
-            Hashes.password(cuenta.password), local.clock.millis() + VIGENCIA_TEMPORAL.toMillis())
+            "ADMINISTRADOR", true, null, null, null, null, FechaIso.texto(local.ahora()),
+            Hashes.password(cuenta.password))
         local.db.usuarioDao().insertar(u)
         Resultado.Exito(aCuenta(u))
     }

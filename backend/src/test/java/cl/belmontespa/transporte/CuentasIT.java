@@ -13,36 +13,18 @@ import cl.belmontespa.transporte.support.Api.Cuenta;
 import cl.belmontespa.transporte.support.Api.Resp;
 import cl.belmontespa.transporte.support.IntegrationTest;
 import cl.belmontespa.transporte.validation.Reglas;
-import java.time.LocalDateTime;
 import java.util.List;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Nested;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.jdbc.core.JdbcTemplate;
-import org.springframework.security.crypto.password.PasswordEncoder;
 
-@DisplayName("Cuentas: registro, edición, recuperación y acceso a la cuenta propia")
+@DisplayName("Cuentas: registro, edición y acceso a la cuenta propia")
 class CuentasIT extends IntegrationTest {
-
-	private static final String TEMPORAL = "Temporal12345";
 
 	@Autowired
 	private JdbcTemplate jdbc;
-
-	@Autowired
-	private PasswordEncoder passwordEncoder;
-
-	private void dejarTemporal(String correo, String clave, LocalDateTime vence) {
-		// Modifica la base directamente para preparar una situación que la prueba necesita reproducir.
-		jdbc.update("UPDATE usuario SET password_temporal_hash = ?, password_temporal_expira = ? WHERE correo = ?",
-				passwordEncoder.encode(clave), vence, correo);
-	}
-
-	private String temporalGuardada(String correo) {
-		return jdbc.queryForObject("SELECT password_temporal_hash FROM usuario WHERE correo = ?", String.class,
-				correo);
-	}
 
 	private static String rutUnico() {
 		String cuerpo = "75%06d".formatted(System.nanoTime() % 1_000_000);
@@ -240,73 +222,6 @@ class CuentasIT extends IntegrationTest {
 			api.solicitante();
 			Resp resp = Api.exigir(api.get("/usuarios", ana.token()), "listar usuarios", 200);
 			assertThat(resp.<List<String>>json("$[*].correo")).containsExactly(ana.correo());
-		}
-	}
-
-	@Nested
-	@DisplayName("Recuperar contraseña (CU-13 / RF21)")
-	class Recuperar {
-
-		@Test
-		@DisplayName("el Administrador recibe la temporal; un correo inexistente es 404 y uno mal formado, 400")
-		void respuestaDelAdministrador() {
-			Cuenta solicitante = api.solicitante();
-			Resp temporal = Api.exigir(api.recuperarPassword(api.admin(), solicitante.correo()), "recuperar", 200);
-			assertThat(temporal.texto("$.correo")).isEqualTo(solicitante.correo());
-			assertThat(temporal.texto("$.passwordTemporal")).hasSize(12);
-			assertThat(api.recuperarPassword(api.admin(), correoUnico("fantasma")).status()).isEqualTo(404);
-			assertThat(api.recuperarPassword(api.admin(), "no-es-correo").status()).isEqualTo(400);
-		}
-
-		@Test
-		@DisplayName("guarda una temporal para el solicitante, pero no para un conductor (404)")
-		void soloSolicitanteYAdministrador() {
-			Cuenta solicitante = api.solicitante();
-			Cuenta conductor = api.conductor();
-			assertThat(api.recuperarPassword(api.admin(), solicitante.correo()).status()).isEqualTo(200);
-			assertThat(api.recuperarPassword(api.admin(), conductor.correo()).status()).isEqualTo(404);
-			assertThat(temporalGuardada(solicitante.correo())).isNotNull();
-			assertThat(temporalGuardada(conductor.correo())).isNull();
-		}
-
-		@Test
-		@DisplayName("solo el Administrador la pide: sin JWT es 401 y un Solicitante, 403")
-		void soloElAdministrador() {
-			Cuenta solicitante = api.solicitante();
-			assertThat(api.recuperarPassword(null, solicitante.correo()).status()).isEqualTo(401);
-			assertThat(api.recuperarPassword(solicitante.token(), solicitante.correo()).status()).isEqualTo(403);
-			assertThat(temporalGuardada(solicitante.correo())).isNull();
-		}
-
-		@Test
-		@DisplayName("la temporal no reemplaza la contraseña actual: sirven las dos")
-		void sirvenLasDos() {
-			Cuenta ana = api.solicitante();
-			dejarTemporal(ana.correo(), TEMPORAL, LocalDateTime.now().plusMinutes(30));
-			assertThat(api.iniciarSesion(ana.correo(), TEMPORAL).status()).isEqualTo(200);
-			assertThat(api.iniciarSesion(ana.correo(), Api.CLAVE).status()).isEqualTo(200);
-			assertThat(api.iniciarSesion(ana.correo(), TEMPORAL).status()).isEqualTo(401);
-		}
-
-		@Test
-		@DisplayName("una temporal vencida no sirve, pero la contraseña actual sí")
-		void temporalVencida() {
-			Cuenta ana = api.solicitante();
-			dejarTemporal(ana.correo(), TEMPORAL, LocalDateTime.now().minusMinutes(1));
-			assertThat(api.iniciarSesion(ana.correo(), TEMPORAL).status()).isEqualTo(401);
-			assertThat(api.iniciarSesion(ana.correo(), Api.CLAVE).status()).isEqualTo(200);
-		}
-
-		@Test
-		@DisplayName("cambiar la contraseña anula la temporal pendiente")
-		void cambiarLaContrasenaAnulaLaTemporal() {
-			Cuenta ana = api.solicitante();
-			dejarTemporal(ana.correo(), TEMPORAL, LocalDateTime.now().plusMinutes(30));
-			String cuerpo = """
-					{"nombre":"Ana","correo":"%s","password":"NuevaClave987","passwordActual":"%s"}""".formatted(ana.correo(), Api.CLAVE);
-			Api.exigir(api.put("/usuarios/" + ana.correo(), ana.token(), cuerpo), "cambiar clave", 200);
-			assertThat(api.iniciarSesion(ana.correo(), TEMPORAL).status()).isEqualTo(401);
-			assertThat(temporalGuardada(ana.correo())).isNull();
 		}
 	}
 

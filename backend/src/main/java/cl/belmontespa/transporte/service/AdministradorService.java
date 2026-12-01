@@ -9,27 +9,23 @@ import java.util.Optional;
 import org.springframework.data.domain.Sort;
 import org.springframework.data.jpa.repository.JpaRepository;
 import org.springframework.stereotype.Service;
-import org.springframework.beans.factory.annotation.Value;
 
 @Service
 /**
- * Crea administradores con una contraseña temporal que deben cambiar al entrar.
+ * Crea administradores con la contraseña inicial que define quien los registra (CU-18).
  */
 public class AdministradorService
 		extends CrudService<Administrador, String, AdministradorDTORequest, AdministradorDTOResponse> {
 
 	private final AdministradorRepository administradorRepository;
 	private final UsuarioService usuarioService;
-	private final long horasTemporal;
 	private final EntityManager entityManager;
 
 	// Spring entrega las dependencias compartidas al crear el servicio durante el inicio del backend.
 	public AdministradorService(AdministradorRepository administradorRepository, UsuarioService usuarioService,
-			@Value("${app.password-temporal.horas:24}") long horasTemporal, EntityManager entityManager) {
-		if (horasTemporal < 1) throw new IllegalArgumentException("PASSWORD_TEMPORAL_HORAS debe ser mayor que cero.");
+			EntityManager entityManager) {
 		this.administradorRepository = administradorRepository;
 		this.usuarioService = usuarioService;
-		this.horasTemporal = horasTemporal;
 		this.entityManager = entityManager;
 	}
 
@@ -52,11 +48,11 @@ public class AdministradorService
 	}
 
 	@Override
-	// Crea la cuenta con clave temporal y relee los datos completados por la base.
+	// Crea la cuenta y relee los datos completados por la base.
 	protected Administrador nuevaEntidad(AdministradorDTORequest request) {
 		Administrador administrador = new Administrador();
-		administrador.setUsuario(usuarioService.nuevoConTemporal(
-				request.nombre(), request.correo(), request.telefono(), request.password(), horasTemporal));
+		administrador.setUsuario(usuarioService.nuevo(
+				request.nombre(), request.correo(), request.telefono(), request.password()));
 		entityManager.refresh(administrador.getUsuario());
 		return administrador;
 	}
