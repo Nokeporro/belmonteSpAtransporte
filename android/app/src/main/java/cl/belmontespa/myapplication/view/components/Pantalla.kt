@@ -62,6 +62,9 @@ fun ContenedorPantalla(
     error: ErrorApp? = null,
     aviso: Int? = null,
     onReintentar: (() -> Unit)? = null,
+    // Con onDeslizar la pantalla admite «deslizar para actualizar»; actualizando indica que hay una consulta en curso.
+    actualizando: Boolean = false,
+    onDeslizar: (() -> Unit)? = null,
     contenido: @Composable ColumnScope.() -> Unit,
 ) {
     var confirmarSalida by remember { mutableStateOf(false) }
@@ -98,21 +101,30 @@ fun ContenedorPantalla(
             LaunchedEffect(error) {
                 if (error == ErrorApp.SolicitudSinConfirmar) desplazamiento.animateScrollTo(0)
             }
-            Column(
-                Modifier.testTag("pantalla_contenido").weight(1f).fillMaxWidth()
-                    .verticalScroll(desplazamiento).padding(16.dp),
-                verticalArrangement = Arrangement.spacedBy(12.dp),
-            ) {
-                // Los errores de validación muestran sus mensajes de campo; otros fallos también pueden ofrecer Reintentar.
-                error?.let { e ->
-                    val texto = if (e is ErrorApp.Validacion) e.errores.values.joinToString("\n") else e.texto()
-                    Aviso(texto, TonoAviso.PELIGRO, modifier = Modifier.testTag("pantalla_error"))
-                    if (e !is ErrorApp.Validacion && onReintentar != null) {
-                        BotonAncho(stringResource(R.string.accion_reintentar), onReintentar, tipo = TipoBoton.SECUNDARIO)
+            val cuerpo: @Composable (Modifier) -> Unit = { modificador ->
+                Column(
+                    modificador.testTag("pantalla_contenido").fillMaxWidth()
+                        .verticalScroll(desplazamiento).padding(16.dp),
+                    verticalArrangement = Arrangement.spacedBy(12.dp),
+                ) {
+                    // Los errores de validación muestran sus mensajes de campo; otros fallos también pueden ofrecer Reintentar.
+                    error?.let { e ->
+                        val texto = if (e is ErrorApp.Validacion) e.errores.values.joinToString("\n") else e.texto()
+                        Aviso(texto, TonoAviso.PELIGRO, modifier = Modifier.testTag("pantalla_error"))
+                        if (e !is ErrorApp.Validacion && onReintentar != null) {
+                            BotonAncho(stringResource(R.string.accion_reintentar), onReintentar, tipo = TipoBoton.SECUNDARIO)
+                        }
                     }
+                    aviso?.let { Aviso(stringResource(it), TonoAviso.INFORMACION) }
+                    contenido()
                 }
-                aviso?.let { Aviso(stringResource(it), TonoAviso.INFORMACION) }
-                contenido()
+            }
+            if (onDeslizar == null) {
+                cuerpo(Modifier.weight(1f))
+            } else {
+                DeslizarParaActualizar(actualizando, onDeslizar, Modifier.weight(1f).fillMaxWidth()) {
+                    cuerpo(Modifier.fillMaxSize())
+                }
             }
         }
     }

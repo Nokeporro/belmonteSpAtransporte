@@ -11,6 +11,7 @@ import cl.belmontespa.myapplication.model.viajeDePrueba
 import cl.belmontespa.myapplication.viewmodel.ReposP1Falsos
 import cl.belmontespa.myapplication.viewmodel.aplicacionFalsa
 import java.time.LocalDateTime
+import kotlinx.coroutines.CompletableDeferred
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.test.StandardTestDispatcher
@@ -43,7 +44,7 @@ class DetalleSolicitudAdminViewModelTest {
     @After fun cerrar() { Dispatchers.resetMain() }
 
     // El caso usa corrutinas y un reloj de pruebas para controlar las esperas sin bloquear tiempo real.
-    @Test fun abrirYReintentarConsultanElServidorAntesDeMostrarElDetalle() = runTest(dispatcher) {
+    @Test fun abrirYReintentarConsultanElServidorYSinConexionConservanElDetalle() = runTest(dispatcher) {
         val folio = repos.viajeActual.value!!.folio
         // Ejecuta las tareas pendientes de este instante del reloj de prueba, para poder revisar el resultado.
         vm.cargar(folio); runCurrent()
@@ -52,11 +53,36 @@ class DetalleSolicitudAdminViewModelTest {
         repos.errorRefrescoViaje = ErrorApp.SinConexion
         vm.reintentar(); runCurrent()
         assertEquals(listOf(folio, folio), repos.refrescosViaje)
-        assertNull(vm.estado.value.viaje)
+        assertNotNull(vm.estado.value.viaje)
         assertEquals(ErrorApp.SinConexion, vm.estado.value.error)
+        assertFalse(vm.estado.value.actualizando)
         repos.errorRefrescoViaje = null
         vm.reintentar(); runCurrent()
         assertNotNull(vm.estado.value.viaje)
         assertNull(vm.estado.value.error)
+    }
+
+    @Test fun sinAccesoOSinRegistroSeOcultaLoGuardado() = runTest(dispatcher) {
+        vm.cargar(repos.viajeActual.value!!.folio); runCurrent()
+        for (rechazo in listOf(ErrorApp.SinPermiso(), ErrorApp.NoEncontrado)) {
+            repos.errorRefrescoViaje = null
+            vm.reintentar(); runCurrent()
+            assertNotNull(vm.estado.value.viaje)
+            repos.errorRefrescoViaje = rechazo
+            vm.reintentar(); runCurrent()
+            assertNull(vm.estado.value.viaje); assertNull(vm.estado.value.pago)
+            assertEquals(rechazo, vm.estado.value.error)
+            assertFalse(vm.estado.value.actualizando)
+        }
+    }
+
+    @Test fun mientrasElServidorNoRespondeSeVeLoGuardadoYSigueElIndicador() = runTest(dispatcher) {
+        repos.esperaRefresco = CompletableDeferred()
+        vm.cargar(repos.viajeActual.value!!.folio); runCurrent()
+        assertNotNull(vm.estado.value.viaje)
+        assertFalse(vm.estado.value.cargando)
+        assertTrue(vm.estado.value.actualizando)
+        repos.esperaRefresco!!.complete(Unit); runCurrent()
+        assertFalse(vm.estado.value.actualizando)
     }
 }

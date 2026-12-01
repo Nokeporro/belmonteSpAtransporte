@@ -47,6 +47,8 @@ data class MisViajesUiState(
     val cargando: Boolean = true,
     val error: ErrorApp? = null,
     val sinConexion: Boolean = false,
+    // Hay una consulta al servidor sin responder; mantiene visible el indicador de deslizar.
+    val actualizando: Boolean = false,
 ) {
     val esHoy: Boolean get() = fecha == hoy
     val bannerSinConexion: Boolean get() = sinConexion && filas.any { it.viaje.cambioPendiente?.enConflicto == false }
@@ -78,13 +80,15 @@ class MisViajesViewModel @JvmOverloads constructor(
     // Conserva los viajes para recalcular los avisos al volver a primer plano.
     private var ultimos: List<Viaje> = emptyList()
 
+    private var consultasEnCurso = 0
+
     init {
         actualizar()
         cargarNombre()
         viewModelScope.launch {
             avisos.collect { aviso ->
                 if (aviso.tipo == TipoAviso.VIAJE || aviso.tipo == TipoAviso.AGENDA) {
-                    avisarSiFalla(viajes.refrescarViajes(filtro()))
+                    pedirViajes()
                 }
             }
         }
@@ -103,7 +107,20 @@ class MisViajesViewModel @JvmOverloads constructor(
     fun actualizar() {
         _estado.update { it.copy(error = null) }
         observar()
-        viewModelScope.launch { avisarSiFalla(viajes.refrescarViajes(filtro())) }
+        viewModelScope.launch { pedirViajes() }
+    }
+
+    // Pide la agenda al servidor; el indicador sigue activo mientras quede alguna consulta sin responder.
+    private suspend fun pedirViajes() {
+        consultasEnCurso++
+        _estado.update { it.copy(actualizando = true) }
+        val resultado = try {
+            viajes.refrescarViajes(filtro())
+        } finally {
+            consultasEnCurso--
+            _estado.update { it.copy(actualizando = consultasEnCurso > 0) }
+        }
+        avisarSiFalla(resultado)
     }
 
     // Detecta el cambio de día y recalcula los avisos de hora al volver a la app.
@@ -124,7 +141,7 @@ class MisViajesViewModel @JvmOverloads constructor(
             it.copy(fecha = fechaElegida ?: it.hoy, filas = emptyList(), cargando = true, error = null)
         }
         observar()
-        viewModelScope.launch { avisarSiFalla(viajes.refrescarViajes(filtro())) }
+        viewModelScope.launch { pedirViajes() }
     }
 
     // Construye el filtro con la fecha que se está mostrando.

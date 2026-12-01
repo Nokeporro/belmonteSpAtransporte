@@ -66,6 +66,8 @@ internal class ReposP1Falsos {
     // Esta fuente deja publicar un viaje nuevo mientras el ViewModel ya lo está observando.
     val viajeActual = MutableStateFlow<Viaje?>(null)
     var errorRefrescoViaje: ErrorApp? = null
+    // Retiene la respuesta del servidor para comprobar qué se ve mientras no llega.
+    var esperaRefresco: CompletableDeferred<Unit>? = null
     val refrescosViaje = mutableListOf<String>()
     val refrescosLista = mutableListOf<FiltroViajes>()
     var errorRefrescoLista: ErrorApp? = null
@@ -116,6 +118,7 @@ internal class ReposP1Falsos {
         }
         override suspend fun refrescarViaje(folio: String): Resultado<Unit> {
             refrescosViaje += folio
+            esperaRefresco?.await()
             return errorRefrescoViaje?.let { Resultado.Fallo(it) } ?: Resultado.Exito(Unit)
         }
         override suspend fun agregarPasajero(folio: String, pasajero: NuevoPasajero): Resultado<Unit> {

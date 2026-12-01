@@ -709,6 +709,22 @@ class DetalleViajeViewModelTest {
     }
 
     @Test
+    fun elIndicadorDuraLoQueTardeElServidorTambienSiFalla() {
+        viajes.viaje.value = viaje()
+        val espera = CompletableDeferred<Unit>()
+        viajes.esperaRefresco = espera
+        val vm = crear()
+        assertTrue(vm.estado.value.actualizando)
+        assertEquals("TR-1042", vm.estado.value.viaje?.folio)
+
+        viajes.resultadoRefresco = Resultado.Fallo(ErrorApp.SinConexion)
+        espera.complete(Unit)
+
+        assertFalse(vm.estado.value.actualizando)
+        assertEquals("TR-1042", vm.estado.value.viaje?.folio)
+    }
+
+    @Test
     fun unViajeQueAunNoEstaEnRoomSeVeCargandoHastaQueLlegaDelServidor() {
         viajes.esperaRefresco = CompletableDeferred()
 

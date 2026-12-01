@@ -1,8 +1,8 @@
 # Backlog priorizado
 
-**Proyecto:** Aplicación de Belmonte SpA · **Actualizado:** 30-11-2026 ·
-**Fecha límite:** 01-12-2026, antes de las 08:00 · **Equipo:** un solo desarrollador (el otro
-integrante no está disponible).
+**Proyecto:** Aplicación de Belmonte SpA · **Actualizado:** 01-12-2026 ·
+**Fecha límite:** 01-12-2026, antes de las 20:00 (ampliada desde las 08:00) ·
+**Equipo:** un solo desarrollador (el otro integrante no está disponible).
 
 Fuente: [README.md](README.md) (la especificación; si este backlog difiere, gana el README). La
 excepción son sus reglas de trabajo en equipo, que hoy no se pueden cumplir: el reparto A/B del
@@ -17,37 +17,39 @@ La cola sale de la auditoría del 30-11 sobre `5b7b5a4` (código, pruebas y emul
 
 - [x] Commit de lo hecho el 30-11 (`770efb8`): README, retiro de Maps y Waze y este backlog,
   juntos.
-- [ ] Revisar el keystore y sus claves ([E02](#e02-apk-release-v100)). No dejarlo para las 06:00.
+- [ ] Preparar el keystore y sus claves antes de las 18:00 ([E02](#e02-apk-release-v100)). El 01-12
+  no estaban configurados.
 
 ## No cabe todo
 
-Las estimaciones son gruesas y no están medidas; incluyen apoyo de IA. Suman más horas que las que
-hay hasta el congelamiento. **Es realista llegar de C01 a C04.** Con este orden, C05 y C06 no
-alcanzan, y después de C04 solo caben ajustes pequeños.
+Las estimaciones son gruesas y no están medidas; incluyen apoyo de IA. Desde C04, lo pendiente suma
+de 12 a 14 horas estimadas, y a las 06:00 del 01-12 quedaban unas 12 hasta el congelamiento, sin
+contar pausas. C01 a C03 tomaron menos de lo estimado, pero **no se promete que entre todo**.
 
 ## Cola
 
 Un solo desarrollador la recorre en orden. **P0:** entorno; **P1:** historias de prioridad Alta;
 **P2:** resto de los incumplimientos; **P3:** detalles. La última hora indicada supone usar la
-estimación mayor y terminar a las 06:00.
+estimación mayor y terminar a las 18:00.
 
 | # | Ajuste | Prio. | HU / requisito | Estimación | Empezar a más tardar | Estado |
 |---|---|---|---|---|---|---|
-| C01 | [MariaDB solo local y `.env.demo.example`](#c01-mariadb-solo-local-y-envdemoexample) | P0 | Entorno | 15 min | 05:45 | Hecho |
-| C02 | [Aviso de envío sin respuesta](#c02-aviso-de-envío-sin-respuesta) | P1 | HU02 | 45 min | 05:15 | Hecho |
-| C03 | [Deslizar para actualizar](#c03-deslizar-para-actualizar) | P1 | HU07, RF07 | 1 h | 05:00 | Pendiente |
-| C04 | [Búsqueda con Nominatim y retiro de Places](#c04-búsqueda-con-nominatim-y-retiro-de-places) | P1 | HU02, RNF07 | 3 h | 03:00 | Pendiente |
-| C05 | [Contraseñas](#c05-contraseñas) | P2 | HU22, HU28, RF21 | 3 a 4 h | 02:00 | Pendiente |
-| C06 | [Retiro de correo y push](#c06-retiro-de-correo-y-push) | P2 | HU27, RNF07 | 2 a 3 h | 03:00 | Pendiente |
-| C07 | [«Ver mapa» del Conductor y URL del estilo](#c07-ver-mapa-del-conductor-y-url-del-estilo) | P3 | RNF04 | 20 min | 05:40 | Pendiente |
-| C08 | [Mensajes que no se muestran](#c08-mensajes-que-no-se-muestran) | P3 | Textos y estado | 1,5 h | 04:30 | Pendiente |
-| C09 | [Catálogos al iniciar sesión](#c09-catálogos-al-iniciar-sesión) | P3 | Sesión | 45 min | 05:15 | Pendiente |
-| C10 | [Tipografía y botón de envío](#c10-tipografía-y-botón-de-envío) | P3 | Textos y tema | 30 min | 05:30 | Pendiente |
-| C11 | [Log de errores de la base](#c11-log-de-errores-de-la-base) | P3 | RNF08 | 15 min | 05:45 | Pendiente |
+| C01 | [MariaDB solo local y `.env.demo.example`](#c01-mariadb-solo-local-y-envdemoexample) | P0 | Entorno | 15 min | — | Hecho |
+| C02 | [Aviso de envío sin respuesta](#c02-aviso-de-envío-sin-respuesta) | P1 | HU02 | 45 min | — | Hecho |
+| C03 | [Deslizar para actualizar](#c03-deslizar-para-actualizar) | P1 | HU07, RF07 | 1 h | — | Hecho |
+| C04 | [Búsqueda con Nominatim y retiro de Places](#c04-búsqueda-con-nominatim-y-retiro-de-places) | P1 | HU02, RNF07 | 3 h | 15:00 | Pendiente |
+| C05 | [Contraseñas](#c05-contraseñas) | P2 | HU22, HU28, RF21 | 3 a 4 h | 14:00 | Pendiente |
+| C06 | [Retiro de correo y push](#c06-retiro-de-correo-y-push) | P2 | HU27, RNF07 | 2 a 3 h | 15:00 | Pendiente |
+| C07 | [«Ver mapa» del Conductor y URL del estilo](#c07-ver-mapa-del-conductor-y-url-del-estilo) | P3 | RNF04 | 20 min | 17:40 | Pendiente |
+| C08 | [Mensajes que no se muestran](#c08-mensajes-que-no-se-muestran) | P3 | Textos y estado | 1,5 h | 16:30 | Pendiente |
+| C09 | [Catálogos al iniciar sesión](#c09-catálogos-al-iniciar-sesión) | P3 | Sesión | 45 min | 17:15 | Pendiente |
+| C10 | [Tipografía y botón de envío](#c10-tipografía-y-botón-de-envío) | P3 | Textos y tema | 30 min | 17:30 | Pendiente |
+| C11 | [Log de errores de la base](#c11-log-de-errores-de-la-base) | P3 | RNF08 | 15 min | 17:45 | Pendiente |
+| C12 | [Volver a la lista sin acceso al viaje](#c12-volver-a-la-lista-sin-acceso-al-viaje) | P3 | RF07 | 45 min | 17:15 | Pendiente |
 
 ### Reglas de corte
 
-- **El código se congela a las 06:00.** No se empieza lo que no alcance a terminar.
+- **El código se congela a las 18:00.** No se empieza lo que no alcance a terminar.
 - Cada ajuste termina compilando, con sus pruebas en verde y con su commit. Así se puede cortar
   después de cualquiera.
 - Si C05 o C06 ya no caben, saltar a los pequeños: C07, C10, C11 y C09.
@@ -205,14 +207,22 @@ recibe una que vence a las 24 h y debe cambiarla (reproducido en el emulador).
   info») escribe la URL de la base **con la clave**. Se vio con la de desarrollo; en el anfitrión
   sería la real.
 
-## Entrega (06:00 a 08:00)
+### C12 Volver a la lista sin acceso al viaje
+
+- El README ([Sesión y conectividad](README.md#sesión-y-conectividad)) pide que un 403 o 404 en
+  `GET /viajes/{folio}` borre el viaje de Room y **vuelva a la lista**. Los tres detalles ocultan el
+  viaje, pero se quedan en la pantalla con el error y «Reintentar».
+- Lo señalaba el backlog del 14-11 y se perdió al reescribirlo el 30-11.
+- **Listo cuando:** ante un 403 o 404 los tres detalles vuelven a su lista, con las pruebas ajustadas.
+
+## Entrega (18:00 a 20:00)
 
 ### E01 Verificación final
 
 - [ ] En `android/`: `./gradlew testDebugUnitTest` y después
   `./gradlew lintDebug assembleDebug assembleDemo`.
-- [ ] Instrumentadas en el emulador ([Cómo verificar](#cómo-verificar)). Referencia del 30-11:
-  549 JVM y 325 instrumentadas (319 pasan y 6 se omiten); el número cambia con cada ajuste. Si
+- [ ] Instrumentadas en el emulador ([Cómo verificar](#cómo-verificar)). Referencia del 01-12:
+  558 JVM y 327 instrumentadas (321 pasan y 6 se omiten); el número cambia con cada ajuste. Si
   falla `NuevaSolicitudPlacesTest` por tiempo de espera, ver [Riesgos](#riesgos).
 - [ ] Backend: `./gradlew test` con la MariaDB del compose levantada por ti, o CI en verde tras el
   push.
@@ -223,8 +233,9 @@ recibe una que vence a las 24 h y debe cambiarla (reproducido en el emulador).
 - [ ] Agregar el anfitrión a `android/app/src/main/res/xml/network_security_config.xml`.
 - [ ] Keystore fuera del repositorio y sus cuatro propiedades `belmonte.keystore.archivo`,
   `belmonte.keystore.password`, `belmonte.key.alias` y `belmonte.key.password` en
-  `~/.gradle/gradle.properties`. No se encontró un `.jks` en `/home/demr/programming/android` (hasta
-  tres niveles); si no existe, hay que crearlo y respaldarlo.
+  `~/.gradle/gradle.properties`. El 01-12 ese archivo no existía y no se encontró un `.jks` ni un
+  `.keystore` en la carpeta personal (hasta cuatro niveles). Si no está en otro sitio, hay que crearlo
+  y respaldarlo: **sin firma, el APK release no se instala.**
 - [ ] `./gradlew assembleRelease -Pbelmonte.apiBaseUrl=http://<ip-del-anfitrion>:8080/`.
 - [ ] Instalarlo y probar el login contra el anfitrión.
 - [ ] Publicar `belmonte-1.0.0.apk` y su SHA-256 en GitHub Releases, con la etiqueta `v1.0.0`.
@@ -250,7 +261,7 @@ muestreo). Los incumplimientos generales, como el push (C06), también tocan his
 | HU04 | RF04 | 3 | Pendientes del Administrador | Hecha | |
 | HU05 | RF05 | 5 | Asignar | Hecha | |
 | HU06 | RF06 | 2 | Login del Conductor | Hecha | |
-| HU07 | RF07 | 3 | Viajes del día | Pendiente | C03 |
+| HU07 | RF07 | 3 | Viajes del día | Hecha | |
 | HU08 | RF08 | 3 | Detalle del viaje | Hecha | |
 | HU09 | RF09 | 3 | En curso y Finalizado | Hecha | |
 | HU10 | RF10 | 3 | Ruta en el mapa | Hecha | Falta probar sin conexión en el emulador |
@@ -272,7 +283,7 @@ muestreo). Los incumplimientos generales, como el push (C06), también tocan his
 | HU29 | RF28 | 5 | Abordar con QR | Hecha | |
 | HU30 | RF29 | 3 | Arqueo de abordaje | Hecha | |
 
-**Total:** 89 SP. Hechas 22 historias (73 SP); pendientes 5 (16 SP). HU12 a HU14 se retiraron del
+**Total:** 89 SP. Hechas 23 historias (76 SP); pendientes 4 (13 SP). HU12 a HU14 se retiraron del
 README; su código se quita en C06.
 
 ## Ya hecho
@@ -298,6 +309,12 @@ README; su código se quita en C06.
   - HU03: «Mis solicitudes» ahora pide la lista al servidor al abrirse, al actualizar y al filtrar.
     En el emulador se probaron abrir, volver, actualizar y la consulta fallida; el filtro, solo en
     JVM.
+- **01-12:**
+  - C03: las listas y los detalles de viaje admiten deslizar para actualizar, y el indicador dura lo
+    que tarde la consulta. Los detalles del Solicitante y del Administrador tienen botón «Actualizar»
+    y, sin conexión, conservan lo guardado. Probado en el emulador contra el backend en las seis
+    pantallas: un `GET` de viajes por gesto e indicador visible mientras la respuesta estaba retenida.
+    En `demo`, el indicador aparece al arrastrar y se retira.
 
 ## Cómo verificar
 
@@ -319,10 +336,10 @@ README; su código se quita en C06.
 
 | Riesgo | Mitigación |
 |---|---|
-| **No cabe todo antes de las 08:00.** | Respetar el congelamiento de las 06:00 y declarar lo pendiente. |
+| **Puede no caber todo antes de las 20:00.** | Seguir el orden, respetar el congelamiento de las 18:00 y declarar lo pendiente. |
 | **El Anexo exige abrir apps de navegación** con *Intents*, con Google Maps y/o Waze y rutas con tráfico (§3.3 y §3.4). La app ya no lo hace; el README lo declara en [Limitaciones aceptadas](README.md#limitaciones-aceptadas). | Consultarlo con quien evalúa. Si hay que deshacerlo, no revertir `770efb8` completo, porque también trae el README y este backlog: recuperar solo sus cambios de `android/` y `backend/`. |
 | **Evaluación individual:** habrá que explicar y modificar todo el Android, incluidas partes que escribió el otro integrante, como el mapa. | Reservar tiempo para leer `view/components/MapaViaje.kt` y `mapa/RecorridoMapa.kt`. |
 | **Zona horaria del anfitrión:** en UTC fallan pruebas, porque parte de la validación de `fhAgenda` usa la zona de la JVM. | Fijar `TZ=America/Santiago` al arrancar el backend, como hace el CI. |
-| **Sin probar:** API 26 y 36, TalkBack, QR con cámara y, contra el backend, todo lo que no sea el recorrido del Solicitante del 30-11 (login, lista y envío sin respuesta). | Cubrir lo posible en E03 y declarar el resto. |
-| **Una falla sin explicar el 30-11:** en una corrida completa, `NuevaSolicitudPlacesTest.unaComunaFueraDelCatalogoSeCorrigeConElSelectorYLaSolicitudSeCrea` agotó la espera. Esa corrida empezó con datos que dejó una prueba manual. Después su clase pasó 3 de 3 y la suite completa, con la app limpia, pasó entera. | Correr con la app limpia. Si se repite, investigarla; C04 retira esa prueba. |
+| **Sin probar:** API 26 y 36, TalkBack y QR con cámara. Contra el backend solo se recorrieron por la interfaz el login de los tres roles, el envío sin respuesta y la actualización de listas y detalles de viaje; no asignar, cancelar, pagar, iniciar ni finalizar. | Cubrir lo posible en E03 y declarar el resto. |
+| **Una falla sin explicar el 30-11:** en una corrida completa, `NuevaSolicitudPlacesTest.unaComunaFueraDelCatalogoSeCorrigeConElSelectorYLaSolicitudSeCrea` agotó la espera. Esa corrida empezó con datos que dejó una prueba manual. Después su clase pasó 3 de 3 y la suite completa, con la app limpia, pasó entera (el 30-11 y el 01-12). | Correr con la app limpia. Si se repite, investigarla; C04 retira esa prueba. |
 | **Muestreo:** la auditoría dio HU03 por hecha sin estarlo. Otras historias de Android marcadas como hechas se revisaron igual. | Recorrerlas contra el backend en E03, empezando por las de prioridad Alta. |

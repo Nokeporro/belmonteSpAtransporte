@@ -57,6 +57,8 @@ fun DetalleSolicitudScreen(
         onVolver = onVolver,
         error = estado.error,
         onReintentar = viewModel::reintentar,
+        actualizando = estado.actualizando,
+        onDeslizar = viewModel::reintentar,
     ) {
         val viaje = estado.viaje ?: return@ContenedorPantalla
         val editable = viaje.estado == EstadoViaje.PENDIENTE || viaje.estado == EstadoViaje.ASIGNADO
@@ -114,5 +116,7 @@ fun DetalleSolicitudScreen(
             Accion(R.string.pago_consulta_ver_detalle, { onNavegar(PantallaDemo.DETALLE_PAGO, hash) }, TipoBoton.SECUNDARIO)
         }
         Dato(R.string.campo_motivo, viaje.motivo)
+        // Alternativa al gesto de deslizar.
+        Accion(R.string.accion_actualizar, viewModel::reintentar, TipoBoton.SECUNDARIO)
     }
 }

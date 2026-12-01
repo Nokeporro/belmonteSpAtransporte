@@ -32,6 +32,7 @@ import java.io.IOException
 import java.time.LocalDate
 import java.time.LocalDateTime
 import java.time.ZoneId
+import kotlinx.coroutines.CompletableDeferred
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.flow.Flow
@@ -448,6 +449,24 @@ class MisViajesViewModelTest {
         assertNull(vm.estado.value.error)
     }
 
+    @Test
+    fun elIndicadorSigueHastaQueRespondenTodasLasConsultas() {
+        val primera = CompletableDeferred<Unit>()
+        viajes.esperaRefresco = primera
+        val vm = crear()
+        assertTrue(vm.estado.value.actualizando)
+
+        val segunda = CompletableDeferred<Unit>()
+        viajes.esperaRefresco = segunda
+        vm.actualizar()
+        segunda.complete(Unit)
+        assertTrue(vm.estado.value.actualizando)
+
+        viajes.resultadoRefresco = Resultado.Fallo(ErrorApp.SinConexion)
+        primera.complete(Unit)
+        assertFalse(vm.estado.value.actualizando)
+    }
+
     private fun cuenta(nombre: String) =
         Cuenta(nombre, "ireyes@ejemplo.cl", null, Rol.CONDUCTOR, reloj.ahora.minusDays(30))
 }
@@ -457,6 +476,7 @@ private class AgendaDelConductorFalsa : ViajeRepository(soporteVacio()) {
     val observados = mutableListOf<FiltroViajes>()
     val refrescados = mutableListOf<FiltroViajes>()
     var resultadoRefresco: Resultado<Unit> = Resultado.Exito(Unit)
+    var esperaRefresco: CompletableDeferred<Unit>? = null
     var falla = false
 
     override fun observarViajes(filtro: FiltroViajes): Flow<List<Viaje>> {
@@ -467,6 +487,7 @@ private class AgendaDelConductorFalsa : ViajeRepository(soporteVacio()) {
 
     override suspend fun refrescarViajes(filtro: FiltroViajes): Resultado<Unit> {
         refrescados += filtro
+        esperaRefresco?.await()
         return resultadoRefresco
     }
 

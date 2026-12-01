@@ -23,6 +23,8 @@ data class MisSolicitudesUiState(
     val estado: EstadoViaje? = null,
     val cargando: Boolean = true,
     val error: ErrorApp? = null,
+    // Hay una consulta al servidor sin responder; mantiene visible el indicador de deslizar.
+    val actualizando: Boolean = false,
 )
 
 /** Mantiene el historial del solicitante y permite filtrarlo por estado del viaje.
@@ -63,8 +65,9 @@ class MisSolicitudesViewModel @JvmOverloads constructor(
     private fun consultar() {
         consulta?.cancel()
         consulta = viewModelScope.launch {
-            _estado.update { it.copy(error = null) }
+            _estado.update { it.copy(error = null, actualizando = true) }
             val resultado = viajes.refrescarViajes(FiltroViajes(estado = _estado.value.estado))
+            _estado.update { it.copy(actualizando = false) }
             if (resultado is Resultado.Fallo) _estado.update { it.copy(error = resultado.error, cargando = false) }
         }
     }

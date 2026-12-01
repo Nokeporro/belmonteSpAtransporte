@@ -128,4 +128,29 @@ class DetalleSolicitudViewModelTest {
         repos.errorRefrescoViaje = null; vm.reintentar(); runCurrent()
         assertNotNull(vm.estado.value.viaje); assertNull(vm.estado.value.error)
     }
+
+    @Test fun sinConexionAlRecargarConservaElViajeYAvisa() = runTest(dispatcher) {
+        cargar(); runCurrent()
+        repos.errorRefrescoViaje = ErrorApp.SinConexion
+        vm.reintentar(); runCurrent()
+        assertNotNull(vm.estado.value.viaje); assertEquals(ErrorApp.SinConexion, vm.estado.value.error)
+        assertFalse(vm.estado.value.actualizando); assertFalse(vm.estado.value.cargando)
+    }
+
+    @Test fun mientrasElServidorNoRespondeSeVeLoGuardadoYVolverNoLanzaOtraConsulta() = runTest(dispatcher) {
+        repos.esperaRefresco = CompletableDeferred(); cargar(); runCurrent()
+        assertNotNull(vm.estado.value.viaje); assertTrue(vm.estado.value.actualizando)
+        vm.alVolverAPrimerPlano(); runCurrent()
+        assertEquals(1, repos.refrescosViaje.size)
+        repos.esperaRefresco!!.complete(Unit); runCurrent()
+        assertFalse(vm.estado.value.actualizando)
+    }
+
+    @Test fun unViajeQueNoEstaGuardadoEsperaAlServidorAntesDeDecirQueNoExiste() = runTest(dispatcher) {
+        repos.viajeActual.value = null; repos.esperaRefresco = CompletableDeferred()
+        vm.cargar("TR-9999"); runCurrent()
+        assertTrue(vm.estado.value.cargando); assertNull(vm.estado.value.error)
+        repos.esperaRefresco!!.complete(Unit); runCurrent()
+        assertFalse(vm.estado.value.cargando); assertEquals(ErrorApp.NoEncontrado, vm.estado.value.error)
+    }
 }

@@ -29,6 +29,7 @@ import org.junit.After
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
 import org.junit.Assert.assertNull
+import org.junit.Assert.assertTrue
 import org.junit.Before
 import org.junit.Test
 
@@ -110,6 +111,19 @@ class MisSolicitudesViewModelTest {
         vm.actualizar()
 
         assertNull(vm.estado.value.error)
+    }
+
+    @Test
+    fun elIndicadorDuraLoQueTardeElServidorTambienSiFalla() {
+        val espera = CompletableDeferred<Unit>()
+        viajes.espera = espera
+        viajes.resultado = Resultado.Fallo(ErrorApp.SinConexion)
+        vm.cargar()
+        assertTrue(vm.estado.value.actualizando)
+
+        espera.complete(Unit)
+
+        assertFalse(vm.estado.value.actualizando)
     }
 
     @Test

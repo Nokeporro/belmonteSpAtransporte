@@ -48,6 +48,8 @@ data class SolicitudesUiState(
     val cuentasPorAprobar: Int = 0,
     val cargando: Boolean = true,
     val error: ErrorApp? = null,
+    // Hay una consulta al servidor sin responder; mantiene visible el indicador de deslizar.
+    val actualizando: Boolean = false,
 )
 
 /** Mantiene las solicitudes del administrador con filtro, avisos de retraso y cantidad de cuentas por aprobar.
@@ -70,6 +72,8 @@ class SolicitudesViewModel @JvmOverloads constructor(
     // Conserva la última lista para recalcular retrasos sin necesitar otra consulta.
     private var ultimos: List<Viaje> = emptyList()
 
+    private var consultasEnCurso = 0
+
     init {
         actualizar()
     }
@@ -81,7 +85,7 @@ class SolicitudesViewModel @JvmOverloads constructor(
         ultimos = emptyList()
         _estado.update { it.copy(filtro = filtro, filas = emptyList(), cargando = true, error = null) }
         observar(filtro)
-        viewModelScope.launch { avisarSiFalla(viajes.refrescarViajes(FiltroViajes(estado = filtro.estado))) }
+        viewModelScope.launch { pedirViajes(FiltroViajes(estado = filtro.estado)) }
     }
 
     // Reinicia la observación y solicita datos recientes junto con el conteo de cuentas pendientes.
@@ -89,9 +93,22 @@ class SolicitudesViewModel @JvmOverloads constructor(
         _estado.update { it.copy(error = null) }
         observar(_estado.value.filtro)
         viewModelScope.launch {
-            avisarSiFalla(viajes.refrescarViajes(FiltroViajes(estado = _estado.value.filtro.estado)))
+            pedirViajes(FiltroViajes(estado = _estado.value.filtro.estado))
             actualizarCuentasPendientes()
         }
+    }
+
+    // Pide los viajes al servidor; el indicador sigue activo mientras quede alguna consulta sin responder.
+    private suspend fun pedirViajes(filtro: FiltroViajes) {
+        consultasEnCurso++
+        _estado.update { it.copy(actualizando = true) }
+        val resultado = try {
+            viajes.refrescarViajes(filtro)
+        } finally {
+            consultasEnCurso--
+            _estado.update { it.copy(actualizando = consultasEnCurso > 0) }
+        }
+        avisarSiFalla(resultado)
     }
 
     // Recalcula los retrasos con la hora actual y actualiza el contador de cuentas por revisar.

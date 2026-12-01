@@ -12,6 +12,8 @@ import androidx.compose.ui.test.onAllNodesWithContentDescription
 import androidx.compose.ui.test.onNodeWithTag
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
+import androidx.compose.ui.test.performTouchInput
+import androidx.compose.ui.test.swipeDown
 import androidx.test.platform.app.InstrumentationRegistry
 import cl.belmontespa.myapplication.R
 import cl.belmontespa.myapplication.model.CambioPendiente
@@ -202,6 +204,16 @@ class MisViajesScreenTest {
         compose.onNodeWithText(textos.getString(R.string.accion_actualizar)).performClick()
 
         assertEquals(1, actualizaciones)
+    }
+
+    @Test
+    fun deslizarHaciaAbajoActualizaLaAgenda() {
+        var actualizaciones = 0
+        mostrar(estado(agendaDelDia), onActualizar = { actualizaciones++ })
+
+        compose.onNodeWithTag("pantalla_contenido").performTouchInput { swipeDown() }
+
+        compose.runOnIdle { assertEquals(1, actualizaciones) }
     }
 
     private fun chip(id: Int) = textos.getString(R.string.chip_descripcion, textos.getString(id))

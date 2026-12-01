@@ -48,6 +48,8 @@ data class DetalleViajeUiState(
     val error: ErrorApp? = null,
     val rechazado: Boolean = false,
     val sinConexion: Boolean = false,
+    // Hay una consulta al servidor sin responder; mantiene visible el indicador de deslizar.
+    val actualizando: Boolean = false,
 ) {
     // El viaje vigente incorpora el estado local pendiente para que la pantalla refleje lo hecho sin conexión.
     val vigente: Viaje? get() = viaje?.vigente()
@@ -206,7 +208,7 @@ class DetalleViajeViewModel @JvmOverloads constructor(
     // Observa el viaje guardado y evita tratar su ausencia inicial como un error mientras llega la consulta.
     private fun iniciar() {
         val folio = folio ?: return
-        refrescosEnCurso++
+        contarConsulta()
         observacion?.cancel()
         observacion = viewModelScope.launch {
             viajes.observarViaje(folio)
@@ -233,8 +235,13 @@ class DetalleViajeViewModel @JvmOverloads constructor(
     // Cuenta una consulta nueva antes de pedir la actualización del viaje.
     private fun refrescar() {
         val folio = folio ?: return
-        refrescosEnCurso++
+        contarConsulta()
         consultar(folio)
+    }
+
+    private fun contarConsulta() {
+        refrescosEnCurso++
+        _estado.update { it.copy(actualizando = true) }
     }
 
     // Mientras llega la primera respuesta, un viaje que aún no está en Room se ve cargando y no como «No encontrado».
@@ -242,6 +249,7 @@ class DetalleViajeViewModel @JvmOverloads constructor(
         viewModelScope.launch {
             val resultado = viajes.refrescarViaje(folio)
             refrescosEnCurso--
+            _estado.update { it.copy(actualizando = refrescosEnCurso > 0) }
             if (resultado is Resultado.Fallo) {
                 _estado.update { it.copy(cargando = false, error = resultado.error, sinConexion = resultado.error == ErrorApp.SinConexion) }
             } else {

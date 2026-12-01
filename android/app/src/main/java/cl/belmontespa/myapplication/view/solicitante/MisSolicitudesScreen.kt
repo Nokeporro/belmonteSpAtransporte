@@ -43,6 +43,8 @@ fun MisSolicitudesScreen(
         onVolver = null,
         error = estado.error,
         onReintentar = viewModel::actualizar,
+        actualizando = estado.actualizando,
+        onDeslizar = viewModel::actualizar,
     ) {
         Accion(R.string.accion_nueva_solicitud, { onNavegar(PantallaDemo.NUEVA_SOLICITUD, "") }, TipoBoton.SECUNDARIO)
         SelectorOpciones(

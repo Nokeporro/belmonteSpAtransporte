@@ -49,6 +49,7 @@ import cl.belmontespa.myapplication.view.components.Aviso
 import cl.belmontespa.myapplication.view.components.BannerSinConexion
 import cl.belmontespa.myapplication.view.components.BarraSuperior
 import cl.belmontespa.myapplication.view.components.BotonAncho
+import cl.belmontespa.myapplication.view.components.DeslizarParaActualizar
 import cl.belmontespa.myapplication.view.components.EstadoChip
 import cl.belmontespa.myapplication.view.components.PantallaCargando
 import cl.belmontespa.myapplication.view.components.PantallaError
@@ -102,30 +103,32 @@ fun MisViajesContenido(
             error != null && estado.filas.isEmpty() -> Box(Modifier.testTag("pantalla_error")) {
                 PantallaError(texto = error.texto(), onReintentar = onActualizar)
             }
-            else -> LazyColumn(
-                modifier = Modifier.testTag("pantalla_contenido").fillMaxSize(),
-                contentPadding = PaddingValues(16.dp),
-                verticalArrangement = Arrangement.spacedBy(12.dp),
-            ) {
-                item { SelectorDeFecha(fecha = estado.fecha, esHoy = estado.esHoy, onFecha = onFecha) }
-                if (error != null) {
-                    item {
-                        Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
-                            if (!(error is ErrorApp.SinConexion && estado.bannerSinConexion)) {
-                                Aviso(error.texto(), TonoAviso.PELIGRO, Modifier.testTag("pantalla_error"))
+            else -> DeslizarParaActualizar(estado.actualizando, onActualizar, Modifier.weight(1f).fillMaxWidth()) {
+                LazyColumn(
+                    modifier = Modifier.testTag("pantalla_contenido").fillMaxSize(),
+                    contentPadding = PaddingValues(16.dp),
+                    verticalArrangement = Arrangement.spacedBy(12.dp),
+                ) {
+                    item { SelectorDeFecha(fecha = estado.fecha, esHoy = estado.esHoy, onFecha = onFecha) }
+                    if (error != null) {
+                        item {
+                            Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                                if (!(error is ErrorApp.SinConexion && estado.bannerSinConexion)) {
+                                    Aviso(error.texto(), TonoAviso.PELIGRO, Modifier.testTag("pantalla_error"))
+                                }
+                                BotonAncho(stringResource(R.string.accion_reintentar), onActualizar, tipo = TipoBoton.SECUNDARIO)
                             }
-                            BotonAncho(stringResource(R.string.accion_reintentar), onActualizar, tipo = TipoBoton.SECUNDARIO)
                         }
                     }
+                    if (estado.bannerSinConexion) item { BannerSinConexion() }
+                    if (estado.filas.isEmpty()) {
+                        item { Text(stringResource(R.string.vacio_mis_viajes), color = MaterialTheme.colorScheme.onSurfaceVariant) }
+                    }
+                    items(estado.filas, key = { it.viaje.folio }) { fila ->
+                        FilaViaje(fila, dia = estado.fecha, onVerDetalle = { onVerDetalle(fila) })
+                    }
+                    item { BotonAncho(stringResource(R.string.accion_actualizar), onActualizar, tipo = TipoBoton.SECUNDARIO) }
                 }
-                if (estado.bannerSinConexion) item { BannerSinConexion() }
-                if (estado.filas.isEmpty()) {
-                    item { Text(stringResource(R.string.vacio_mis_viajes), color = MaterialTheme.colorScheme.onSurfaceVariant) }
-                }
-                items(estado.filas, key = { it.viaje.folio }) { fila ->
-                    FilaViaje(fila, dia = estado.fecha, onVerDetalle = { onVerDetalle(fila) })
-                }
-                item { BotonAncho(stringResource(R.string.accion_actualizar), onActualizar, tipo = TipoBoton.SECUNDARIO) }
             }
         }
     }

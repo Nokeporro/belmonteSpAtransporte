@@ -42,6 +42,7 @@ import cl.belmontespa.myapplication.view.components.BannerSinConexion
 import cl.belmontespa.myapplication.view.components.BarraSuperior
 import cl.belmontespa.myapplication.view.components.BotonAncho
 import cl.belmontespa.myapplication.view.components.CampoTexto
+import cl.belmontespa.myapplication.view.components.DeslizarParaActualizar
 import cl.belmontespa.myapplication.view.components.EstadoChip
 import cl.belmontespa.myapplication.view.components.EstiloChip
 import cl.belmontespa.myapplication.view.components.PantallaCargando
@@ -124,32 +125,33 @@ fun DetalleViajeContenido(
             viaje == null -> Box(Modifier.testTag("pantalla_error")) {
                 PantallaError(texto = (error ?: ErrorApp.NoEncontrado).texto(), onReintentar = onActualizar)
             }
-            else -> Column(
-                modifier = Modifier
-                    .testTag("pantalla_contenido")
-                    .weight(1f)
-                    .fillMaxWidth()
-                    .verticalScroll(rememberScrollState())
-                    .padding(16.dp),
-                verticalArrangement = Arrangement.spacedBy(12.dp),
-            ) {
-                if (error != null) {
-                    if (!(error is ErrorApp.SinConexion && estado.bannerSinConexion)) {
-                        Aviso(error.texto(), TonoAviso.PELIGRO, Modifier.testTag("pantalla_error"))
+            else -> DeslizarParaActualizar(estado.actualizando, onActualizar, Modifier.weight(1f).fillMaxWidth()) {
+                Column(
+                    modifier = Modifier
+                        .testTag("pantalla_contenido")
+                        .fillMaxSize()
+                        .verticalScroll(rememberScrollState())
+                        .padding(16.dp),
+                    verticalArrangement = Arrangement.spacedBy(12.dp),
+                ) {
+                    if (error != null) {
+                        if (!(error is ErrorApp.SinConexion && estado.bannerSinConexion)) {
+                            Aviso(error.texto(), TonoAviso.PELIGRO, Modifier.testTag("pantalla_error"))
+                        }
+                        if (error !is ErrorApp.Conflicto) {
+                            BotonAncho(stringResource(R.string.accion_reintentar), onActualizar, tipo = TipoBoton.SECUNDARIO)
+                        }
                     }
-                    if (error !is ErrorApp.Conflicto) {
-                        BotonAncho(stringResource(R.string.accion_reintentar), onActualizar, tipo = TipoBoton.SECUNDARIO)
+                    if (estado.bannerSinConexion) BannerSinConexion()
+                    Escenario(escenario, onActualizar, onDescartarCambio)
+                    CambioEnConflicto(estado, onDescartarCambio = onDescartarCambioPendiente)
+                    Datos(estado)
+                    estado.arqueo?.let { ArqueoDeAbordaje(it, viaje.pasajeros) }
+                    if (estado.conControles) {
+                        Controles(estado, onIniciar, onFinalizar, onRechazar)
                     }
+                    BotonAncho(stringResource(R.string.accion_actualizar), onActualizar, tipo = TipoBoton.SECUNDARIO)
                 }
-                if (estado.bannerSinConexion) BannerSinConexion()
-                Escenario(escenario, onActualizar, onDescartarCambio)
-                CambioEnConflicto(estado, onDescartarCambio = onDescartarCambioPendiente)
-                Datos(estado)
-                estado.arqueo?.let { ArqueoDeAbordaje(it, viaje.pasajeros) }
-                if (estado.conControles) {
-                    Controles(estado, onIniciar, onFinalizar, onRechazar)
-                }
-                BotonAncho(stringResource(R.string.accion_actualizar), onActualizar, tipo = TipoBoton.SECUNDARIO)
             }
         }
     }
