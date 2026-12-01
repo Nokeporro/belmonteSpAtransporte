@@ -9,10 +9,12 @@ import androidx.compose.material3.NavigationBar
 import androidx.compose.material3.NavigationBarItem
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.unit.Density
 import androidx.compose.ui.unit.dp
 import androidx.navigation.NavDestination
 import androidx.navigation.NavDestination.Companion.hierarchy
@@ -48,6 +50,11 @@ fun itemsBarra(rol: Rol): List<ItemBarra> = when (rol) {
 // Comprueba también los grupos superiores de la ruta para marcar correctamente la sección activa.
 fun NavDestination.esRuta(ruta: String): Boolean = hierarchy.any { it.route == ruta }
 
+// Cada etiqueta es una sola palabra y la barra no se desplaza como las pantallas: con la letra al 200 %,
+// «Conductores» no cabe en un cuarto de un teléfono de 360 dp y se parte a mitad de palabra. Más allá de
+// esta escala el texto de la barra deja de crecer; el resto de la app sigue creciendo.
+private const val ESCALA_MAXIMA_DE_LAS_ETIQUETAS = 1.05f
+
 // Dibuja las secciones del rol y avisa al navegador cuando el usuario elige una.
 @Composable
 fun BarraInferiorRol(
@@ -55,14 +62,18 @@ fun BarraInferiorRol(
     destinoActual: NavDestination?,
     onElegir: (ItemBarra) -> Unit,
 ) {
-    NavigationBar(modifier = Modifier.heightIn(min = 80.dp * LocalDensity.current.fontScale.coerceAtLeast(1f)), containerColor = MaterialTheme.colorScheme.surface) {
-        items.forEach { item ->
-            NavigationBarItem(
-                selected = destinoActual?.esRuta(item.ruta) == true,
-                onClick = { onElegir(item) },
-                icon = { Icon(painterResource(item.icono), contentDescription = null) },
-                label = { Text(stringResource(item.etiqueta)) },
-            )
+    val densidad = LocalDensity.current
+    val escala = densidad.fontScale.coerceAtMost(ESCALA_MAXIMA_DE_LAS_ETIQUETAS)
+    CompositionLocalProvider(LocalDensity provides Density(densidad.density, escala)) {
+        NavigationBar(modifier = Modifier.heightIn(min = 80.dp * escala.coerceAtLeast(1f)), containerColor = MaterialTheme.colorScheme.surface) {
+            items.forEach { item ->
+                NavigationBarItem(
+                    selected = destinoActual?.esRuta(item.ruta) == true,
+                    onClick = { onElegir(item) },
+                    icon = { Icon(painterResource(item.icono), contentDescription = null) },
+                    label = { Text(stringResource(item.etiqueta)) },
+                )
+            }
         }
     }
 }

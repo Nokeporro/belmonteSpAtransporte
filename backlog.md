@@ -22,10 +22,9 @@ La cola sale de la auditoría del 30-11 sobre `5b7b5a4` (código, pruebas y emul
 
 ## Margen hasta el congelamiento
 
-Las estimaciones son gruesas y no están medidas; incluyen apoyo de IA. Lo pendiente (C15) suma
-15 minutos estimados, y a las 17:05 del 01-12 quedaban unos 55 minutos hasta el congelamiento,
-sin contar pausas. La mayoría de lo hecho tomó menos de lo
-estimado, pero **no se promete que entre todo**.
+Las estimaciones son gruesas y no están medidas; incluyen apoyo de IA. Los ajustes de código
+de la cola (C01 a C15) están terminados. Queda la entrega (E01 y E02) y, si hay tiempo, E03; lo que
+la frena depende de ti: el keystore y la dirección del anfitrión.
 
 ## Cola
 
@@ -49,7 +48,7 @@ estimación mayor y terminar a las 18:00.
 | C12 | [Volver a la lista sin acceso al viaje](#c12-volver-a-la-lista-sin-acceso-al-viaje) | P3 | RF07 | 45 min | — | Hecho |
 | C13 | [Formularios con el teclado abierto](#c13-formularios-con-el-teclado-abierto) | P2 | Accesibilidad | 30 min | — | Hecho |
 | C14 | [Barra de estado en el mapa](#c14-barra-de-estado-en-el-mapa) | P3 | Accesibilidad | 15 min | — | Hecho |
-| C15 | [Barra inferior con texto al 200 %](#c15-barra-inferior-con-texto-al-200-) | P3 | Accesibilidad | 15 min | 17:45 | Pendiente |
+| C15 | [Barra inferior con texto al 200 %](#c15-barra-inferior-con-texto-al-200-) | P3 | Accesibilidad | 15 min | — | Hecho |
 
 ### Reglas de corte
 
@@ -256,8 +255,8 @@ recibe una que vence a las 24 h y debe cambiarla (reproducido en el emulador).
 
 - [ ] En `android/`: `./gradlew testDebugUnitTest` y después
   `./gradlew lintDebug assembleDebug assembleDemo`.
-- [ ] Instrumentadas en el emulador ([Cómo verificar](#cómo-verificar)). Referencia tras C14:
-  557 JVM y 355 instrumentadas (349 pasan y 6 se omiten); el número cambia con cada ajuste.
+- [ ] Instrumentadas en el emulador ([Cómo verificar](#cómo-verificar)). Referencia tras C15:
+  557 JVM y 358 instrumentadas (352 pasan y 6 se omiten); el número cambia con cada ajuste.
 - [ ] Backend: `./gradlew test` con la MariaDB del compose levantada por ti, o CI en verde tras el
   push. Referencia tras C11: 356 pruebas.
 
@@ -288,8 +287,8 @@ recibe una que vence a las 24 h y debe cambiarla (reproducido en el emulador).
 ## Estado por historia
 
 **Hecha:** no se detectó una desviación en sus criterios propios (en Android se revisó por
-muestreo). El incumplimiento general que queda (C15) también toca historias
-hechas.
+muestreo). Los incumplimientos generales de la cola (C08 a C15) ya se resolvieron, y también tocaban
+historias hechas.
 
 | HU | RF | SP | Historia | Estado | Pendiente |
 |---|---|---|---|---|---|
@@ -456,6 +455,15 @@ en C06.
     firma. Las 2 pruebas nuevas con tema claro fallaban antes del cambio (iconos claros); las 2 de
     tema oscuro ya pasaban. En `demo`, con capturas del mapa del Conductor: iconos oscuros con tema
     claro y claros con el oscuro. «Buscar lugar» solo se comprobó con las pruebas.
+  - C15: las etiquetas de la barra inferior ya no se parten a mitad de palabra con la letra al 200 %.
+    **Desviación:** la barra no crece más de 1,05 veces; con 1,15 «Conductores» seguía partiéndose en un
+    teléfono de 360 dp. El resto de la app sigue creciendo al 200 %. Una barra con desplazamiento
+    horizontal respetaría el 200 %, pero obliga a reescribir el componente de Material. Pasan 557 JVM
+    y 352 de 358 instrumentadas (6 omitidas); `BarraInferiorRolTest` comprueba una sola línea por
+    etiqueta, con el texto al 200 % y 360 dp, en los tres roles, y fallaban antes del cambio las del
+    Administrador y las del Solicitante («Mis solicitudes» ocupaba dos líneas). Lint sin errores y
+    compilan `debug`, `demo` y `release` sin firma. En `demo`, con una captura al 200 %: las cuatro
+    etiquetas del Administrador se leen enteras.
   - C10: «Nueva solicitud» tiene el botón «Enviar solicitud», con texto propio. Van en IBM Plex
     Mono el folio en «Mis solicitudes»; la patente en la lista de vehículos y en las
     habilitaciones; el folio dentro de «Viaje TR-…», «¿Iniciar el viaje TR-…?», «Mapa del viaje
@@ -496,4 +504,5 @@ en C06.
 | **Sin probar:** API 26 y 36, TalkBack y QR con cámara. Contra el backend solo se recorrieron por la interfaz el login de los tres roles, la creación de solicitudes (también sin respuesta), la actualización de listas y detalles de viaje, las contraseñas (restablecer, registrar Administrador y cambiar la propia), registrar una cuenta (con la respuesta retenida), aprobar una cuenta, asignar, anular un pago, iniciar un viaje y volver a la lista sin acceso al viaje (reasignado desde la API; no se reasignó desde su pantalla); no rechazar, cancelar desde su pantalla, registrar un pago, marcarlo pagado ni finalizar. | Cubrir lo posible en E03 y declarar el resto. |
 | **Comuna en el Gran Santiago:** Nominatim suele poner «Santiago» en `city`. La regla con `suburb` corrigió los casos vistos (Las Condes, Vitacura y Maipú, con pocas direcciones). Si no viene `suburb`, queda «Santiago» **sin aviso**. | Revisar la comuna al probar direcciones reales; la lista de resultados la muestra antes de elegir. |
 | **V6 y V7 no se pueden deshacer:** borran columnas. La base `belmonte`, que sigue en la versión 5, recibirá ambas la próxima vez que el backend arranque contra ella (es la base por defecto). | Respaldarla antes si sus datos importan. |
+| **La barra inferior no escala con la letra más allá de 1,05 veces** (C15): sus cuatro etiquetas del Administrador no cabrían al 200 % en un teléfono de 360 dp. | Declararlo en la entrega. Con más tiempo: barra con desplazamiento horizontal. |
 | **Muestreo:** la auditoría dio HU03 por hecha sin estarlo. Otras historias de Android marcadas como hechas se revisaron igual. | Recorrerlas contra el backend en E03, empezando por las de prioridad Alta. |
