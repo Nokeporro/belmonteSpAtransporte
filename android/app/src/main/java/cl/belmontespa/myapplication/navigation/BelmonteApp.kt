@@ -2,6 +2,7 @@ package cl.belmontespa.myapplication.navigation
 
 import androidx.compose.foundation.layout.WindowInsets
 import androidx.compose.foundation.layout.WindowInsetsSides
+import androidx.compose.foundation.layout.consumeWindowInsets
 import androidx.compose.foundation.layout.only
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.safeDrawing
@@ -80,7 +81,12 @@ fun BelmonteApp(
     ) { padding ->
         val acciones = AccionesNav(estadoSesion, navegar, volver, cerrar)
         // NavHost muestra una sola ruta del conjunto de pantallas registrado a continuación.
-        NavHost(navController, startDestination = PantallaDemo.INICIO.ruta, modifier = Modifier.padding(padding)) {
+        // El margen ya incluye el teclado: se marca como usado para que imePadding() de un formulario no lo reste otra vez.
+        NavHost(
+            navController,
+            startDestination = PantallaDemo.INICIO.ruta,
+            modifier = Modifier.padding(padding).consumeWindowInsets(padding),
+        ) {
             pantallaInicio()
             grafoAcceso(acciones)
             grafoSolicitante(acciones)

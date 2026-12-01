@@ -22,9 +22,9 @@ La cola sale de la auditoría del 30-11 sobre `5b7b5a4` (código, pruebas y emul
 
 ## Margen hasta el congelamiento
 
-Las estimaciones son gruesas y no están medidas; incluyen apoyo de IA. Lo pendiente (C07 a C13) suma
-unas 4,5 horas estimadas, y a las 11:40 del 01-12 quedaban algo más de 6 hasta el congelamiento, sin
-contar pausas. C01 a C06 tomaron menos de lo estimado, pero **no se promete que entre todo**.
+Las estimaciones son gruesas y no están medidas; incluyen apoyo de IA. Lo pendiente (C07 a C12) suma
+unas 4 horas estimadas, y a las 12:05 del 01-12 quedaban casi 6 hasta el congelamiento, sin contar
+pausas. Lo hecho hasta ahora tomó menos de lo estimado, pero **no se promete que entre todo**.
 
 ## Cola
 
@@ -46,14 +46,13 @@ estimación mayor y terminar a las 18:00.
 | C10 | [Tipografía y botón de envío](#c10-tipografía-y-botón-de-envío) | P3 | Textos y tema | 30 min | 17:30 | Pendiente |
 | C11 | [Log de errores de la base](#c11-log-de-errores-de-la-base) | P3 | RNF08 | 15 min | 17:45 | Pendiente |
 | C12 | [Volver a la lista sin acceso al viaje](#c12-volver-a-la-lista-sin-acceso-al-viaje) | P3 | RF07 | 45 min | 17:15 | Pendiente |
-| C13 | [Formularios con el teclado abierto](#c13-formularios-con-el-teclado-abierto) | P2 | Accesibilidad | 30 min | 17:30 | Pendiente |
+| C13 | [Formularios con el teclado abierto](#c13-formularios-con-el-teclado-abierto) | P2 | Accesibilidad | 30 min | — | Hecho |
 
 ### Reglas de corte
 
 - **El código se congela a las 18:00.** No se empieza lo que no alcance a terminar.
 - Cada ajuste termina compilando, con sus pruebas en verde y con su commit. Así se puede cortar
   después de cualquiera.
-- C13, el único P2 pendiente, va antes que los P3.
 - Lo que no se haga queda declarado como pendiente en la entrega.
 - Borrar archivos requiere un `rm` ejecutado por la persona: el asistente lo tiene denegado.
 
@@ -237,8 +236,8 @@ recibe una que vence a las 24 h y debe cambiarla (reproducido en el emulador).
 
 - [ ] En `android/`: `./gradlew testDebugUnitTest` y después
   `./gradlew lintDebug assembleDebug assembleDemo`.
-- [ ] Instrumentadas en el emulador ([Cómo verificar](#cómo-verificar)). Referencia tras C06:
-  523 JVM y 307 instrumentadas (301 pasan y 6 se omiten); el número cambia con cada ajuste.
+- [ ] Instrumentadas en el emulador ([Cómo verificar](#cómo-verificar)). Referencia tras C13:
+  523 JVM y 310 instrumentadas (304 pasan y 6 se omiten); el número cambia con cada ajuste.
 - [ ] Backend: `./gradlew test` con la MariaDB del compose levantada por ti, o CI en verde tras el
   push. Referencia tras C06: 346 pruebas.
 
@@ -269,7 +268,7 @@ recibe una que vence a las 24 h y debe cambiarla (reproducido en el emulador).
 ## Estado por historia
 
 **Hecha:** no se detectó una desviación en sus criterios propios (en Android se revisó por
-muestreo). Los incumplimientos generales que quedan (C07 a C13) también tocan historias hechas.
+muestreo). Los incumplimientos generales que quedan (C07 a C12) también tocan historias hechas.
 
 | HU | RF | SP | Historia | Estado | Pendiente |
 |---|---|---|---|---|---|
@@ -360,6 +359,13 @@ en C06.
     por SQL) y se cerró la sesión de tres cuentas, sin llamadas a las rutas retiradas ni errores en
     el backend. En `demo` se aprobó una cuenta. **Nota:** el lector de QR de Google trae cuatro
     bibliotecas `com.google.firebase`, sin la de mensajería.
+  - C13: el teclado se descontaba dos veces. El `NavHost` ahora marca como consumido el margen del
+    `Scaffold`. `FormularioConTecladoTest` lo comprueba en la app completa en los tres formularios
+    que usan `imePadding()`: antes del cambio fallaban los tres (el formulario terminaba 883 px, el
+    alto del teclado, por encima de él) y ahora pasan. Pasan 523 JVM y 304 de 310 instrumentadas
+    (6 omitidas); lint sin errores y compilan `debug`, `demo` y `release` sin firma. En `demo` se
+    revisaron con capturas esos formularios y el Login, y con texto al 200 % el aviso de
+    «Restablecer contraseña» quedó a la vista.
 
 ## Cómo verificar
 
