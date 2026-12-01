@@ -93,9 +93,14 @@ fun ContenedorPantalla(
         if (cargando) {
             PantallaCargando(modifier = Modifier.weight(1f))
         } else {
+            val desplazamiento = rememberScrollState()
+            // Este aviso aparece arriba y se envía desde abajo: si no se ve, es fácil reenviar y duplicar el viaje.
+            LaunchedEffect(error) {
+                if (error == ErrorApp.SolicitudSinConfirmar) desplazamiento.animateScrollTo(0)
+            }
             Column(
                 Modifier.testTag("pantalla_contenido").weight(1f).fillMaxWidth()
-                    .verticalScroll(rememberScrollState()).padding(16.dp),
+                    .verticalScroll(desplazamiento).padding(16.dp),
                 verticalArrangement = Arrangement.spacedBy(12.dp),
             ) {
                 // Los errores de validación muestran sus mensajes de campo; otros fallos también pueden ofrecer Reintentar.

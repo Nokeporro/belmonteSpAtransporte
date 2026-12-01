@@ -98,5 +98,6 @@ fun mensajeLogin(error: ErrorApp): Int = when (error) {
     ErrorApp.SinConexion -> R.string.error_sin_conexion
     is ErrorApp.Validacion -> R.string.error_revisa_datos
     ErrorApp.NoEncontrado -> R.string.error_no_encontrado
-    is ErrorApp.Conflicto, ErrorApp.Inesperado -> R.string.error_inesperado
+    // El acceso no envía solicitudes, pero el compilador exige contemplar todos los tipos.
+    is ErrorApp.Conflicto, ErrorApp.Inesperado, ErrorApp.SolicitudSinConfirmar -> R.string.error_inesperado
 }

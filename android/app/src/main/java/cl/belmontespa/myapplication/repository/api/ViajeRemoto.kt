@@ -2,6 +2,7 @@
 // Solo los cambios Iniciar y Finalizar del conductor admiten una cola cuando se pierde la conexión.
 package cl.belmontespa.myapplication.repository.api
 
+import cl.belmontespa.myapplication.model.ErrorApp
 import cl.belmontespa.myapplication.model.EstadoEnvio
 import cl.belmontespa.myapplication.model.EstadoViaje
 import cl.belmontespa.myapplication.model.FiltroViajes
@@ -22,6 +23,7 @@ import cl.belmontespa.myapplication.repository.dto.aRequest
 import cl.belmontespa.myapplication.repository.obtener
 import cl.belmontespa.myapplication.util.Validaciones
 import java.io.IOException
+import java.io.InterruptedIOException
 import java.util.UUID
 import kotlinx.coroutines.CancellationException
 
@@ -40,9 +42,15 @@ internal class ViajeRemoto(private val local: SoporteLocal) {
     // Registra las personas, crea el viaje y luego las vincula usando las huellas de sus documentos.
     suspend fun crearSolicitud(solicitud: NuevaSolicitud): Resultado<String> = intentar {
         val dniHashes = solicitud.pasajeros.map { api.registrarPasajero(it.aRequest()).dniHash }
-        val viaje = api.crearViaje(
-            ViajeRequest(solicitud.fhAgenda, solicitud.origen.aDto(), solicitud.destino.aDto(), solicitud.numeroVuelo),
-        )
+        val viaje = try {
+            api.crearViaje(
+                ViajeRequest(solicitud.fhAgenda, solicitud.origen.aDto(), solicitud.destino.aDto(), solicitud.numeroVuelo),
+            )
+        // Solo en este paso un tiempo agotado es ambiguo: el viaje pudo crearse, así que no se invita a reenviar.
+        // InterruptedIOException incluye SocketTimeoutException.
+        } catch (_: InterruptedIOException) {
+            return@intentar Resultado.Fallo(ErrorApp.SolicitudSinConfirmar)
+        }
         try {
             dniHashes.forEach { api.agregarPasajero(PasajeroViajeRequest(viaje.folio, it)) }
         } catch (e: CancellationException) {

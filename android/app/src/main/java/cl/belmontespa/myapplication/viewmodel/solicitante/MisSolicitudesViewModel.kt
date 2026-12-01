@@ -6,6 +6,7 @@ import androidx.lifecycle.viewModelScope
 import cl.belmontespa.myapplication.model.ErrorApp
 import cl.belmontespa.myapplication.model.EstadoViaje
 import cl.belmontespa.myapplication.model.FiltroViajes
+import cl.belmontespa.myapplication.model.Resultado
 import cl.belmontespa.myapplication.model.Viaje
 import cl.belmontespa.myapplication.repository.ViajeRepository
 import cl.belmontespa.myapplication.viewmodel.capturar
@@ -37,20 +38,36 @@ class MisSolicitudesViewModel @JvmOverloads constructor(
     val estado: StateFlow<MisSolicitudesUiState> = _estado.asStateFlow()
 
     private var observacion: Job? = null
+    private var consulta: Job? = null
 
-    // Inicia la observación solo si todavía no existe una escucha de la lista.
+    // Se llama cada vez que se abre la pantalla: la copia local se observa una sola vez y la lista se pide siempre.
     fun cargar() {
         if (observacion == null) observar()
+        consultar()
     }
 
-    // Cambia el estado elegido y reemplaza la observación con ese filtro.
+    // Cambia el estado elegido, reemplaza la observación con ese filtro y pide esos viajes.
     fun filtrar(estado: EstadoViaje?) {
         _estado.update { it.copy(estado = estado) }
         observar()
+        consultar()
     }
 
-    // Vuelve a observar la lista usando el filtro actual.
-    fun actualizar() = observar()
+    // Vuelve a observar la lista y a pedirla al servidor; también atiende «Reintentar».
+    fun actualizar() {
+        observar()
+        consultar()
+    }
+
+    // Pide la lista al servidor; Room publica lo que llegue. Si falla, avisa y deja visible lo guardado.
+    private fun consultar() {
+        consulta?.cancel()
+        consulta = viewModelScope.launch {
+            _estado.update { it.copy(error = null) }
+            val resultado = viajes.refrescarViajes(FiltroViajes(estado = _estado.value.estado))
+            if (resultado is Resultado.Fallo) _estado.update { it.copy(error = resultado.error, cargando = false) }
+        }
+    }
 
     // Sustituye la escucha anterior y publica las solicitudes y sus posibles errores.
     private fun observar() {

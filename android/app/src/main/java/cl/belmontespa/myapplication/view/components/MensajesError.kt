@@ -29,4 +29,5 @@ fun ErrorApp.mensajeRes(): Int = when (this) {
     ErrorApp.NoEncontrado -> R.string.error_no_encontrado
     is ErrorApp.Validacion -> R.string.error_revisa_datos
     is ErrorApp.Conflicto, ErrorApp.Inesperado -> R.string.error_inesperado
+    ErrorApp.SolicitudSinConfirmar -> R.string.error_solicitud_sin_respuesta
 }

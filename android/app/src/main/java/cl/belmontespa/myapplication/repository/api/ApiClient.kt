@@ -23,6 +23,9 @@ object ApiClient {
 
     private var actual: Pair<SesionStore, BelmonteApi>? = null
 
+    // Tiempo máximo para conectar, enviar o esperar la respuesta del servidor.
+    private const val PLAZO_MILIS = 15_000L
+
     @Synchronized
     // Reutiliza el cliente de la misma sesión para no reconstruirlo en cada petición.
     fun de(sesiones: SesionStore): BelmonteApi {
@@ -39,11 +42,12 @@ object ApiClient {
 
     @VisibleForTesting
     // Configura plazos de espera, autenticación y conversión de JSON al formato de datos de la app.
-    fun crear(sesiones: SesionStore, urlBase: String): BelmonteApi {
+    // Las pruebas pasan un plazo corto para provocar un tiempo agotado real sin esperar los 15 segundos.
+    fun crear(sesiones: SesionStore, urlBase: String, plazoMilis: Long = PLAZO_MILIS): BelmonteApi {
         val cliente = OkHttpClient.Builder()
-            .connectTimeout(15, TimeUnit.SECONDS)
-            .readTimeout(15, TimeUnit.SECONDS)
-            .writeTimeout(15, TimeUnit.SECONDS)
+            .connectTimeout(plazoMilis, TimeUnit.MILLISECONDS)
+            .readTimeout(plazoMilis, TimeUnit.MILLISECONDS)
+            .writeTimeout(plazoMilis, TimeUnit.MILLISECONDS)
             // No repite automáticamente una escritura cuyo resultado podría haberse aplicado ya.
             .retryOnConnectionFailure(false)
             .addInterceptor(AuthInterceptor(sesiones))

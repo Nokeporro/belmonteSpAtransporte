@@ -13,8 +13,10 @@ import cl.belmontespa.myapplication.lugares.ResultadoDeBusqueda
 import cl.belmontespa.myapplication.lugares.ServicioDeLugaresFalso
 import cl.belmontespa.myapplication.lugares.aUbicacion
 import cl.belmontespa.myapplication.model.ErrorApp
+import cl.belmontespa.myapplication.model.FiltroViajes
 import cl.belmontespa.myapplication.model.TipoDocumento
 import cl.belmontespa.myapplication.model.Ubicacion
+import cl.belmontespa.myapplication.view.components.mensajeRes
 import cl.belmontespa.myapplication.viewmodel.ReposP1Falsos
 import cl.belmontespa.myapplication.viewmodel.aplicacionFalsa
 import java.time.Clock
@@ -115,8 +117,28 @@ class NuevaSolicitudViewModelTest {
         assertEquals(ErrorApp.SinConexion, vm.estado.value.error)
         assertEquals(1, vm.estado.value.pasajeros.size); assertEquals("Origen", vm.estado.value.origen)
         assertFalse(vm.estado.value.enviando); assertNull(vm.estado.value.creada)
+        // Sin conexión el viaje no se creó, así que no hay nada que recargar.
+        assertTrue(repos.refrescosLista.isEmpty())
         repos.fallo = null; vm.guardar(); runCurrent()
         assertEquals("TR-2000", vm.estado.value.creada)
+    }
+
+    @Test fun unEnvioSinRespuestaAvisaConservaElFormularioYRecargaLaListaSinReenviar() = runTest(dispatcher) {
+        formulario(); repos.fallo = ErrorApp.SolicitudSinConfirmar
+        vm.guardar(); runCurrent()
+        assertEquals(ErrorApp.SolicitudSinConfirmar, vm.estado.value.error)
+        assertEquals(R.string.error_solicitud_sin_respuesta, vm.estado.value.error!!.mensajeRes())
+        assertEquals(1, vm.estado.value.pasajeros.size); assertEquals("Origen", vm.estado.value.origen)
+        assertFalse(vm.estado.value.enviando); assertNull(vm.estado.value.creada)
+        assertEquals(1, repos.envios)
+        assertEquals(listOf(FiltroViajes()), repos.refrescosLista)
+    }
+
+    @Test fun siLaRecargaTambienFallaElAvisoDeEnvioSinRespuestaSeMantiene() = runTest(dispatcher) {
+        formulario(); repos.fallo = ErrorApp.SolicitudSinConfirmar; repos.errorRefrescoLista = ErrorApp.SinConexion
+        vm.guardar(); runCurrent()
+        assertEquals(ErrorApp.SolicitudSinConfirmar, vm.estado.value.error)
+        assertEquals(1, repos.envios); assertEquals(1, repos.refrescosLista.size)
     }
 
     @Test fun sinOrigenODestinoNoSeEnvia() = runTest(dispatcher) {

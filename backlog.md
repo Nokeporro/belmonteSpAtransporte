@@ -34,7 +34,7 @@ estimación mayor y terminar a las 06:00.
 | # | Ajuste | Prio. | HU / requisito | Estimación | Empezar a más tardar | Estado |
 |---|---|---|---|---|---|---|
 | C01 | [MariaDB solo local y `.env.demo.example`](#c01-mariadb-solo-local-y-envdemoexample) | P0 | Entorno | 15 min | 05:45 | Hecho |
-| C02 | [Aviso de envío sin respuesta](#c02-aviso-de-envío-sin-respuesta) | P1 | HU02 | 45 min | 05:15 | Pendiente |
+| C02 | [Aviso de envío sin respuesta](#c02-aviso-de-envío-sin-respuesta) | P1 | HU02 | 45 min | 05:15 | Hecho |
 | C03 | [Deslizar para actualizar](#c03-deslizar-para-actualizar) | P1 | HU07, RF07 | 1 h | 05:00 | Pendiente |
 | C04 | [Búsqueda con Nominatim y retiro de Places](#c04-búsqueda-con-nominatim-y-retiro-de-places) | P1 | HU02, RNF07 | 3 h | 03:00 | Pendiente |
 | C05 | [Contraseñas](#c05-contraseñas) | P2 | HU22, HU28, RF21 | 3 a 4 h | 02:00 | Pendiente |
@@ -180,6 +180,9 @@ recibe una que vence a las 24 h y debe cambiarla (reproducido en el emulador).
   usarlo en el registro.
 - Archivos de partida: `repository/api/ErrorMapper.kt`, `view/components/MensajesError.kt` y
   `repository/SoporteLocal.kt`.
+- El aviso de `view/components/Pantalla.kt` va arriba del formulario y puede quedar fuera de la
+  vista. Desde C02 la pantalla solo sube sola para el envío sin respuesta; revisar los demás errores
+  de formularios largos.
 
 ### C09 Catálogos al iniciar sesión
 
@@ -198,6 +201,9 @@ recibe una que vence a las 24 h y debe cambiarla (reproducido en el emulador).
 
 - `exception/ApiExceptionHandler.java` registra la causa del error de la base, que podría incluir un
   correo o una dirección. Riesgo sin reproducir: registrar la causa sin valores.
+- **Visto el 30-11 al arrancar:** Hibernate (`org.hibernate.orm.connections.pooling`, «Database
+  info») escribe la URL de la base **con la clave**. Se vio con la de desarrollo; en el anfitrión
+  sería la real.
 
 ## Entrega (06:00 a 08:00)
 
@@ -206,7 +212,8 @@ recibe una que vence a las 24 h y debe cambiarla (reproducido en el emulador).
 - [ ] En `android/`: `./gradlew testDebugUnitTest` y después
   `./gradlew lintDebug assembleDebug assembleDemo`.
 - [ ] Instrumentadas en el emulador ([Cómo verificar](#cómo-verificar)). Referencia del 30-11:
-  538 JVM y 324 instrumentadas (318 pasan y 6 se omiten); el número cambia con cada ajuste.
+  549 JVM y 325 instrumentadas (319 pasan y 6 se omiten); el número cambia con cada ajuste. Si
+  falla `NuevaSolicitudPlacesTest` por tiempo de espera, ver [Riesgos](#riesgos).
 - [ ] Backend: `./gradlew test` con la MariaDB del compose levantada por ti, o CI en verde tras el
   push.
 
@@ -238,8 +245,8 @@ muestreo). Los incumplimientos generales, como el push (C06), también tocan his
 | HU | RF | SP | Historia | Estado | Pendiente |
 |---|---|---|---|---|---|
 | HU01 | RF01 | 3 | Registro y login del Solicitante | Hecha | |
-| HU02 | RF02 | 5 | Nueva solicitud con búsqueda | Pendiente | C04 y C02 |
-| HU03 | RF03 | 3 | Historial y estado | Hecha | |
+| HU02 | RF02 | 5 | Nueva solicitud con búsqueda | Pendiente | C04 |
+| HU03 | RF03 | 3 | Historial y estado | Hecha | Figuraba hecha por error hasta el 30-11: la lista no consultaba al servidor. Corregida |
 | HU04 | RF04 | 3 | Pendientes del Administrador | Hecha | |
 | HU05 | RF05 | 5 | Asignar | Hecha | |
 | HU06 | RF06 | 2 | Login del Conductor | Hecha | |
@@ -284,6 +291,13 @@ README; su código se quita en C06.
     aparte).
   - C01: MariaDB se publica solo en `127.0.0.1` y existe `.env.demo.example`. Con la base del
     compose, pasan las 422 pruebas del backend.
+  - C02: si el envío del viaje no responde a tiempo, la app avisa, sube hasta el aviso, conserva el
+    formulario y recarga la lista sin reenviar. Probado en el emulador contra el backend, reteniendo
+    la respuesta: dos envíos crearon exactamente dos viajes (con 0 pasajeros, que se agregan desde
+    el detalle).
+  - HU03: «Mis solicitudes» ahora pide la lista al servidor al abrirse, al actualizar y al filtrar.
+    En el emulador se probaron abrir, volver, actualizar y la consulta fallida; el filtro, solo en
+    JVM.
 
 ## Cómo verificar
 
@@ -309,4 +323,6 @@ README; su código se quita en C06.
 | **El Anexo exige abrir apps de navegación** con *Intents*, con Google Maps y/o Waze y rutas con tráfico (§3.3 y §3.4). La app ya no lo hace; el README lo declara en [Limitaciones aceptadas](README.md#limitaciones-aceptadas). | Consultarlo con quien evalúa. Si hay que deshacerlo, no revertir `770efb8` completo, porque también trae el README y este backlog: recuperar solo sus cambios de `android/` y `backend/`. |
 | **Evaluación individual:** habrá que explicar y modificar todo el Android, incluidas partes que escribió el otro integrante, como el mapa. | Reservar tiempo para leer `view/components/MapaViaje.kt` y `mapa/RecorridoMapa.kt`. |
 | **Zona horaria del anfitrión:** en UTC fallan pruebas, porque parte de la validación de `fhAgenda` usa la zona de la JVM. | Fijar `TZ=America/Santiago` al arrancar el backend, como hace el CI. |
-| **Sin probar:** API 26 y 36, TalkBack, QR con cámara y recorrido manual contra el backend el 30-11. | Cubrir lo posible en E03 y declarar el resto. |
+| **Sin probar:** API 26 y 36, TalkBack, QR con cámara y, contra el backend, todo lo que no sea el recorrido del Solicitante del 30-11 (login, lista y envío sin respuesta). | Cubrir lo posible en E03 y declarar el resto. |
+| **Una falla sin explicar el 30-11:** en una corrida completa, `NuevaSolicitudPlacesTest.unaComunaFueraDelCatalogoSeCorrigeConElSelectorYLaSolicitudSeCrea` agotó la espera. Esa corrida empezó con datos que dejó una prueba manual. Después su clase pasó 3 de 3 y la suite completa, con la app limpia, pasó entera. | Correr con la app limpia. Si se repite, investigarla; C04 retira esa prueba. |
+| **Muestreo:** la auditoría dio HU03 por hecha sin estarlo. Otras historias de Android marcadas como hechas se revisaron igual. | Recorrerlas contra el backend en E03, empezando por las de prioridad Alta. |

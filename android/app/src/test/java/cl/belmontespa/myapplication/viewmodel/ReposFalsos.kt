@@ -67,6 +67,8 @@ internal class ReposP1Falsos {
     val viajeActual = MutableStateFlow<Viaje?>(null)
     var errorRefrescoViaje: ErrorApp? = null
     val refrescosViaje = mutableListOf<String>()
+    val refrescosLista = mutableListOf<FiltroViajes>()
+    var errorRefrescoLista: ErrorApp? = null
     var pago: Pago? = null
     var errorPago: ErrorApp? = null
     var consultasPago = 0
@@ -108,7 +110,10 @@ internal class ReposP1Falsos {
         }
         override fun observarViajes(filtro: FiltroViajes): Flow<List<Viaje>> = flowOf(emptyList())
         override fun observarViaje(folio: String): Flow<Viaje?> = viajeActual
-        override suspend fun refrescarViajes(filtro: FiltroViajes): Resultado<Unit> = sinUso()
+        override suspend fun refrescarViajes(filtro: FiltroViajes): Resultado<Unit> {
+            refrescosLista += filtro
+            return errorRefrescoLista?.let { Resultado.Fallo(it) } ?: Resultado.Exito(Unit)
+        }
         override suspend fun refrescarViaje(folio: String): Resultado<Unit> {
             refrescosViaje += folio
             return errorRefrescoViaje?.let { Resultado.Fallo(it) } ?: Resultado.Exito(Unit)

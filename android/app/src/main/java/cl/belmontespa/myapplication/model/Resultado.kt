@@ -28,6 +28,9 @@ sealed interface ErrorApp {
     data class Conflicto(val mensaje: String) : ErrorApp
 
     data object Inesperado : ErrorApp
+
+    // El envío de una solicitud no respondió a tiempo: el viaje pudo quedar creado en el servidor.
+    data object SolicitudSinConfirmar : ErrorApp
 }
 
 // Permite ofrecer una salida concreta, como cambiar la clave o esperar aprobación.

@@ -15,7 +15,7 @@ internal fun aplicacionFalsa(): Application = instanciarSinConstructor(Applicati
 internal fun soporteVacio(): SoporteLocal = instanciarSinConstructor(SoporteLocal::class.java)
 
 // Reserva el objeto sin ejecutar su constructor; sus dependencias no están inicializadas para un uso real.
-private fun <T> instanciarSinConstructor(clase: Class<T>): T {
+internal fun <T> instanciarSinConstructor(clase: Class<T>): T {
     // Accede por reflexión a Unsafe, la herramienta que permite construir estos objetos mínimos en la JVM.
     val campo = Class.forName("sun.misc.Unsafe").getDeclaredField("theUnsafe").apply { isAccessible = true }
     val unsafe = campo.get(null)

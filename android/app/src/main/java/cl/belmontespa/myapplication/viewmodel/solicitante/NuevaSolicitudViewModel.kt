@@ -12,6 +12,7 @@ import cl.belmontespa.myapplication.lugares.ResultadoDeBusqueda
 import cl.belmontespa.myapplication.lugares.ServicioDeLugares
 import cl.belmontespa.myapplication.lugares.aUbicacion
 import cl.belmontespa.myapplication.model.ErrorApp
+import cl.belmontespa.myapplication.model.FiltroViajes
 import cl.belmontespa.myapplication.model.NuevaSolicitud
 import cl.belmontespa.myapplication.model.NuevoPasajero
 import cl.belmontespa.myapplication.model.Region
@@ -235,6 +236,9 @@ class NuevaSolicitudViewModel @JvmOverloads constructor(
                 )
             }
             if (sinComunaOrigen || sinComunaDestino) cargarRegiones()
+            // El aviso ya está visible. Se recarga la lista para que muestre el viaje si alcanzó a crearse;
+            // si la recarga también falla, el aviso se mantiene y «Mis solicitudes» vuelve a consultar al abrirse.
+            if (error == ErrorApp.SolicitudSinConfirmar) viajes.refrescarViajes(FiltroViajes())
         }
     }
 
