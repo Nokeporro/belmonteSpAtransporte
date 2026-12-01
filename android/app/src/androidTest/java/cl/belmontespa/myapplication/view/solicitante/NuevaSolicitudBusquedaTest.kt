@@ -145,7 +145,7 @@ class NuevaSolicitudBusquedaTest {
         agregarPasajero()
         esperarTexto("Invitada Prueba")
 
-        accion(R.string.accion_guardar).performScrollTo().performClick()
+        accion(R.string.accion_enviar_solicitud).performScrollTo().performClick()
         esperarTexto(texto(R.string.aviso_comuna_faltante))
 
         accion(R.string.campo_region).performScrollTo().performClick()
@@ -154,7 +154,7 @@ class NuevaSolicitudBusquedaTest {
         opcion("Las Condes").performScrollTo().performClick()
         esperarSinTexto(texto(R.string.aviso_comuna_faltante))
 
-        accion(R.string.accion_guardar).performScrollTo().performClick()
+        accion(R.string.accion_enviar_solicitud).performScrollTo().performClick()
         compose.waitUntil(15_000) { creada != null }
         val viaje = runBlocking { entorno.local.viaje(checkNotNull(creada)) }
         assertEquals("Aeropuerto Arturo Merino Benítez", viaje.origenDireccion)

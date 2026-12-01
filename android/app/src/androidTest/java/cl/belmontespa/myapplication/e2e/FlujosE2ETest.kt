@@ -77,7 +77,7 @@ class FlujosE2ETest {
         compose.onNodeWithText(texto(R.string.tipo_documento_pasaporte)).performClick()
         compose.onNodeWithText(texto(R.string.campo_documento)).performScrollTo().performTextReplacement("E2E" + nombre.takeLast(6))
         compose.onNodeWithText(texto(R.string.accion_agregar_pasajero)).performScrollTo().performClick()
-        compose.onNodeWithText(texto(R.string.accion_guardar)).performScrollTo().performClick()
+        compose.onNodeWithText(texto(R.string.accion_enviar_solicitud)).performScrollTo().performClick()
 
         esperarTexto(texto(R.string.accion_cancelar_solicitud))
         // Estas comprobaciones comparan el resultado con lo esperado y detienen la prueba si no coincide.

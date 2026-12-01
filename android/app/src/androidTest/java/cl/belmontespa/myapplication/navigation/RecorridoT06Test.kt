@@ -111,7 +111,7 @@ class RecorridoT06Test {
             }
         }
         compose.waitUntil(15_000) { compose.onAllNodesWithTag("pantalla_contenido").fetchSemanticsNodes().isNotEmpty() }
-        compose.onNodeWithText(compose.activity.getString(R.string.accion_guardar)).performScrollTo().assertIsDisplayed()
+        compose.onNodeWithText(compose.activity.getString(R.string.accion_enviar_solicitud)).performScrollTo().assertIsDisplayed()
         compose.onAllNodesWithTag("pantalla_error").assertCountEquals(0)
     }
 
@@ -145,7 +145,7 @@ class RecorridoT06Test {
         compose.onNodeWithText(compose.activity.getString(R.string.campo_documento)).performScrollTo().performTextInput("DEMONUEVO")
         compose.onNodeWithText(compose.activity.getString(R.string.accion_agregar_pasajero)).performScrollTo().performClick()
         compose.onNodeWithText(compose.activity.getString(R.string.accion_quitar)).assertExists()
-        compose.onNodeWithText(compose.activity.getString(R.string.accion_guardar)).performScrollTo().assertIsEnabled().performClick()
+        compose.onNodeWithText(compose.activity.getString(R.string.accion_enviar_solicitud)).performScrollTo().assertIsEnabled().performClick()
         compose.waitUntil(15_000) { destino != null || compose.onAllNodesWithTag("pantalla_error").fetchSemanticsNodes().isNotEmpty() }
         compose.onAllNodesWithTag("pantalla_error").assertCountEquals(0)
         assertEquals(PantallaDemo.DETALLE_SOLICITUD, destino!!.first)

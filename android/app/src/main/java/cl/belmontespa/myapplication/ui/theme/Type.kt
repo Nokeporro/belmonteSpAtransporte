@@ -1,7 +1,10 @@
 package cl.belmontespa.myapplication.ui.theme
 
 import androidx.compose.material3.Typography
+import androidx.compose.ui.text.AnnotatedString
+import androidx.compose.ui.text.SpanStyle
 import androidx.compose.ui.text.TextStyle
+import androidx.compose.ui.text.buildAnnotatedString
 import androidx.compose.ui.text.font.Font
 import androidx.compose.ui.text.font.FontFamily
 import androidx.compose.ui.text.font.FontWeight
@@ -15,6 +18,15 @@ val IbmPlexMono = FontFamily(
     Font(R.font.ibm_plex_mono_semibold, FontWeight.SemiBold),
     Font(R.font.ibm_plex_mono_bold, FontWeight.Bold),
 )
+
+// Pone en IBM Plex Mono solo el folio o la patente que va dentro de un texto; el resto no cambia de letra.
+fun String.conMono(fragmento: String?): AnnotatedString = buildAnnotatedString {
+    append(this@conMono)
+    fragmento?.let { dato ->
+        val inicio = this@conMono.indexOf(dato)
+        if (inicio >= 0) addStyle(SpanStyle(fontFamily = IbmPlexMono), inicio, inicio + dato.length)
+    }
+}
 
 // Los textos generales usan los tamaños predeterminados de Material.
 val Tipografia = Typography()

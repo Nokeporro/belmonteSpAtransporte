@@ -204,6 +204,7 @@
     <string name="t06_confirmar_inicio">Confirmar inicio</string>
     <string name="t06_perfil_conductor">Perfil</string>
     <string name="accion_guardar">Guardar</string>
+    <string name="accion_enviar_solicitud">Enviar solicitud</string>
     <string name="accion_continuar">Continuar</string>
     <string name="accion_confirmar">Confirmar</string>
     <string name="accion_descartar">Descartar cambios</string>

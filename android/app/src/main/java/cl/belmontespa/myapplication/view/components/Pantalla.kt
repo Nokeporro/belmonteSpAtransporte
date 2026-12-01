@@ -38,6 +38,7 @@ import androidx.compose.ui.unit.dp
 import cl.belmontespa.myapplication.R
 import cl.belmontespa.myapplication.model.ErrorApp
 import cl.belmontespa.myapplication.ui.theme.EstilosMono
+import cl.belmontespa.myapplication.ui.theme.IbmPlexMono
 import java.time.LocalDate
 import java.time.LocalDateTime
 import java.time.LocalTime
@@ -165,6 +166,7 @@ fun Dato(@StringRes etiqueta: Int, valor: String?) {
             Text(stringResource(etiqueta), style = EstilosMono.etiqueta)
             val monoespaciado = etiqueta in listOf(
                 R.string.campo_folio, R.string.campo_patente, R.string.campo_monto, R.string.campo_fecha_agenda,
+                R.string.campo_fecha_registro, R.string.campo_registrado, R.string.pago_fecha_label,
             )
             Text(valor, style = if (monoespaciado) EstilosMono.dato else MaterialTheme.typography.bodyLarge)
         }
@@ -173,10 +175,16 @@ fun Dato(@StringRes etiqueta: Int, valor: String?) {
 
 // Agrupa información dentro de una tarjeta con título accesible.
 @Composable
-fun Bloque(titulo: String, contenido: @Composable ColumnScope.() -> Unit) {
+fun Bloque(titulo: String, tituloEnMono: Boolean = false, contenido: @Composable ColumnScope.() -> Unit) {
     OutlinedCard(Modifier.fillMaxWidth()) {
         Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
-            Text(titulo, style = MaterialTheme.typography.titleMedium, modifier = Modifier.semantics { heading() })
+            val estilo = MaterialTheme.typography.titleMedium
+            Text(
+                titulo,
+                // Un folio o una patente como título conserva el tamaño y solo cambia de letra.
+                style = if (tituloEnMono) estilo.copy(fontFamily = IbmPlexMono) else estilo,
+                modifier = Modifier.semantics { heading() },
+            )
             contenido()
         }
     }

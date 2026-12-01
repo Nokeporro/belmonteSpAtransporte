@@ -94,7 +94,7 @@ fun NuevaSolicitudScreen(
                 Accion(R.string.accion_quitar, { viewModel.quitarPasajero(indice) }, TipoBoton.SECUNDARIO, enviando = enviando)
             }
         }
-        Accion(R.string.accion_guardar, viewModel::guardar, habilitada = estado.puedeGuardar, enviando = enviando)
+        Accion(R.string.accion_enviar_solicitud, viewModel::guardar, habilitada = estado.puedeGuardar, enviando = enviando)
     }
 }
 

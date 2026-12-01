@@ -115,7 +115,7 @@ fun DetalleViajeContenido(
     val desplazamiento = rememberScrollState()
     SubirAlAvisar(desplazamiento, error)
     Column(Modifier.fillMaxSize().statusBarsPadding()) {
-        BarraSuperior(titulo = stringResource(R.string.detalle_viaje_titulo, folio), onVolver = onVolver)
+        BarraSuperior(titulo = stringResource(R.string.detalle_viaje_titulo, folio), datoEnTitulo = folio, onVolver = onVolver)
         when {
             estado.cargando || estado.rechazado -> PantallaCargando()
             viaje == null -> Box(Modifier.testTag("pantalla_error")) {

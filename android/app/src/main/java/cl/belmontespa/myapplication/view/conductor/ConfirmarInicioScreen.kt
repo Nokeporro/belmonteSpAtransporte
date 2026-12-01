@@ -29,6 +29,7 @@ import cl.belmontespa.myapplication.R
 import cl.belmontespa.myapplication.model.ErrorApp
 import cl.belmontespa.myapplication.model.Inicio
 import cl.belmontespa.myapplication.model.disponibleDesde
+import cl.belmontespa.myapplication.ui.theme.conMono
 import cl.belmontespa.myapplication.util.Formatos
 import cl.belmontespa.myapplication.view.components.Aviso
 import cl.belmontespa.myapplication.view.components.BarraSuperior
@@ -80,7 +81,7 @@ fun ConfirmarInicioContenido(
     val desplazamiento = rememberScrollState()
     SubirAlAvisar(desplazamiento, error)
     Column(Modifier.fillMaxSize().statusBarsPadding()) {
-        BarraSuperior(titulo = stringResource(R.string.detalle_viaje_titulo, folio), onVolver = onVolver)
+        BarraSuperior(titulo = stringResource(R.string.detalle_viaje_titulo, folio), datoEnTitulo = folio, onVolver = onVolver)
         when {
             estado.cargando || estado.iniciado -> PantallaCargando()
             viaje == null -> Box(Modifier.testTag("pantalla_error")) {
@@ -97,7 +98,7 @@ fun ConfirmarInicioContenido(
             ) {
                 if (error != null) Aviso(error.texto(), TonoAviso.PELIGRO, Modifier.testTag("pantalla_error"))
                 Text(
-                    stringResource(R.string.confirmar_inicio_titulo, viaje.folio),
+                    stringResource(R.string.confirmar_inicio_titulo, viaje.folio).conMono(viaje.folio),
                     style = MaterialTheme.typography.headlineSmall,
                     modifier = Modifier.semantics { heading() },
                 )

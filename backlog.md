@@ -22,8 +22,8 @@ La cola sale de la auditoría del 30-11 sobre `5b7b5a4` (código, pruebas y emul
 
 ## Margen hasta el congelamiento
 
-Las estimaciones son gruesas y no están medidas; incluyen apoyo de IA. Lo pendiente (C10, C12 y
-C14) suma una hora y 30 minutos estimada, y a las 14:12 del 01-12 quedaban unas 3 horas y 45
+Las estimaciones son gruesas y no están medidas; incluyen apoyo de IA. Lo pendiente (C12, C14 y
+C15) suma una hora y 15 minutos estimada, y a las 14:40 del 01-12 quedaban unas 3 horas y 20
 minutos hasta el congelamiento, sin contar pausas. La mayoría de lo hecho tomó menos de lo
 estimado, pero **no se promete que entre todo**.
 
@@ -44,11 +44,12 @@ estimación mayor y terminar a las 18:00.
 | C07 | [«Ver mapa» del Conductor y URL del estilo](#c07-ver-mapa-del-conductor-y-url-del-estilo) | P3 | RNF04 | 20 min | — | Hecho |
 | C08 | [Mensajes que no se muestran](#c08-mensajes-que-no-se-muestran) | P3 | Textos y estado | 1,5 h | — | Hecho |
 | C09 | [Catálogos al iniciar sesión](#c09-catálogos-al-iniciar-sesión) | P3 | Sesión | 45 min | — | Hecho |
-| C10 | [Tipografía y botón de envío](#c10-tipografía-y-botón-de-envío) | P3 | Textos y tema | 30 min | 17:30 | Pendiente |
+| C10 | [Tipografía y botón de envío](#c10-tipografía-y-botón-de-envío) | P3 | Textos y tema | 30 min | — | Hecho |
 | C11 | [Log de errores de la base](#c11-log-de-errores-de-la-base) | P3 | RNF08 | 15 min | — | Hecho |
 | C12 | [Volver a la lista sin acceso al viaje](#c12-volver-a-la-lista-sin-acceso-al-viaje) | P3 | RF07 | 45 min | 17:15 | Pendiente |
 | C13 | [Formularios con el teclado abierto](#c13-formularios-con-el-teclado-abierto) | P2 | Accesibilidad | 30 min | — | Hecho |
 | C14 | [Barra de estado en el mapa](#c14-barra-de-estado-en-el-mapa) | P3 | Accesibilidad | 15 min | 17:45 | Pendiente |
+| C15 | [Barra inferior con texto al 200 %](#c15-barra-inferior-con-texto-al-200-) | P3 | Accesibilidad | 15 min | 17:45 | Pendiente |
 
 ### Reglas de corte
 
@@ -241,14 +242,22 @@ recibe una que vence a las 24 h y debe cambiarla (reproducido en el emulador).
   `view/components/BuscarLugar.kt`, que es de pantalla completa y no se ha comprobado.
 - **Listo cuando:** con tema claro y oscuro, los iconos se distinguen con el mapa abierto.
 
+### C15 Barra inferior con texto al 200 %
+
+- **Visto el 01-12** en `demo`, con texto al 200 %: en el Administrador, que tiene cuatro secciones,
+  la barra inferior parte las etiquetas a mitad de palabra («Solicitu-des», «Conduct-ores»,
+  «Vehícul-os»).
+- Está en `navigation/BarraInferiorRol.kt`. La causa no se ha revisado.
+- **Listo cuando:** al 200 % cada etiqueta se entiende sin partirse, en los tres roles.
+
 ## Entrega (18:00 a 20:00)
 
 ### E01 Verificación final
 
 - [ ] En `android/`: `./gradlew testDebugUnitTest` y después
   `./gradlew lintDebug assembleDebug assembleDemo`.
-- [ ] Instrumentadas en el emulador ([Cómo verificar](#cómo-verificar)). Referencia tras C09:
-  544 JVM y 338 instrumentadas (332 pasan y 6 se omiten); el número cambia con cada ajuste.
+- [ ] Instrumentadas en el emulador ([Cómo verificar](#cómo-verificar)). Referencia tras C10:
+  544 JVM y 347 instrumentadas (341 pasan y 6 se omiten); el número cambia con cada ajuste.
 - [ ] Backend: `./gradlew test` con la MariaDB del compose levantada por ti, o CI en verde tras el
   push. Referencia tras C11: 356 pruebas.
 
@@ -279,7 +288,7 @@ recibe una que vence a las 24 h y debe cambiarla (reproducido en el emulador).
 ## Estado por historia
 
 **Hecha:** no se detectó una desviación en sus criterios propios (en Android se revisó por
-muestreo). Los incumplimientos generales que quedan (C10, C12 y C14) también tocan historias
+muestreo). Los incumplimientos generales que quedan (C12, C14 y C15) también tocan historias
 hechas.
 
 | HU | RF | SP | Historia | Estado | Pendiente |
@@ -426,6 +435,18 @@ en C06.
     intermitente desde antes de C08 (2 de 10 con ese código; 4 y 5 de 10 en dos tandas con el
     actual, con y sin C09). Comprobaba la visibilidad mientras la ventana aún se ajustaba, con el
     aviso ya en su lugar. Ahora espera hasta 5 s, sin desplazar, y pasó 20 de 20.
+  - C10: «Nueva solicitud» tiene el botón «Enviar solicitud», con texto propio. Van en IBM Plex
+    Mono el folio en «Mis solicitudes»; la patente en la lista de vehículos y en las
+    habilitaciones; el folio dentro de «Viaje TR-…», «¿Iniciar el viaje TR-…?», «Mapa del viaje
+    TR-…» y «TR-… en curso»; y las fechas de registro y de pago. A propósito siguen en Roboto las
+    horas y patentes dentro de una oración, como «Disponible desde las …». Pasan 544 JVM y 341 de
+    347 instrumentadas (6 omitidas); lint sin errores y compilan `debug`, `demo` y `release` sin
+    firma. `TipografiaTest` lee la fuente de cada texto dibujado; antes del cambio fallaban 8 de
+    sus 9 casos (el otro es de resguardo) y 3 pruebas que envían una solicitud. La E2E se
+    actualizó y compila, pero no se corrió. En `demo`, con texto al 200 %, se revisaron con
+    capturas el detalle, el inicio y el mapa del Conductor, «Mis solicitudes», «Nueva solicitud»,
+    vehículos, habilitaciones y asignación: no se cortó ningún folio ni patente (el título del
+    mapa pasa a dos líneas). Con texto normal, el Perfil y «Mis solicitudes».
 
 ## Cómo verificar
 

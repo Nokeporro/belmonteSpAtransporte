@@ -33,7 +33,7 @@ internal fun ResumenAgendaConductor(conductor: Conductor) {
 @Composable
 internal fun ResumenHabilitaciones(habilitaciones: List<Habilitacion>) {
     habilitaciones.forEach { h ->
-        Bloque(h.patente) {
+        Bloque(h.patente, tituloEnMono = true) {
             Dato(R.string.campo_conductor, h.nombreConductor)
             Dato(R.string.campo_correo, h.correoConductor)
             Dato(R.string.campo_capacidad, h.capacidad.toString())

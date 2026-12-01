@@ -104,6 +104,7 @@ internal fun VerMapaViaje(
                 Column(Modifier.fillMaxSize().windowInsetsPadding(WindowInsets.safeDrawing).testTag("mapa_viaje")) {
                     BarraSuperior(
                         titulo = stringResource(R.string.mapa_viaje_titulo, folio),
+                        datoEnTitulo = folio,
                         onVolver = { abierto = false },
                     )
                     mapa(recorrido, Modifier.weight(1f).fillMaxWidth())

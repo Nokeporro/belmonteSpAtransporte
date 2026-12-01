@@ -43,6 +43,7 @@ import cl.belmontespa.myapplication.R
 import cl.belmontespa.myapplication.model.ErrorApp
 import cl.belmontespa.myapplication.navigation.PantallaDemo
 import cl.belmontespa.myapplication.ui.theme.EstilosMono
+import cl.belmontespa.myapplication.ui.theme.conMono
 import cl.belmontespa.myapplication.view.components.Aviso
 import cl.belmontespa.myapplication.view.components.AvisoFormularioReiniciado
 import cl.belmontespa.myapplication.view.components.BarraSuperior
@@ -234,7 +235,7 @@ private fun FilaConductor(conductor: ConductorOpcion, seleccionado: Boolean, onE
                     pluralStringResource(R.plurals.asignar_viajes_asignados, conductor.viajesAsignados, conductor.viajesAsignados)
                 else -> stringResource(R.string.asignar_sin_viajes)
             }
-            Text(detalle, color = MaterialTheme.colorScheme.onSurfaceVariant)
+            Text(detalle.conMono(conductor.folioEnCurso), color = MaterialTheme.colorScheme.onSurfaceVariant)
             EstadoChip(stringResource(conductor.estado.etiqueta), conductor.estado.estiloChip)
         }
     }

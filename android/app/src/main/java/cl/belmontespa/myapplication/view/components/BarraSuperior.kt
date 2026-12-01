@@ -21,6 +21,7 @@ import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.unit.dp
 import cl.belmontespa.myapplication.R
 import cl.belmontespa.myapplication.ui.theme.EstilosMono
+import cl.belmontespa.myapplication.ui.theme.conMono
 
 // Dibuja título, subtítulo y acciones; el botón Atrás aparece solo si se recibió una acción para volver.
 @OptIn(ExperimentalMaterial3Api::class)
@@ -29,6 +30,8 @@ fun BarraSuperior(
     titulo: String,
     modifier: Modifier = Modifier,
     subtitulo: String? = null,
+    // La parte del título que es un folio y va en IBM Plex Mono.
+    datoEnTitulo: String? = null,
     onVolver: (() -> Unit)? = null,
     acciones: @Composable RowScope.() -> Unit = {},
 ) {
@@ -37,7 +40,7 @@ fun BarraSuperior(
             expandedHeight = 64.dp * LocalDensity.current.fontScale.coerceAtLeast(1f),
             title = {
                 Column {
-                    Text(titulo, modifier = Modifier.semantics { heading() })
+                    Text(titulo.conMono(datoEnTitulo), modifier = Modifier.semantics { heading() })
                     if (subtitulo != null) {
                         Text(
                             subtitulo,

@@ -59,7 +59,7 @@ fun MisSolicitudesScreen(
         // Con un error no se sabe si hay solicitudes: no se afirma que no existan.
         if (estado.viajes.isEmpty() && estado.error == null) Text(stringResource(R.string.vacio_mis_solicitudes))
         estado.viajes.forEach { viaje ->
-            Bloque(viaje.folio) {
+            Bloque(viaje.folio, tituloEnMono = true) {
                 EstadoChip(stringResource(viaje.estado.etiqueta), viaje.estado.estiloChip)
                 Dato(R.string.campo_fecha_agenda, Formatos.fechaHoraLista(viaje.fhAgenda))
                 Text(viaje.origen.direccion + " → " + viaje.destino.direccion)

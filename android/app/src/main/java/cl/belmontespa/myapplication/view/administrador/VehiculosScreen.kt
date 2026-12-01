@@ -40,7 +40,7 @@ fun VehiculosScreen(
         Accion(R.string.t06_registrar_vehiculo, { onNavegar(PantallaDemo.REGISTRAR_VEHICULO, "") }, TipoBoton.SECUNDARIO)
         if (estado.moviles.isEmpty()) Text(stringResource(R.string.aviso_sin_resultados))
         estado.moviles.forEach { movil ->
-            Bloque(movil.patente) {
+            Bloque(movil.patente, tituloEnMono = true) {
                 Dato(R.string.campo_capacidad, movil.capacidad.toString())
                 EstadoChip(stringResource(movil.estado.etiqueta(movil.activo)), movil.estado.estiloChip(movil.activo))
                 Accion(R.string.accion_ver_detalle, { onNavegar(PantallaDemo.DETALLE_VEHICULO, movil.patente) }, TipoBoton.SECUNDARIO)
