@@ -22,9 +22,9 @@ La cola sale de la auditoría del 30-11 sobre `5b7b5a4` (código, pruebas y emul
 
 ## Margen hasta el congelamiento
 
-Las estimaciones son gruesas y no están medidas; incluyen apoyo de IA. Lo pendiente (C14 y C15)
-suma 30 minutos estimados, y a las 16:30 del 01-12 quedaba una hora y media hasta el
-congelamiento, sin contar pausas. La mayoría de lo hecho tomó menos de lo
+Las estimaciones son gruesas y no están medidas; incluyen apoyo de IA. Lo pendiente (C15) suma
+15 minutos estimados, y a las 17:05 del 01-12 quedaban unos 55 minutos hasta el congelamiento,
+sin contar pausas. La mayoría de lo hecho tomó menos de lo
 estimado, pero **no se promete que entre todo**.
 
 ## Cola
@@ -48,7 +48,7 @@ estimación mayor y terminar a las 18:00.
 | C11 | [Log de errores de la base](#c11-log-de-errores-de-la-base) | P3 | RNF08 | 15 min | — | Hecho |
 | C12 | [Volver a la lista sin acceso al viaje](#c12-volver-a-la-lista-sin-acceso-al-viaje) | P3 | RF07 | 45 min | — | Hecho |
 | C13 | [Formularios con el teclado abierto](#c13-formularios-con-el-teclado-abierto) | P2 | Accesibilidad | 30 min | — | Hecho |
-| C14 | [Barra de estado en el mapa](#c14-barra-de-estado-en-el-mapa) | P3 | Accesibilidad | 15 min | 17:45 | Pendiente |
+| C14 | [Barra de estado en el mapa](#c14-barra-de-estado-en-el-mapa) | P3 | Accesibilidad | 15 min | — | Hecho |
 | C15 | [Barra inferior con texto al 200 %](#c15-barra-inferior-con-texto-al-200-) | P3 | Accesibilidad | 15 min | 17:45 | Pendiente |
 
 ### Reglas de corte
@@ -256,8 +256,8 @@ recibe una que vence a las 24 h y debe cambiarla (reproducido en el emulador).
 
 - [ ] En `android/`: `./gradlew testDebugUnitTest` y después
   `./gradlew lintDebug assembleDebug assembleDemo`.
-- [ ] Instrumentadas en el emulador ([Cómo verificar](#cómo-verificar)). Referencia tras C12:
-  557 JVM y 351 instrumentadas (345 pasan y 6 se omiten); el número cambia con cada ajuste.
+- [ ] Instrumentadas en el emulador ([Cómo verificar](#cómo-verificar)). Referencia tras C14:
+  557 JVM y 355 instrumentadas (349 pasan y 6 se omiten); el número cambia con cada ajuste.
 - [ ] Backend: `./gradlew test` con la MariaDB del compose levantada por ti, o CI en verde tras el
   push. Referencia tras C11: 356 pruebas.
 
@@ -288,7 +288,7 @@ recibe una que vence a las 24 h y debe cambiarla (reproducido en el emulador).
 ## Estado por historia
 
 **Hecha:** no se detectó una desviación en sus criterios propios (en Android se revisó por
-muestreo). Los incumplimientos generales que quedan (C14 y C15) también tocan historias
+muestreo). El incumplimiento general que queda (C15) también toca historias
 hechas.
 
 | HU | RF | SP | Historia | Estado | Pendiente |
@@ -448,6 +448,14 @@ en C06.
     Administrador (404) y el Solicitante (403), con el intermediario, también, y «Atrás» salió de la
     app. **No cambia:** si el viaje se borra por la cola de envíos mientras se mira su detalle, la
     pantalla muestra «No encontramos este registro.» y solo al reintentar vuelve a la lista.
+  - C14: con el mapa abierto, los iconos de la barra de estado y de navegación se distinguen. Los
+    diálogos de pantalla completa son otra ventana y no heredaban de la actividad el color de esos
+    iconos: salían blancos sobre fondo blanco. Pasaba también en «Buscar lugar», que no se había
+    comprobado. Un ayudante los fija según el color de la superficie del tema. Pasan 557 JVM y 349
+    de 355 instrumentadas (6 omitidas); lint sin errores y compilan `debug`, `demo` y `release` sin
+    firma. Las 2 pruebas nuevas con tema claro fallaban antes del cambio (iconos claros); las 2 de
+    tema oscuro ya pasaban. En `demo`, con capturas del mapa del Conductor: iconos oscuros con tema
+    claro y claros con el oscuro. «Buscar lugar» solo se comprobó con las pruebas.
   - C10: «Nueva solicitud» tiene el botón «Enviar solicitud», con texto propio. Van en IBM Plex
     Mono el folio en «Mis solicitudes»; la patente en la lista de vehículos y en las
     habilitaciones; el folio dentro de «Viaje TR-…», «¿Iniciar el viaje TR-…?», «Mapa del viaje

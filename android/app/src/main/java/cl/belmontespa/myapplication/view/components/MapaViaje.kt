@@ -100,6 +100,7 @@ internal fun VerMapaViaje(
             onDismissRequest = { abierto = false },
             properties = DialogProperties(usePlatformDefaultWidth = false, decorFitsSystemWindows = false),
         ) {
+            IconosDeBarrasSegunElTema()
             Surface(Modifier.fillMaxSize()) {
                 Column(Modifier.fillMaxSize().windowInsetsPadding(WindowInsets.safeDrawing).testTag("mapa_viaje")) {
                     BarraSuperior(

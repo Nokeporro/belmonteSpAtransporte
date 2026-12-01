@@ -45,6 +45,7 @@ fun BuscarLugar(
         onDismissRequest = onCerrar,
         properties = DialogProperties(usePlatformDefaultWidth = false, decorFitsSystemWindows = false),
     ) {
+        IconosDeBarrasSegunElTema()
         Surface(Modifier.fillMaxSize()) {
             Column(Modifier.fillMaxSize().windowInsetsPadding(WindowInsets.safeDrawing).testTag("buscar_lugar")) {
                 BarraSuperior(titulo = stringResource(R.string.buscar_lugar_titulo), onVolver = onCerrar)
