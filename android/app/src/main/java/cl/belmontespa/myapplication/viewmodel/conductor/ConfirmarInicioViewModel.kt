@@ -14,6 +14,7 @@ import cl.belmontespa.myapplication.model.ventanaDeInicio
 import cl.belmontespa.myapplication.model.vigente
 import cl.belmontespa.myapplication.repository.ViajeRepository
 import cl.belmontespa.myapplication.util.Reloj
+import cl.belmontespa.myapplication.viewmodel.errorDeLectura
 import java.time.Clock
 import java.time.LocalDateTime
 import kotlinx.coroutines.Job
@@ -97,7 +98,7 @@ class ConfirmarInicioViewModel @JvmOverloads constructor(
         observacion?.cancel()
         observacion = viewModelScope.launch {
             viajes.observarViaje(folio)
-                .catch { _estado.update { it.copy(cargando = false, error = ErrorApp.Inesperado) } }
+                .catch { fallo -> _estado.update { it.copy(cargando = false, error = errorDeLectura(fallo)) } }
                 .collect { viaje ->
                     if (viaje == null) {
                         _estado.update {

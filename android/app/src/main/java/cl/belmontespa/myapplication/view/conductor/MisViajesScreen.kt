@@ -39,8 +39,8 @@ import androidx.lifecycle.compose.LifecycleEventEffect
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.lifecycle.viewmodel.compose.viewModel
 import cl.belmontespa.myapplication.R
-import cl.belmontespa.myapplication.model.ErrorApp
 import cl.belmontespa.myapplication.model.Viaje
+import cl.belmontespa.myapplication.model.esDeRed
 import cl.belmontespa.myapplication.model.retraso
 import cl.belmontespa.myapplication.navigation.PantallaDemo
 import cl.belmontespa.myapplication.ui.theme.EstilosMono
@@ -58,6 +58,7 @@ import cl.belmontespa.myapplication.view.components.TonoAviso
 import cl.belmontespa.myapplication.view.components.estiloChip
 import cl.belmontespa.myapplication.view.components.etiqueta
 import cl.belmontespa.myapplication.view.components.etiquetaCalculada
+import cl.belmontespa.myapplication.view.components.sinNadaGuardado
 import cl.belmontespa.myapplication.view.components.texto
 import cl.belmontespa.myapplication.viewmodel.conductor.MisViajesUiState
 import cl.belmontespa.myapplication.viewmodel.conductor.MisViajesViewModel
@@ -101,7 +102,7 @@ fun MisViajesContenido(
         when {
             estado.cargando -> PantallaCargando()
             error != null && estado.filas.isEmpty() -> Box(Modifier.testTag("pantalla_error")) {
-                PantallaError(texto = error.texto(), onReintentar = onActualizar)
+                PantallaError(texto = error.sinNadaGuardado().texto(), onReintentar = onActualizar)
             }
             else -> DeslizarParaActualizar(estado.actualizando, onActualizar, Modifier.weight(1f).fillMaxWidth()) {
                 LazyColumn(
@@ -113,7 +114,7 @@ fun MisViajesContenido(
                     if (error != null) {
                         item {
                             Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
-                                if (!(error is ErrorApp.SinConexion && estado.bannerSinConexion)) {
+                                if (!(error.esDeRed && estado.bannerSinConexion)) {
                                     Aviso(error.texto(), TonoAviso.PELIGRO, Modifier.testTag("pantalla_error"))
                                 }
                                 BotonAncho(stringResource(R.string.accion_reintentar), onActualizar, tipo = TipoBoton.SECUNDARIO)

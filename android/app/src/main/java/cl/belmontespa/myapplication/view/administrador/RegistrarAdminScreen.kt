@@ -34,7 +34,6 @@ fun RegistrarAdminScreen(
         aviso = estado.aviso,
         onReintentar = viewModel::reintentar,
         // El aviso pide enviar la clave por correo: no puede quedar fuera de la vista.
-        subirAlAvisar = true,
     ) {
         val e = estado.error
         val enviando = estado.enviando

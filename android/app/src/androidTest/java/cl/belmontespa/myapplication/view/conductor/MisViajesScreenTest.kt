@@ -177,12 +177,12 @@ class MisViajesScreenTest {
     }
 
     @Test
-    fun unErrorSinViajesOfreceReintentar() {
+    fun sinConexionNiViajesPideConectarseYOfreceReintentar() {
         var reintentos = 0
         mostrar(estado(error = ErrorApp.SinConexion), onActualizar = { reintentos++ })
 
         compose.onNodeWithTag("pantalla_error").assertExists()
-        compose.onNodeWithText(textos.getString(R.string.error_sin_conexion)).assertExists()
+        compose.onNodeWithText(textos.getString(R.string.error_sin_datos_guardados)).assertExists()
         compose.onNodeWithText(textos.getString(R.string.accion_reintentar)).performClick()
 
         assertEquals(1, reintentos)

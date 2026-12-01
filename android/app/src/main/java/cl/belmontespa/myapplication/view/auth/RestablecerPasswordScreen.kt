@@ -31,7 +31,6 @@ fun RestablecerPasswordScreen(
         error = estado.error,
         aviso = estado.aviso,
         // El aviso pide enviar la clave por correo: no puede quedar fuera de la vista.
-        subirAlAvisar = true,
     ) {
         val e = estado.error
         val enviando = estado.enviando

@@ -22,10 +22,10 @@ La cola sale de la auditoría del 30-11 sobre `5b7b5a4` (código, pruebas y emul
 
 ## Margen hasta el congelamiento
 
-Las estimaciones son gruesas y no están medidas; incluyen apoyo de IA. Lo pendiente (C08 a C10, C12
-y C14) suma unas 3 horas y 45 minutos estimadas, y a las 12:47 del 01-12 quedaban algo más de 5
-hasta el congelamiento, sin contar pausas. La mayoría de lo hecho tomó menos de lo estimado, pero
-**no se promete que entre todo**.
+Las estimaciones son gruesas y no están medidas; incluyen apoyo de IA. Lo pendiente (C09, C10, C12
+y C14) suma unas 2 horas y 15 minutos estimadas, y a las 13:35 del 01-12 quedaban unas 4 horas y
+25 minutos hasta el congelamiento, sin contar pausas. La mayoría de lo hecho tomó menos de lo
+estimado, pero **no se promete que entre todo**.
 
 ## Cola
 
@@ -42,7 +42,7 @@ estimación mayor y terminar a las 18:00.
 | C05 | [Contraseñas](#c05-contraseñas) | P2 | HU22, HU28, RF21 | 3 a 4 h | — | Hecho |
 | C06 | [Retiro de correo y push](#c06-retiro-de-correo-y-push) | P2 | HU27, RNF07 | 2 a 3 h | — | Hecho |
 | C07 | [«Ver mapa» del Conductor y URL del estilo](#c07-ver-mapa-del-conductor-y-url-del-estilo) | P3 | RNF04 | 20 min | — | Hecho |
-| C08 | [Mensajes que no se muestran](#c08-mensajes-que-no-se-muestran) | P3 | Textos y estado | 1,5 h | 16:30 | Pendiente |
+| C08 | [Mensajes que no se muestran](#c08-mensajes-que-no-se-muestran) | P3 | Textos y estado | 1,5 h | — | Hecho |
 | C09 | [Catálogos al iniciar sesión](#c09-catálogos-al-iniciar-sesión) | P3 | Sesión | 45 min | 17:15 | Pendiente |
 | C10 | [Tipografía y botón de envío](#c10-tipografía-y-botón-de-envío) | P3 | Textos y tema | 30 min | 17:30 | Pendiente |
 | C11 | [Log de errores de la base](#c11-log-de-errores-de-la-base) | P3 | RNF08 | 15 min | — | Hecho |
@@ -247,8 +247,8 @@ recibe una que vence a las 24 h y debe cambiarla (reproducido en el emulador).
 
 - [ ] En `android/`: `./gradlew testDebugUnitTest` y después
   `./gradlew lintDebug assembleDebug assembleDemo`.
-- [ ] Instrumentadas en el emulador ([Cómo verificar](#cómo-verificar)). Referencia tras C07:
-  523 JVM y 311 instrumentadas (305 pasan y 6 se omiten); el número cambia con cada ajuste.
+- [ ] Instrumentadas en el emulador ([Cómo verificar](#cómo-verificar)). Referencia tras C08:
+  537 JVM y 336 instrumentadas (330 pasan y 6 se omiten); el número cambia con cada ajuste.
 - [ ] Backend: `./gradlew test` con la MariaDB del compose levantada por ti, o CI en verde tras el
   push. Referencia tras C11: 356 pruebas.
 
@@ -279,7 +279,7 @@ recibe una que vence a las 24 h y debe cambiarla (reproducido en el emulador).
 ## Estado por historia
 
 **Hecha:** no se detectó una desviación en sus criterios propios (en Android se revisó por
-muestreo). Los incumplimientos generales que quedan (C08 a C10, C12 y C14) también tocan historias
+muestreo). Los incumplimientos generales que quedan (C09, C10, C12 y C14) también tocan historias
 hechas.
 
 | HU | RF | SP | Historia | Estado | Pendiente |
@@ -394,6 +394,22 @@ en C06.
     omitidas); lint sin errores y compilan `debug`, `demo` y `release` sin firma. En `demo` se
     midieron los cuatro botones del Conductor (56 dp y el mismo ancho) y «Ver mapa» del Solicitante
     (48 dp), y se abrió el mapa.
+  - C08: se muestran los seis textos del backlog que estaban sin uso. Un tiempo agotado ya no dice
+    «Sin conexión»; Asignar, Cancelar viaje, Mis viajes y el detalle del Conductor siguen usando lo
+    guardado, y la cola de envíos no cambió. Un registro sin respuesta avisa que la cuenta puede
+    existir y no se reenvía. Los catálogos (salvo sesión o permiso) y la base local tienen su propio
+    aviso. Sin conexión ni nada guardado, las seis pantallas con viajes guardados piden conectarse,
+    y «Mis solicitudes» ya no dice que no hay solicitudes cuando hubo un error. Tras la muerte del
+    proceso, los formularios avisan que se reiniciaron (los diálogos, no). Al aparecer un error o un
+    aviso, la pantalla suelta el foco y sube; en el Login el error sigue junto al botón. Pasan 537
+    JVM y 330 de 336 instrumentadas (6 omitidas); lint sin errores, con 12 advertencias (había 18),
+    y compilan `debug`, `demo` y `release` sin firma. En `debug`, contra el backend y a través de un
+    intermediario: registro retenido (un solo `POST`, cuenta creada y aviso a la vista tras enviar
+    desde abajo con el teclado abierto), lista lenta con las filas conservadas, catálogos con error y
+    recuperados con «Reintentar», lista cortada sin nada guardado, y muerte real del proceso en
+    Registro, Cancelar viaje y Login. En Registro, escribir quitó el aviso y girar no lo mostró. El
+    fallo de la base local solo se probó con instrumentadas. `aviso_pendientes_al_volver` sigue sin
+    uso: no está en los textos del README.
 
 ## Cómo verificar
 
@@ -419,7 +435,7 @@ en C06.
 | **El Anexo exige abrir apps de navegación** con *Intents*, con Google Maps y/o Waze y rutas con tráfico (§3.3 y §3.4). La app ya no lo hace; el README lo declara en [Limitaciones aceptadas](README.md#limitaciones-aceptadas). | Consultarlo con quien evalúa. Si hay que deshacerlo, no revertir `770efb8` completo, porque también trae el README y este backlog: recuperar solo sus cambios de `android/` y `backend/`. |
 | **Evaluación individual:** habrá que explicar y modificar todo el Android, incluidas partes que escribió el otro integrante, como el mapa. | Reservar tiempo para leer `view/components/MapaViaje.kt` y `mapa/RecorridoMapa.kt`. |
 | **Zona horaria del anfitrión:** en UTC fallan pruebas, porque parte de la validación de `fhAgenda` usa la zona de la JVM. | Fijar `TZ=America/Santiago` al arrancar el backend, como hace el CI. |
-| **Sin probar:** API 26 y 36, TalkBack y QR con cámara. Contra el backend solo se recorrieron por la interfaz el login de los tres roles, la creación de solicitudes (también sin respuesta), la actualización de listas y detalles de viaje, las contraseñas (restablecer, registrar Administrador y cambiar la propia), aprobar una cuenta, asignar, anular un pago e iniciar un viaje; no reasignar, rechazar, cancelar desde su pantalla, registrar un pago, marcarlo pagado ni finalizar. | Cubrir lo posible en E03 y declarar el resto. |
+| **Sin probar:** API 26 y 36, TalkBack y QR con cámara. Contra el backend solo se recorrieron por la interfaz el login de los tres roles, la creación de solicitudes (también sin respuesta), la actualización de listas y detalles de viaje, las contraseñas (restablecer, registrar Administrador y cambiar la propia), registrar una cuenta (con la respuesta retenida), aprobar una cuenta, asignar, anular un pago e iniciar un viaje; no reasignar, rechazar, cancelar desde su pantalla, registrar un pago, marcarlo pagado ni finalizar. | Cubrir lo posible en E03 y declarar el resto. |
 | **Comuna en el Gran Santiago:** Nominatim suele poner «Santiago» en `city`. La regla con `suburb` corrigió los casos vistos (Las Condes, Vitacura y Maipú, con pocas direcciones). Si no viene `suburb`, queda «Santiago» **sin aviso**. | Revisar la comuna al probar direcciones reales; la lista de resultados la muestra antes de elegir. |
 | **V6 y V7 no se pueden deshacer:** borran columnas. La base `belmonte`, que sigue en la versión 5, recibirá ambas la próxima vez que el backend arranque contra ella (es la base por defecto). | Respaldarla antes si sus datos importan. |
 | **Muestreo:** la auditoría dio HU03 por hecha sin estarlo. Otras historias de Android marcadas como hechas se revisaron igual. | Recorrerlas contra el backend en E03, empezando por las de prioridad Alta. |

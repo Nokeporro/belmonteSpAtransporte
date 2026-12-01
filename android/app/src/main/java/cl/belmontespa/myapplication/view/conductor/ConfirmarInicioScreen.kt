@@ -35,6 +35,7 @@ import cl.belmontespa.myapplication.view.components.BarraSuperior
 import cl.belmontespa.myapplication.view.components.BotonAncho
 import cl.belmontespa.myapplication.view.components.PantallaCargando
 import cl.belmontespa.myapplication.view.components.PantallaError
+import cl.belmontespa.myapplication.view.components.SubirAlAvisar
 import cl.belmontespa.myapplication.view.components.TipoBoton
 import cl.belmontespa.myapplication.view.components.TonoAviso
 import cl.belmontespa.myapplication.view.components.texto
@@ -76,6 +77,8 @@ fun ConfirmarInicioContenido(
 ) {
     val viaje = estado.viaje
     val error = estado.error
+    val desplazamiento = rememberScrollState()
+    SubirAlAvisar(desplazamiento, error)
     Column(Modifier.fillMaxSize().statusBarsPadding()) {
         BarraSuperior(titulo = stringResource(R.string.detalle_viaje_titulo, folio), onVolver = onVolver)
         when {
@@ -88,7 +91,7 @@ fun ConfirmarInicioContenido(
                     .testTag("pantalla_contenido")
                     .weight(1f)
                     .fillMaxWidth()
-                    .verticalScroll(rememberScrollState())
+                    .verticalScroll(desplazamiento)
                     .padding(16.dp),
                 verticalArrangement = Arrangement.spacedBy(12.dp),
             ) {

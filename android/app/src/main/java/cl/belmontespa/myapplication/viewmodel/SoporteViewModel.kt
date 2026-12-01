@@ -1,5 +1,6 @@
 package cl.belmontespa.myapplication.viewmodel
 
+import android.database.SQLException
 import cl.belmontespa.myapplication.model.ErrorApp
 import cl.belmontespa.myapplication.model.Resultado
 import kotlinx.coroutines.CancellationException
@@ -26,6 +27,12 @@ internal suspend fun capturar(ante: ErrorApp, bloque: suspend () -> Unit): Error
     throw e
 } catch (e: FalloPantalla) {
     e.error
+} catch (_: SQLException) {
+    ErrorApp.DatosLocales
 } catch (_: Exception) {
     ante
 }
+
+// Un fallo al leer lo guardado en el teléfono se distingue de cualquier otro problema.
+internal fun errorDeLectura(fallo: Throwable): ErrorApp =
+    if (fallo is SQLException) ErrorApp.DatosLocales else ErrorApp.Inesperado

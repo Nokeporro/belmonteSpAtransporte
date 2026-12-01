@@ -83,6 +83,7 @@ open class SoporteLocal(
         Resultado.Fallo(ErrorApp.Conflicto("El registro ya existe o está relacionado con otros datos."))
     } catch (e: IllegalArgumentException) {
         Resultado.Fallo(ErrorApp.Validacion(mapOf("datos" to "Revisa los datos ingresados.")))
+    } catch (e: android.database.SQLException) { Resultado.Fallo(ErrorApp.DatosLocales)
     } catch (e: Exception) { Resultado.Fallo(ErrorApp.Inesperado) }
 
     // Lee una fotografía completa de los viajes locales para evaluar reglas de agenda.

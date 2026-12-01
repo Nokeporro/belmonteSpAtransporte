@@ -30,11 +30,14 @@ import cl.belmontespa.myapplication.model.TipoDocumento
 import cl.belmontespa.myapplication.navigation.PantallaDemo
 import cl.belmontespa.myapplication.ui.theme.EstilosMono
 import cl.belmontespa.myapplication.view.components.Aviso
+import cl.belmontespa.myapplication.view.components.AvisoFormularioReiniciado
 import cl.belmontespa.myapplication.view.components.BarraSuperior
 import cl.belmontespa.myapplication.view.components.BotonAncho
 import cl.belmontespa.myapplication.view.components.CampoTexto
+import cl.belmontespa.myapplication.view.components.SubirAlAvisar
 import cl.belmontespa.myapplication.view.components.TonoAviso
 import cl.belmontespa.myapplication.view.components.etiqueta
+import cl.belmontespa.myapplication.view.components.formularioReiniciado
 import cl.belmontespa.myapplication.view.components.texto
 import cl.belmontespa.myapplication.viewmodel.abordaje.ConfirmarAbordajeUiState
 import cl.belmontespa.myapplication.viewmodel.abordaje.ConfirmarAbordajeViewModel
@@ -73,6 +76,9 @@ fun ConfirmarAbordajeContenido(
     onConfirmar: () -> Unit,
     onVolver: () -> Unit,
 ) {
+    val reiniciado = formularioReiniciado(estado.documento.isNotBlank() && estado.registradoA == null)
+    val desplazamiento = rememberScrollState()
+    SubirAlAvisar(desplazamiento, estado.error, reiniciado.takeIf { it })
     Column(Modifier.fillMaxSize().statusBarsPadding().imePadding()) {
         BarraSuperior(titulo = stringResource(PantallaDemo.CONFIRMAR_ABORDAJE.titulo), onVolver = onVolver)
         Column(
@@ -80,7 +86,7 @@ fun ConfirmarAbordajeContenido(
                 .testTag("pantalla_contenido")
                 .weight(1f)
                 .fillMaxWidth()
-                .verticalScroll(rememberScrollState())
+                .verticalScroll(desplazamiento)
                 .padding(16.dp),
             verticalArrangement = Arrangement.spacedBy(12.dp),
         ) {
@@ -90,6 +96,7 @@ fun ConfirmarAbordajeContenido(
                 BotonAncho(stringResource(R.string.accion_volver), onVolver, alto56 = true)
                 return@Column
             }
+            if (reiniciado) AvisoFormularioReiniciado()
             estado.error?.let { error ->
                 val texto = if (error == ErrorApp.NoEncontrado) stringResource(R.string.abordaje_no_encontrado) else error.texto()
                 Aviso(texto, TonoAviso.PELIGRO, Modifier.testTag("pantalla_error"))

@@ -27,6 +27,7 @@ import cl.belmontespa.myapplication.view.components.VerMapaViaje
 import cl.belmontespa.myapplication.view.components.estiloChip
 import cl.belmontespa.myapplication.view.components.etiqueta
 import cl.belmontespa.myapplication.view.components.rememberAhora
+import cl.belmontespa.myapplication.view.components.sinNadaGuardado
 import cl.belmontespa.myapplication.viewmodel.administrador.DetalleSolicitudAdminViewModel
 
 // Muestra viaje, abordajes y pago y ofrece asignar, reasignar o cancelar según su estado y horario.
@@ -49,7 +50,7 @@ fun DetalleSolicitudAdminScreen(
         cargando = estado.cargando,
         modificado = false,
         onVolver = onVolver,
-        error = estado.error,
+        error = if (estado.viaje == null) estado.error?.sinNadaGuardado() else estado.error,
         onReintentar = viewModel::reintentar,
         actualizando = estado.actualizando,
         onDeslizar = viewModel::reintentar,

@@ -11,11 +11,13 @@ import cl.belmontespa.myapplication.model.Resultado
 import cl.belmontespa.myapplication.model.Retraso
 import cl.belmontespa.myapplication.model.Viaje
 import cl.belmontespa.myapplication.model.disponibleDesde
+import cl.belmontespa.myapplication.model.esDeRed
 import cl.belmontespa.myapplication.model.retraso
 import cl.belmontespa.myapplication.model.vigente
 import cl.belmontespa.myapplication.repository.CuentaRepository
 import cl.belmontespa.myapplication.repository.ViajeRepository
 import cl.belmontespa.myapplication.util.Reloj
+import cl.belmontespa.myapplication.viewmodel.errorDeLectura
 import java.time.Clock
 import java.time.LocalDate
 import java.time.LocalDateTime
@@ -140,12 +142,12 @@ class MisViajesViewModel @JvmOverloads constructor(
         observacion?.cancel()
         observacion = viewModelScope.launch {
             viajes.observarViajes(filtro())
-                .catch { _estado.update { it.copy(cargando = false, error = ErrorApp.Inesperado) } }
+                .catch { fallo -> _estado.update { it.copy(cargando = false, error = errorDeLectura(fallo)) } }
                 .collect { lista ->
                     val sincronizado = ultimos.any { it.cambioPendiente?.enConflicto == false } && lista.none { it.cambioPendiente?.enConflicto == false }
                     ultimos = lista
                     _estado.update {
-                        val base = if (sincronizado && it.error == ErrorApp.SinConexion) it.copy(error = null, sinConexion = false) else it
+                        val base = if (sincronizado && it.error?.esDeRed == true) it.copy(error = null, sinConexion = false) else it
                         base.copy(filas = filas(lista), cargando = false)
                     }
                 }
@@ -176,7 +178,7 @@ class MisViajesViewModel @JvmOverloads constructor(
     // Muestra el fallo de actualización y recuerda si se debió a falta de conexión.
     private fun avisarSiFalla(resultado: Resultado<*>) {
         if (resultado is Resultado.Fallo) {
-            _estado.update { it.copy(error = resultado.error, cargando = false, sinConexion = resultado.error == ErrorApp.SinConexion) }
+            _estado.update { it.copy(error = resultado.error, cargando = false, sinConexion = resultado.error.esDeRed) }
         } else {
             _estado.update { it.copy(sinConexion = false) }
         }

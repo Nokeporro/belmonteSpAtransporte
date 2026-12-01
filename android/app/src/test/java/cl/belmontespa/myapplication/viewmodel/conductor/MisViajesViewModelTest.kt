@@ -25,9 +25,11 @@ import cl.belmontespa.myapplication.model.retraso
 import cl.belmontespa.myapplication.model.viajeDePrueba
 import cl.belmontespa.myapplication.repository.CuentaRepository
 import cl.belmontespa.myapplication.repository.ViajeRepository
+import cl.belmontespa.myapplication.repository.api.ErrorMapper
 import cl.belmontespa.myapplication.viewmodel.aplicacionFalsa
 import cl.belmontespa.myapplication.viewmodel.soporteVacio
 import java.io.IOException
+import java.net.SocketTimeoutException
 import java.time.LocalDate
 import java.time.LocalDateTime
 import java.time.ZoneId
@@ -306,6 +308,25 @@ class MisViajesViewModelTest {
         assertEquals(Retraso.ATRASADO, filas.getValue("TR-2").retraso)
         assertTrue(vm.estado.value.sinConexion)
         assertTrue(vm.estado.value.bannerSinConexion)
+    }
+
+    @Test
+    fun unTiempoAgotadoConCambiosPendientesTambienMuestraElBannerYSeLimpiaAlSincronizar() {
+        val tiempoAgotado = ErrorMapper.aErrorApp(SocketTimeoutException("timeout"))
+        viajes.todos.value = listOf(
+            viaje("TR-1", EstadoViaje.ASIGNADO, 30).copy(cambioPendiente = CambioPendiente(EstadoViaje.EN_CURSO)),
+        )
+        viajes.resultadoRefresco = Resultado.Fallo(tiempoAgotado)
+
+        val vm = crear()
+
+        assertEquals(tiempoAgotado, vm.estado.value.error)
+        assertTrue(vm.estado.value.bannerSinConexion)
+
+        viajes.todos.value = listOf(viaje("TR-1", EstadoViaje.EN_CURSO, 30))
+
+        assertNull(vm.estado.value.error)
+        assertFalse(vm.estado.value.sinConexion)
     }
 
     @Test

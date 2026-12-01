@@ -11,9 +11,11 @@ import cl.belmontespa.myapplication.model.Habilitacion
 import cl.belmontespa.myapplication.model.Resultado
 import cl.belmontespa.myapplication.model.Viaje
 import cl.belmontespa.myapplication.model.asignable
+import cl.belmontespa.myapplication.model.esDeRed
 import cl.belmontespa.myapplication.repository.FlotaRepository
 import cl.belmontespa.myapplication.repository.ViajeRepository
 import cl.belmontespa.myapplication.util.Reloj
+import cl.belmontespa.myapplication.viewmodel.errorDeLectura
 import java.time.Clock
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.flow.MutableStateFlow
@@ -147,7 +149,7 @@ class AsignarViewModel @JvmOverloads constructor(
         _estado.update { if (conservarEleccion) it else it.copy(cargando = true) }
         observacion = viewModelScope.launch {
             val refresco = viajes.refrescarViaje(folio)
-            if (refresco is Resultado.Fallo && refresco.error != ErrorApp.SinConexion) {
+            if (refresco is Resultado.Fallo && !refresco.error.esDeRed) {
                 _estado.update { it.copy(cargando = false, error = it.error ?: refresco.error) }
                 return@launch
             }
@@ -170,7 +172,7 @@ class AsignarViewModel @JvmOverloads constructor(
     // Mantiene el formulario al día con los cambios del viaje y vuelve a calcular si todavía se puede asignar.
     private suspend fun observarViaje(folio: String) {
         viajes.observarViaje(folio)
-            .catch { _estado.update { it.copy(cargando = false, error = ErrorApp.Inesperado) } }
+            .catch { fallo -> _estado.update { it.copy(cargando = false, error = errorDeLectura(fallo)) } }
             .collect { viaje ->
                 if (viaje == null) {
                     _estado.update { it.copy(cargando = false, error = ErrorApp.NoEncontrado) }

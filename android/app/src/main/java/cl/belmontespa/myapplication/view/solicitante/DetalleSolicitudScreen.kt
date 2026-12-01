@@ -31,6 +31,7 @@ import cl.belmontespa.myapplication.view.components.VerMapaViaje
 import cl.belmontespa.myapplication.view.components.estiloChip
 import cl.belmontespa.myapplication.view.components.etiqueta
 import cl.belmontespa.myapplication.view.components.rememberAhora
+import cl.belmontespa.myapplication.view.components.sinNadaGuardado
 import cl.belmontespa.myapplication.viewmodel.solicitante.DetalleSolicitudViewModel
 
 // Presenta el viaje propio, sus pasajeros y su pago; ofrece agregar pasajeros o cancelar cuando corresponde.
@@ -55,7 +56,7 @@ fun DetalleSolicitudScreen(
         cargando = estado.cargando,
         modificado = false,
         onVolver = onVolver,
-        error = estado.error,
+        error = if (estado.viaje == null) estado.error?.sinNadaGuardado() else estado.error,
         onReintentar = viewModel::reintentar,
         actualizando = estado.actualizando,
         onDeslizar = viewModel::reintentar,

@@ -49,6 +49,7 @@ import cl.belmontespa.myapplication.view.components.TonoAviso
 import cl.belmontespa.myapplication.view.components.estiloChip
 import cl.belmontespa.myapplication.view.components.etiqueta
 import cl.belmontespa.myapplication.view.components.etiquetaCalculada
+import cl.belmontespa.myapplication.view.components.sinNadaGuardado
 import cl.belmontespa.myapplication.view.components.texto
 import cl.belmontespa.myapplication.viewmodel.administrador.FiltroSolicitudes
 import cl.belmontespa.myapplication.viewmodel.administrador.SolicitudFila
@@ -94,7 +95,7 @@ fun SolicitudesContenido(
         when {
             estado.cargando -> PantallaCargando()
             error != null && estado.filas.isEmpty() -> Box(Modifier.testTag("pantalla_error")) {
-                PantallaError(texto = error.texto(), onReintentar = onActualizar)
+                PantallaError(texto = error.sinNadaGuardado().texto(), onReintentar = onActualizar)
             }
             else -> DeslizarParaActualizar(estado.actualizando, onActualizar, Modifier.weight(1f).fillMaxWidth()) {
                 LazyColumn(

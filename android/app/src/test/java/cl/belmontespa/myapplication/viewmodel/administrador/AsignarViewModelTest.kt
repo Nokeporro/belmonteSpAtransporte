@@ -23,8 +23,11 @@ import cl.belmontespa.myapplication.model.Viaje
 import cl.belmontespa.myapplication.model.viajeDePrueba
 import cl.belmontespa.myapplication.repository.FlotaRepository
 import cl.belmontespa.myapplication.repository.ViajeRepository
+import cl.belmontespa.myapplication.repository.api.ErrorMapper
 import cl.belmontespa.myapplication.viewmodel.aplicacionFalsa
 import cl.belmontespa.myapplication.viewmodel.soporteVacio
+import java.io.IOException
+import java.net.SocketTimeoutException
 import java.time.Clock
 import java.time.LocalDateTime
 import java.time.ZoneId
@@ -456,6 +459,20 @@ class AsignarViewModelTest {
         assertFalse(vm.estado.value.cargando)
     }
 
+    // Los conductores se leen igual aunque el viaje no se haya podido actualizar.
+    @Test
+    fun siElViajeNoSePuedeActualizarPorLaRedSeAsignaConLoGuardado() {
+        for (falla in listOf(IOException("sin red"), SocketTimeoutException("timeout"))) {
+            escenarioBase()
+            viajes.falloRefresco = ErrorMapper.aErrorApp(falla)
+
+            val vm = crear().also { it.cargar("TR-1051") }
+
+            assertNull(vm.estado.value.error)
+            assertEquals(3, vm.estado.value.conductores.size)
+        }
+    }
+
     @Test
     fun unFalloAlLeerLosConductoresMuestraElErrorYReintentarLoRecupera() {
         escenarioBase()
@@ -491,13 +508,14 @@ private class ViajeObservadoFalso : ViajeRepository(soporteVacio()) {
     val viaje = MutableStateFlow<Viaje?>(null)
     val asignaciones = mutableListOf<Triple<String, String, String>>()
     var refrescos = 0
+    var falloRefresco: ErrorApp? = null
     var respuestaAsignar: suspend () -> Resultado<Unit> = { Resultado.Exito(Unit) }
 
     override fun observarViaje(folio: String): Flow<Viaje?> = viaje
 
     override suspend fun refrescarViaje(folio: String): Resultado<Unit> {
         refrescos++
-        return Resultado.Exito(Unit)
+        return falloRefresco?.let { Resultado.Fallo(it) } ?: Resultado.Exito(Unit)
     }
 
     override suspend fun asignar(folio: String, correoConductor: String, patente: String): Resultado<Unit> {

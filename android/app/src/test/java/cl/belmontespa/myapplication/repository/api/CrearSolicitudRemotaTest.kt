@@ -7,6 +7,7 @@
  */
 package cl.belmontespa.myapplication.repository.api
 
+import cl.belmontespa.myapplication.R
 import cl.belmontespa.myapplication.database.AppDatabase
 import cl.belmontespa.myapplication.model.ErrorApp
 import cl.belmontespa.myapplication.model.NuevaSolicitud
@@ -17,6 +18,7 @@ import cl.belmontespa.myapplication.model.Ubicacion
 import cl.belmontespa.myapplication.repository.SoporteLocal
 import cl.belmontespa.myapplication.repository.sesionDePrueba
 import cl.belmontespa.myapplication.repository.sesionesEnMemoria
+import cl.belmontespa.myapplication.view.components.mensajeRes
 import cl.belmontespa.myapplication.viewmodel.instanciarSinConstructor
 import java.time.Clock
 import java.time.LocalDateTime
@@ -80,12 +82,12 @@ class CrearSolicitudRemotaTest {
     }
 
     @Test
-    fun siElPrimerPasoNoRespondeSeInformaComoFalloDeConexionPorqueNoHayViaje() = runBlocking {
+    fun siElPrimerPasoNoRespondeSeInformaElTiempoAgotadoPorqueNoHayViaje() = runBlocking {
         servidor.enqueue(sinRespuesta())
 
         val resultado = ViajeRemoto(local).crearSolicitud(solicitud)
 
-        assertEquals(Resultado.Fallo(ErrorApp.SinConexion), resultado)
+        assertEquals(R.string.error_tiempo_agotado, (resultado as Resultado.Fallo).error.mensajeRes())
         assertEquals(listOf("/api/v1/pasajeros"), rutasRecibidas())
     }
 }

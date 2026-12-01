@@ -1,6 +1,7 @@
 // Realiza en el servidor las operaciones de acceso y guarda el resultado de sesión en el teléfono.
 package cl.belmontespa.myapplication.repository.api
 
+import cl.belmontespa.myapplication.model.ErrorApp
 import cl.belmontespa.myapplication.model.EstadoSesion
 import cl.belmontespa.myapplication.model.RegistroSolicitante
 import cl.belmontespa.myapplication.model.Resultado
@@ -12,6 +13,7 @@ import cl.belmontespa.myapplication.repository.dto.LoginRequest
 import cl.belmontespa.myapplication.repository.dto.SolicitanteRequest
 import cl.belmontespa.myapplication.repository.dto.aModelo
 import cl.belmontespa.myapplication.util.Validaciones
+import java.io.InterruptedIOException
 import kotlinx.coroutines.flow.first
 
 internal class AuthRemoto(private val local: SoporteLocal) {
@@ -39,17 +41,21 @@ internal class AuthRemoto(private val local: SoporteLocal) {
         local.db.operacionPendienteDao().contarDeOtraCuenta(correo.trim()) > 0
 
     // Envía datos limpios y transforma la respuesta de registro al modelo de la app.
-    suspend fun registrarSolicitante(registro: RegistroSolicitante): Resultado<Solicitante> = llamar {
-        api.registrarSolicitante(
-            SolicitanteRequest(
-                nombre = registro.nombre.trim(),
-                correo = Validaciones.correo(registro.correo),
-                telefono = Validaciones.telefono(registro.telefono)?.takeIf { it.isNotBlank() },
-                password = registro.password,
-                razonSocial = registro.razonSocial.trim(),
-                rutEmpresa = Validaciones.rut(registro.rutEmpresa),
-            ),
-        ).aModelo()
+    // Si vence el plazo no reintenta ni asegura que falló: el servidor pudo crear la cuenta.
+    suspend fun registrarSolicitante(registro: RegistroSolicitante): Resultado<Solicitante> = intentar {
+        val peticion = SolicitanteRequest(
+            nombre = registro.nombre.trim(),
+            correo = Validaciones.correo(registro.correo),
+            telefono = Validaciones.telefono(registro.telefono)?.takeIf { it.isNotBlank() },
+            password = registro.password,
+            razonSocial = registro.razonSocial.trim(),
+            rutEmpresa = Validaciones.rut(registro.rutEmpresa),
+        )
+        try {
+            Resultado.Exito(api.registrarSolicitante(peticion).aModelo())
+        } catch (_: InterruptedIOException) {
+            Resultado.Fallo(ErrorApp.RegistroSinConfirmar)
+        }
     }
 
     // El servidor no guarda sesiones: basta borrar aquí la copia de viajes y la sesión, también sin red.

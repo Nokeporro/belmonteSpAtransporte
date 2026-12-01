@@ -21,9 +21,11 @@ import cl.belmontespa.myapplication.model.Viaje
 import cl.belmontespa.myapplication.model.viajeDePrueba
 import cl.belmontespa.myapplication.repository.PagoRepository
 import cl.belmontespa.myapplication.repository.ViajeRepository
+import cl.belmontespa.myapplication.repository.api.ErrorMapper
 import cl.belmontespa.myapplication.repository.vencido
 import cl.belmontespa.myapplication.viewmodel.aplicacionFalsa
 import cl.belmontespa.myapplication.viewmodel.soporteVacio
+import java.net.SocketTimeoutException
 import java.time.Clock
 import java.time.Instant
 import java.time.LocalDateTime
@@ -400,6 +402,15 @@ class CancelarViajeViewModelTest {
     @Test
     fun sinConexionSeUsaLoQueYaEstaGuardado() {
         viajes.falloRefresco = ErrorApp.SinConexion
+        val vm = escenario()
+
+        assertNull(vm.estado.value.error)
+        assertEquals("TR-1038", vm.estado.value.viaje?.folio)
+    }
+
+    @Test
+    fun conUnTiempoAgotadoTambienSeUsaLoQueYaEstaGuardado() {
+        viajes.falloRefresco = ErrorMapper.aErrorApp(SocketTimeoutException("timeout"))
         val vm = escenario()
 
         assertNull(vm.estado.value.error)

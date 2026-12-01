@@ -288,4 +288,13 @@ class NuevaSolicitudViewModelTest {
         vm.cargarRegiones(); runCurrent()
         assertEquals(1, vm.estado.value.regiones.size)
     }
+
+    @Test fun alRecuperarLosCatalogosDesapareceSuAviso() = runTest(dispatcher) {
+        usarBusqueda(); repos.errorCatalogos = ErrorApp.CatalogosNoDisponibles
+        elegirBuscando(true, "mirador")
+        assertEquals(ErrorApp.CatalogosNoDisponibles, vm.estado.value.error)
+        repos.errorCatalogos = null
+        vm.cargarRegiones(); runCurrent()
+        assertNull(vm.estado.value.error)
+    }
 }

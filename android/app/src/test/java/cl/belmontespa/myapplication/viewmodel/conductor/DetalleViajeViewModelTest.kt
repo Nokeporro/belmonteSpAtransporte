@@ -23,9 +23,11 @@ import cl.belmontespa.myapplication.model.pasajeroDePrueba
 import cl.belmontespa.myapplication.model.retraso
 import cl.belmontespa.myapplication.model.viajeDePrueba
 import cl.belmontespa.myapplication.repository.ViajeRepository
+import cl.belmontespa.myapplication.repository.api.ErrorMapper
 import cl.belmontespa.myapplication.viewmodel.aplicacionFalsa
 import cl.belmontespa.myapplication.viewmodel.soporteVacio
 import java.io.IOException
+import java.net.SocketTimeoutException
 import java.time.LocalDateTime
 import java.time.ZoneId
 import kotlinx.coroutines.CompletableDeferred
@@ -457,6 +459,21 @@ class DetalleViajeViewModelTest {
         val vm = crear()
         assertEquals(ErrorApp.SinConexion, vm.estado.value.error)
         assertTrue(vm.estado.value.sinConexion)
+
+        viajes.viaje.value = viaje(estado = EstadoViaje.EN_CURSO)
+
+        assertNull(vm.estado.value.error)
+        assertFalse(vm.estado.value.sinConexion)
+    }
+
+    @Test
+    fun unTiempoAgotadoSeTrataComoSinConexionHastaQueElCambioSeSincroniza() {
+        val tiempoAgotado = ErrorMapper.aErrorApp(SocketTimeoutException("timeout"))
+        viajes.viaje.value = viaje().copy(cambioPendiente = CambioPendiente(EstadoViaje.EN_CURSO))
+        viajes.resultadoRefresco = Resultado.Fallo(tiempoAgotado)
+        val vm = crear()
+        assertEquals(tiempoAgotado, vm.estado.value.error)
+        assertTrue(vm.estado.value.bannerSinConexion)
 
         viajes.viaje.value = viaje(estado = EstadoViaje.EN_CURSO)
 

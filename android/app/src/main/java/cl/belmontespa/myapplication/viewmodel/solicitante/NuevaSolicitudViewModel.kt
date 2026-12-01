@@ -184,7 +184,10 @@ class NuevaSolicitudViewModel @JvmOverloads constructor(
         cargaDeRegiones = viewModelScope.launch {
             val error = capturar(ErrorApp.Inesperado) {
                 val regiones = catalogos.obtenerCatalogos().valor().regiones
-                _estado.update { it.copy(regiones = regiones) }
+                // Al recuperarlos con «Reintentar» se retira su aviso; los demás errores se conservan.
+                _estado.update {
+                    it.copy(regiones = regiones, error = it.error.takeUnless { e -> e == ErrorApp.CatalogosNoDisponibles })
+                }
             }
             if (error != null) _estado.update { it.copy(error = error) }
         }

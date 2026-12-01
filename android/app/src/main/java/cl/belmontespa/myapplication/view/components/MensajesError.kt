@@ -29,4 +29,13 @@ fun ErrorApp.mensajeRes(): Int = when (this) {
     is ErrorApp.Validacion -> R.string.error_revisa_datos
     is ErrorApp.Conflicto, ErrorApp.Inesperado -> R.string.error_inesperado
     ErrorApp.SolicitudSinConfirmar -> R.string.error_solicitud_sin_respuesta
+    ErrorApp.TiempoAgotado -> R.string.error_tiempo_agotado
+    ErrorApp.RegistroSinConfirmar -> R.string.error_registro_sin_respuesta
+    ErrorApp.CatalogosNoDisponibles -> R.string.error_catalogos
+    ErrorApp.DatosLocales -> R.string.error_datos_locales
+    ErrorApp.SinDatosGuardados -> R.string.error_sin_datos_guardados
 }
+
+// Para las pantallas que guardan viajes, cuando no tienen nada que mostrar: sin conexión, el aviso explica
+// además que faltan los datos. Un tiempo agotado no cambia, porque el servidor puede estar al alcance.
+fun ErrorApp.sinNadaGuardado(): ErrorApp = if (this == ErrorApp.SinConexion) ErrorApp.SinDatosGuardados else this

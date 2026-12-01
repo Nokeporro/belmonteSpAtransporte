@@ -22,6 +22,7 @@ import cl.belmontespa.myapplication.view.components.SelectorOpciones
 import cl.belmontespa.myapplication.view.components.TipoBoton
 import cl.belmontespa.myapplication.view.components.estiloChip
 import cl.belmontespa.myapplication.view.components.etiqueta
+import cl.belmontespa.myapplication.view.components.sinNadaGuardado
 import cl.belmontespa.myapplication.viewmodel.solicitante.MisSolicitudesViewModel
 
 private const val TODOS = "TODOS"
@@ -41,7 +42,7 @@ fun MisSolicitudesScreen(
         cargando = estado.cargando,
         modificado = false,
         onVolver = null,
-        error = estado.error,
+        error = if (estado.viajes.isEmpty()) estado.error?.sinNadaGuardado() else estado.error,
         onReintentar = viewModel::actualizar,
         actualizando = estado.actualizando,
         onDeslizar = viewModel::actualizar,
@@ -55,7 +56,8 @@ fun MisSolicitudesScreen(
             onElegir = { viewModel.filtrar(if (it == TODOS) null else EstadoViaje.valueOf(it)) },
         )
         Accion(R.string.accion_actualizar, viewModel::actualizar, TipoBoton.SECUNDARIO)
-        if (estado.viajes.isEmpty()) Text(stringResource(R.string.vacio_mis_solicitudes))
+        // Con un error no se sabe si hay solicitudes: no se afirma que no existan.
+        if (estado.viajes.isEmpty() && estado.error == null) Text(stringResource(R.string.vacio_mis_solicitudes))
         estado.viajes.forEach { viaje ->
             Bloque(viaje.folio) {
                 EstadoChip(stringResource(viaje.estado.etiqueta), viaje.estado.estiloChip)

@@ -1,9 +1,11 @@
 // Convierte fallos de red y respuestas HTTP en errores que las pantallas pueden explicar.
 package cl.belmontespa.myapplication.repository.api
 
+import android.database.SQLException
 import cl.belmontespa.myapplication.model.ErrorApp
 import cl.belmontespa.myapplication.model.MotivoSinPermiso
 import java.io.IOException
+import java.io.InterruptedIOException
 import kotlinx.serialization.Serializable
 import kotlinx.serialization.json.Json
 import retrofit2.HttpException
@@ -18,7 +20,11 @@ object ErrorMapper {
     // Distingue un rechazo del servidor, una conexión fallida y un problema inesperado.
     fun aErrorApp(error: Throwable): ErrorApp = when (error) {
         is HttpException -> desdeHttp(error.code(), error.response()?.errorBody()?.string())
+        // Así avisa OkHttp que venció un plazo. Sigue siendo un IOException: la cola de envíos lo reintenta.
+        is InterruptedIOException -> ErrorApp.TiempoAgotado
         is IOException -> ErrorApp.SinConexion
+        // Cubre los errores de SQLite al guardar lo que respondió el servidor.
+        is SQLException -> ErrorApp.DatosLocales
         else -> ErrorApp.Inesperado
     }
 

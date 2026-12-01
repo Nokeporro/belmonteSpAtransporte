@@ -15,6 +15,7 @@ import cl.belmontespa.myapplication.model.retraso
 import cl.belmontespa.myapplication.repository.CuentaRepository
 import cl.belmontespa.myapplication.repository.ViajeRepository
 import cl.belmontespa.myapplication.util.Reloj
+import cl.belmontespa.myapplication.viewmodel.errorDeLectura
 import java.time.Clock
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.flow.MutableStateFlow
@@ -130,7 +131,7 @@ class SolicitudesViewModel @JvmOverloads constructor(
         observacion?.cancel()
         observacion = viewModelScope.launch {
             viajes.observarViajes(FiltroViajes(estado = filtro.estado))
-                .catch { _estado.update { it.copy(cargando = false, error = ErrorApp.Inesperado) } }
+                .catch { fallo -> _estado.update { it.copy(cargando = false, error = errorDeLectura(fallo)) } }
                 .collect { lista ->
                     ultimos = lista
                     _estado.update { it.copy(filas = filas(lista), cargando = false) }

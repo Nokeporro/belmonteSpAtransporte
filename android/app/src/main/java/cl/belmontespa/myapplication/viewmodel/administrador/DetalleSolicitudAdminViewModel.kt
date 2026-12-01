@@ -107,7 +107,7 @@ class DetalleSolicitudAdminViewModel @JvmOverloads constructor(
         _estado.update {
             it.copy(
                 actualizando = false, cargando = false,
-                error = fallo ?: if (ausente) ErrorApp.NoEncontrado else it.error,
+                error = fallo ?: if (ausente) it.error ?: ErrorApp.NoEncontrado else it.error,
             )
         }
     }

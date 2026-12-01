@@ -6,9 +6,12 @@
  */
 package cl.belmontespa.myapplication.repository.api
 
+import cl.belmontespa.myapplication.R
 import cl.belmontespa.myapplication.model.ErrorApp
 import cl.belmontespa.myapplication.model.MotivoSinPermiso
+import cl.belmontespa.myapplication.view.components.mensajeRes
 import java.io.IOException
+import java.io.InterruptedIOException
 import java.net.SocketTimeoutException
 import okhttp3.MediaType.Companion.toMediaType
 import okhttp3.ResponseBody.Companion.toResponseBody
@@ -93,9 +96,16 @@ class ErrorMapperTest {
     }
 
     @Test
-    fun laRedYElTiempoAgotadoSonSinConexion() {
+    fun unaRedCaidaEsSinConexion() {
         assertEquals(ErrorApp.SinConexion, ErrorMapper.aErrorApp(IOException("sin red")))
-        assertEquals(ErrorApp.SinConexion, ErrorMapper.aErrorApp(SocketTimeoutException("timeout")))
+    }
+
+    // OkHttp avisa que venció un plazo con estas dos excepciones.
+    @Test
+    fun unTiempoAgotadoDiceQueElServidorNoRespondio() {
+        for (fallo in listOf(SocketTimeoutException("timeout"), InterruptedIOException("timeout"))) {
+            assertEquals(R.string.error_tiempo_agotado, ErrorMapper.aErrorApp(fallo).mensajeRes())
+        }
     }
 
     @Test

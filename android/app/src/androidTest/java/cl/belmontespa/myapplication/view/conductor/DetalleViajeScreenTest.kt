@@ -6,9 +6,17 @@
  */
 package cl.belmontespa.myapplication.view.conductor
 
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.size
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.setValue
+import androidx.compose.ui.Modifier
 import androidx.compose.ui.test.assertCountEquals
 import androidx.compose.ui.test.assertHeightIsAtLeast
+import androidx.compose.ui.test.assertIsDisplayed
 import androidx.compose.ui.test.assertIsEnabled
+import androidx.compose.ui.test.assertIsNotDisplayed
 import androidx.compose.ui.test.assertIsNotEnabled
 import androidx.compose.ui.test.assertWidthIsEqualTo
 import androidx.compose.ui.test.getUnclippedBoundsInRoot
@@ -367,5 +375,29 @@ class DetalleViajeScreenTest {
         compose.onNodeWithContentDescription(texto(R.string.accion_volver)).performClick()
 
         assertEquals(listOf("volver"), avisos.llamadas)
+    }
+
+    // Una ventana baja obliga a desplazar, como en un teléfono chico o con letra grande.
+    @Test
+    fun elErrorDeUnaAccionSeVeSinDesplazar() {
+        var actual by mutableStateOf(estado())
+        compose.setContent {
+            BelmonteTheme {
+                Box(Modifier.size(360.dp, 380.dp)) {
+                    DetalleViajeContenido(
+                    folio = "TR-1042", estado = actual,
+                    onActualizar = {}, onVolver = {}, onIniciar = {}, onFinalizar = {}, onConfirmarFinalizar = {},
+                    onDescartarFinalizar = {}, onRechazar = {}, onMotivo = {}, onConfirmarRechazo = {}, onDescartarRechazo = {},
+                )
+                }
+            }
+        }
+        compose.onNode(hasText(textos.getString(R.string.accion_actualizar))).performScrollTo().assertIsDisplayed()
+        // La parte de arriba, donde aparece el aviso, quedó fuera de la vista.
+        compose.onNodeWithText("LA1502").assertIsNotDisplayed()
+
+        compose.runOnIdle { actual = actual.copy(error = ErrorApp.Inesperado) }
+
+        compose.onNodeWithText(textos.getString(R.string.error_inesperado)).assertIsDisplayed()
     }
 }

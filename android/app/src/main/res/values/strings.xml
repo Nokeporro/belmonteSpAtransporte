@@ -53,7 +53,7 @@
     <string name="error_cuenta_rechazada">Tu cuenta no fue aprobada. Contacta a Belmonte SpA.</string>
     <string name="error_no_encontrado">No encontramos este registro.</string>
     <string name="error_revisa_datos">Revisa los datos ingresados.</string>
-    <string name="error_registro_sin_respuesta">No pudimos confirmar el registro. Tu cuenta puede existir: inicia sesión o recupera tu contraseña.</string>
+    <string name="error_registro_sin_respuesta">No pudimos confirmar el registro. Tu cuenta puede existir: inicia sesión o pide una contraseña nueva a un Administrador.</string>
     <string name="error_solicitud_sin_respuesta">No pudimos confirmar el envío. Revisa «Mis solicitudes» antes de enviarla de nuevo.</string>
     <string name="error_sincronizacion">No pudimos sincronizar el cambio.</string>
     <string name="error_catalogos">No pudimos cargar los datos del formulario.</string>

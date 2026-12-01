@@ -29,7 +29,6 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
-import androidx.compose.ui.platform.LocalFocusManager
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.heading
@@ -66,11 +65,11 @@ fun ContenedorPantalla(
     // Con onDeslizar la pantalla admite «deslizar para actualizar»; actualizando indica que hay una consulta en curso.
     actualizando: Boolean = false,
     onDeslizar: (() -> Unit)? = null,
-    // Para formularios cuyo aviso de éxito pide hacer algo más: la pantalla sube sola hasta él.
-    subirAlAvisar: Boolean = false,
     contenido: @Composable ColumnScope.() -> Unit,
 ) {
     var confirmarSalida by remember { mutableStateOf(false) }
+    // Se evalúa también durante la carga, para no perder lo que se restauró.
+    val reiniciado = formularioReiniciado(modificado)
     // Captura Atrás si hay edición pendiente para pedir una decisión antes de abandonar el formulario.
     BackHandler(enabled = modificado) { confirmarSalida = true }
     if (confirmarSalida) {
@@ -100,24 +99,14 @@ fun ContenedorPantalla(
             PantallaCargando(modifier = Modifier.weight(1f))
         } else {
             val desplazamiento = rememberScrollState()
-            // Este aviso aparece arriba y se envía desde abajo: si no se ve, es fácil reenviar y duplicar el viaje.
-            LaunchedEffect(error) {
-                if (error == ErrorApp.SolicitudSinConfirmar) desplazamiento.animateScrollTo(0)
-            }
-            val foco = LocalFocusManager.current
-            LaunchedEffect(aviso) {
-                if (subirAlAvisar && aviso != null) {
-                    // Un campo con foco vuelve a desplazar la pantalla hacia él; al soltarlo se cierra el teclado.
-                    foco.clearFocus()
-                    desplazamiento.animateScrollTo(0)
-                }
-            }
+            SubirAlAvisar(desplazamiento, error, aviso, reiniciado.takeIf { it })
             val cuerpo: @Composable (Modifier) -> Unit = { modificador ->
                 Column(
                     modificador.testTag("pantalla_contenido").fillMaxWidth()
                         .verticalScroll(desplazamiento).padding(16.dp),
                     verticalArrangement = Arrangement.spacedBy(12.dp),
                 ) {
+                    if (reiniciado) AvisoFormularioReiniciado()
                     // Los errores de validación muestran sus mensajes de campo; otros fallos también pueden ofrecer Reintentar.
                     error?.let { e ->
                         val texto = if (e is ErrorApp.Validacion) e.errores.values.joinToString("\n") else e.texto()

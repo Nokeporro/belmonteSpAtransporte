@@ -40,10 +40,13 @@ import cl.belmontespa.myapplication.R
 import cl.belmontespa.myapplication.ui.theme.BelmonteTheme
 import cl.belmontespa.myapplication.ui.theme.EstilosMono
 import cl.belmontespa.myapplication.view.components.Aviso
+import cl.belmontespa.myapplication.view.components.AvisoFormularioReiniciado
 import cl.belmontespa.myapplication.view.components.BotonAncho
 import cl.belmontespa.myapplication.view.components.CampoTexto
+import cl.belmontespa.myapplication.view.components.SubirAlAvisar
 import cl.belmontespa.myapplication.view.components.TipoBoton
 import cl.belmontespa.myapplication.view.components.TonoAviso
+import cl.belmontespa.myapplication.view.components.formularioReiniciado
 import cl.belmontespa.myapplication.viewmodel.auth.LoginUiState
 import cl.belmontespa.myapplication.viewmodel.auth.LoginViewModel
 
@@ -72,6 +75,7 @@ fun LoginScreen(
         onAbordarViaje = onAbordarViaje,
         onConfirmarOtraCuenta = viewModel::confirmarOtraCuenta,
         onCancelarOtraCuenta = viewModel::cancelarOtraCuenta,
+        correoInicial = correoInicial,
     )
 }
 
@@ -87,13 +91,20 @@ fun LoginContenido(
     onAbordarViaje: () -> Unit,
     onConfirmarOtraCuenta: () -> Unit = {},
     onCancelarOtraCuenta: () -> Unit = {},
+    correoInicial: String = "",
 ) {
     var verAyudaPassword by remember { mutableStateOf(false) }
+    // El correo que llega propuesto desde otra pantalla no cuenta como escrito.
+    val reiniciado = formularioReiniciado(
+        estado.password.isNotEmpty() || (estado.correo.isNotBlank() && estado.correo != correoInicial),
+    )
+    val desplazamiento = rememberScrollState()
+    SubirAlAvisar(desplazamiento, reiniciado.takeIf { it })
     Column(
         modifier = Modifier
             .fillMaxSize()
             .statusBarsPadding()
-            .verticalScroll(rememberScrollState())
+            .verticalScroll(desplazamiento)
             .padding(horizontal = 24.dp, vertical = 16.dp),
         verticalArrangement = Arrangement.spacedBy(12.dp),
     ) {
@@ -116,6 +127,7 @@ fun LoginContenido(
         if (modoDemo) {
             Aviso(stringResource(R.string.aviso_modo_demo), TonoAviso.INFORMACION)
         }
+        if (reiniciado) AvisoFormularioReiniciado()
         CampoTexto(
             valor = estado.correo,
             onCambio = onCorreo,

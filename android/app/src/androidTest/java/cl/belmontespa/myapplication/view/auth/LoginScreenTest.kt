@@ -6,6 +6,8 @@
  */
 package cl.belmontespa.myapplication.view.auth
 
+import androidx.compose.ui.test.assertIsDisplayed
+import androidx.compose.ui.test.junit4.StateRestorationTester
 import androidx.compose.ui.test.junit4.v2.createComposeRule
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
@@ -66,5 +68,26 @@ class LoginScreenTest {
         mostrar(LoginUiState(correo = "otra@belmontespa.cl"))
 
         compose.onNodeWithText(textos.getString(R.string.aviso_pendientes_otra_cuenta)).assertDoesNotExist()
+    }
+
+    @Test
+    fun siAlRestaurarSePerdioLoEscritoLoAvisa() {
+        var actual = LoginUiState(correo = "persona@ejemplo.cl", password = "Clave12345")
+        val restauracion = StateRestorationTester(compose)
+        restauracion.setContent {
+            BelmonteTheme {
+                LoginContenido(
+                    estado = actual, modoDemo = false,
+                    onCorreo = {}, onPassword = {}, onIniciarSesion = {}, onCrearCuenta = {}, onAbordarViaje = {},
+                )
+            }
+        }
+        compose.onNodeWithText(textos.getString(R.string.aviso_formulario_reiniciado)).assertDoesNotExist()
+
+        // Android cerró la app: la pantalla se reconstruye y el ViewModel llega vacío.
+        actual = LoginUiState()
+        restauracion.emulateSavedInstanceStateRestore()
+
+        compose.onNodeWithText(textos.getString(R.string.aviso_formulario_reiniciado)).assertIsDisplayed()
     }
 }

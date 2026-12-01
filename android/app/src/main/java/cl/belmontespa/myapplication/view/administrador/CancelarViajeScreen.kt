@@ -38,6 +38,7 @@ import cl.belmontespa.myapplication.repository.vencido
 import cl.belmontespa.myapplication.ui.theme.EstilosMono
 import cl.belmontespa.myapplication.util.Formatos
 import cl.belmontespa.myapplication.view.components.Aviso
+import cl.belmontespa.myapplication.view.components.AvisoFormularioReiniciado
 import cl.belmontespa.myapplication.view.components.BarraSuperior
 import cl.belmontespa.myapplication.view.components.BotonAncho
 import cl.belmontespa.myapplication.view.components.CampoTexto
@@ -45,10 +46,12 @@ import cl.belmontespa.myapplication.view.components.EstadoChip
 import cl.belmontespa.myapplication.view.components.EtiquetaCalculada
 import cl.belmontespa.myapplication.view.components.PantallaCargando
 import cl.belmontespa.myapplication.view.components.PantallaError
+import cl.belmontespa.myapplication.view.components.SubirAlAvisar
 import cl.belmontespa.myapplication.view.components.TipoBoton
 import cl.belmontespa.myapplication.view.components.TonoAviso
 import cl.belmontespa.myapplication.view.components.estiloChip
 import cl.belmontespa.myapplication.view.components.etiqueta
+import cl.belmontespa.myapplication.view.components.formularioReiniciado
 import cl.belmontespa.myapplication.view.components.texto
 import cl.belmontespa.myapplication.viewmodel.administrador.CAMPO_MOTIVO
 import cl.belmontespa.myapplication.viewmodel.administrador.CAMPO_REEMBOLSO
@@ -107,6 +110,9 @@ fun CancelarViajeContenido(
 ) {
     val viaje = estado.viaje
     val error = estado.error
+    val reiniciado = formularioReiniciado(estado.modificado || estado.reembolsoEditado)
+    val desplazamiento = rememberScrollState()
+    SubirAlAvisar(desplazamiento, error, reiniciado.takeIf { it })
     Column(Modifier.fillMaxSize().statusBarsPadding().imePadding()) {
         BarraSuperior(
             titulo = stringResource(R.string.t06_cancelar_viaje),
@@ -123,10 +129,11 @@ fun CancelarViajeContenido(
                     .testTag("pantalla_contenido")
                     .weight(1f)
                     .fillMaxWidth()
-                    .verticalScroll(rememberScrollState())
+                    .verticalScroll(desplazamiento)
                     .padding(16.dp),
                 verticalArrangement = Arrangement.spacedBy(12.dp),
             ) {
+                if (reiniciado) AvisoFormularioReiniciado()
                 if (error != null) {
                     Aviso(error.texto(), TonoAviso.PELIGRO, Modifier.testTag("pantalla_error"))
                     if (error !is ErrorApp.Conflicto) {

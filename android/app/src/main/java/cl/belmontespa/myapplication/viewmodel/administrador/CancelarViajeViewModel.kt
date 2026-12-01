@@ -10,11 +10,13 @@ import cl.belmontespa.myapplication.model.Pago
 import cl.belmontespa.myapplication.model.Resultado
 import cl.belmontespa.myapplication.model.Retraso
 import cl.belmontespa.myapplication.model.Viaje
+import cl.belmontespa.myapplication.model.esDeRed
 import cl.belmontespa.myapplication.model.retraso
 import cl.belmontespa.myapplication.repository.PagoRepository
 import cl.belmontespa.myapplication.repository.ViajeRepository
 import cl.belmontespa.myapplication.util.Reloj
 import cl.belmontespa.myapplication.util.Validaciones
+import cl.belmontespa.myapplication.viewmodel.errorDeLectura
 import java.time.Clock
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.flow.MutableStateFlow
@@ -48,6 +50,9 @@ data class CancelarViajeUiState(
     val pideReembolso: Boolean get() = vencido && pago?.estado == EstadoPago.PAGADO
 
     val modificado: Boolean get() = !cancelado && motivo.isNotBlank()
+
+    // El reembolso se propone con el total pagado: solo cuenta como escrito si se cambió.
+    val reembolsoEditado: Boolean get() = !cancelado && reembolso.isNotBlank() && reembolso != pago?.monto?.toString()
 
     // Si el viaje dice que tiene pago pero no se pudo leer, no es seguro preparar su cancelación.
     val pagoIlegible: Boolean get() = viaje?.hashPago != null && pago == null
@@ -158,12 +163,12 @@ class CancelarViajeViewModel @JvmOverloads constructor(
         _estado.update { if (conservar) it else it.copy(cargando = true) }
         observacion = viewModelScope.launch {
             val refresco = viajes.refrescarViaje(folio)
-            if (refresco is Resultado.Fallo && refresco.error != ErrorApp.SinConexion) {
+            if (refresco is Resultado.Fallo && !refresco.error.esDeRed) {
                 _estado.update { it.copy(cargando = false, error = it.error ?: refresco.error) }
                 return@launch
             }
             viajes.observarViaje(folio)
-                .catch { _estado.update { it.copy(cargando = false, error = ErrorApp.Inesperado) } }
+                .catch { fallo -> _estado.update { it.copy(cargando = false, error = errorDeLectura(fallo)) } }
                 .collect { viaje ->
                     if (viaje == null) {
                         _estado.update { it.copy(cargando = false, error = ErrorApp.NoEncontrado) }

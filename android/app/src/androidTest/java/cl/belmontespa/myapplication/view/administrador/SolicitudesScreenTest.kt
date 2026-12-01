@@ -132,14 +132,14 @@ class SolicitudesScreenTest {
     }
 
     @Test
-    fun unErrorSinFilasOfreceReintentar() {
+    fun sinConexionNiFilasPideConectarseYOfreceReintentar() {
         var reintentos = 0
         mostrar(
             SolicitudesUiState(cargando = false, error = ErrorApp.SinConexion),
             onActualizar = { reintentos++ },
         )
 
-        compose.onNodeWithText(textos.getString(R.string.error_sin_conexion)).assertExists()
+        compose.onNodeWithText(textos.getString(R.string.error_sin_datos_guardados)).assertExists()
         compose.onNodeWithText(textos.getString(R.string.accion_reintentar)).performClick()
 
         assertEquals(1, reintentos)

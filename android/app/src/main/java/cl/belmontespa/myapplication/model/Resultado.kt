@@ -31,7 +31,25 @@ sealed interface ErrorApp {
 
     // El envío de una solicitud no respondió a tiempo: el viaje pudo quedar creado en el servidor.
     data object SolicitudSinConfirmar : ErrorApp
+
+    // El servidor no respondió dentro del plazo. No significa que falte la conexión.
+    data object TiempoAgotado : ErrorApp
+
+    // El registro no respondió a tiempo: la cuenta pudo quedar creada en el servidor.
+    data object RegistroSinConfirmar : ErrorApp
+
+    // No llegaron las opciones que llenan un formulario, por un motivo que reintentar puede resolver.
+    data object CatalogosNoDisponibles : ErrorApp
+
+    // La base del teléfono no se pudo leer o escribir.
+    data object DatosLocales : ErrorApp
+
+    // No hay conexión y tampoco hay nada guardado que mostrar.
+    data object SinDatosGuardados : ErrorApp
 }
+
+// Sin red o sin respuesta a tiempo: en ambos casos se sigue trabajando con lo guardado en el teléfono.
+val ErrorApp.esDeRed: Boolean get() = this == ErrorApp.SinConexion || this == ErrorApp.TiempoAgotado
 
 // Permite ofrecer una salida concreta, como esperar la aprobación.
 enum class MotivoSinPermiso { GENERAL, CUENTA_PENDIENTE, CUENTA_RECHAZADA }

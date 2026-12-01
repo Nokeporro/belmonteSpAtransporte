@@ -12,6 +12,7 @@ import cl.belmontespa.myapplication.model.Retraso
 import cl.belmontespa.myapplication.model.Viaje
 import cl.belmontespa.myapplication.model.arqueo
 import cl.belmontespa.myapplication.model.disponibleDesde
+import cl.belmontespa.myapplication.model.esDeRed
 import cl.belmontespa.myapplication.model.retraso
 import cl.belmontespa.myapplication.model.ventanaDeInicio
 import cl.belmontespa.myapplication.model.vigente
@@ -19,6 +20,7 @@ import cl.belmontespa.myapplication.repository.ViajeRepository
 import cl.belmontespa.myapplication.util.Reloj
 import cl.belmontespa.myapplication.util.Validaciones
 import cl.belmontespa.myapplication.viewmodel.administrador.CAMPO_MOTIVO
+import cl.belmontespa.myapplication.viewmodel.errorDeLectura
 import java.time.Clock
 import java.time.LocalDateTime
 import kotlinx.coroutines.Job
@@ -202,7 +204,7 @@ class DetalleViajeViewModel @JvmOverloads constructor(
         observacion?.cancel()
         observacion = viewModelScope.launch {
             viajes.observarViaje(folio)
-                .catch { _estado.update { it.copy(cargando = false, error = ErrorApp.Inesperado) } }
+                .catch { fallo -> _estado.update { it.copy(cargando = false, error = errorDeLectura(fallo)) } }
                 .collect { viaje ->
                     if (viaje == null) {
                         _estado.update {
@@ -213,7 +215,7 @@ class DetalleViajeViewModel @JvmOverloads constructor(
                     } else {
                         _estado.update { actual ->
                             val sincronizado = actual.viaje?.cambioPendiente?.enConflicto == false && viaje.cambioPendiente?.enConflicto != false
-                            val base = if (sincronizado && actual.error == ErrorApp.SinConexion) actual.copy(error = null, sinConexion = false) else actual
+                            val base = if (sincronizado && actual.error?.esDeRed == true) actual.copy(error = null, sinConexion = false) else actual
                             base.copy(cargando = false).derivado(viaje)
                         }
                     }
@@ -241,7 +243,7 @@ class DetalleViajeViewModel @JvmOverloads constructor(
             refrescosEnCurso--
             _estado.update { it.copy(actualizando = refrescosEnCurso > 0) }
             if (resultado is Resultado.Fallo) {
-                _estado.update { it.copy(cargando = false, error = resultado.error, sinConexion = resultado.error == ErrorApp.SinConexion) }
+                _estado.update { it.copy(cargando = false, error = resultado.error, sinConexion = resultado.error.esDeRed) }
             } else {
                 val ausente = _estado.value.viaje == null && viajes.observarViaje(folio).catch { }.firstOrNull() == null
                 _estado.update {

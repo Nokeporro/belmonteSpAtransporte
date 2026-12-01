@@ -32,6 +32,7 @@ import cl.belmontespa.myapplication.model.EstadoViaje
 import cl.belmontespa.myapplication.model.Inicio
 import cl.belmontespa.myapplication.model.arqueo
 import cl.belmontespa.myapplication.model.disponibleDesde
+import cl.belmontespa.myapplication.model.esDeRed
 import cl.belmontespa.myapplication.model.retraso
 import cl.belmontespa.myapplication.navigation.PantallaDemo
 import cl.belmontespa.myapplication.ui.theme.EstilosMono
@@ -46,12 +47,14 @@ import cl.belmontespa.myapplication.view.components.DeslizarParaActualizar
 import cl.belmontespa.myapplication.view.components.EstadoChip
 import cl.belmontespa.myapplication.view.components.PantallaCargando
 import cl.belmontespa.myapplication.view.components.PantallaError
+import cl.belmontespa.myapplication.view.components.SubirAlAvisar
 import cl.belmontespa.myapplication.view.components.TipoBoton
 import cl.belmontespa.myapplication.view.components.TonoAviso
 import cl.belmontespa.myapplication.view.components.VerMapaViaje
 import cl.belmontespa.myapplication.view.components.estiloChip
 import cl.belmontespa.myapplication.view.components.etiqueta
 import cl.belmontespa.myapplication.view.components.etiquetaCalculada
+import cl.belmontespa.myapplication.view.components.sinNadaGuardado
 import cl.belmontespa.myapplication.view.components.texto
 import cl.belmontespa.myapplication.viewmodel.administrador.CAMPO_MOTIVO
 import cl.belmontespa.myapplication.viewmodel.conductor.DetalleViajeUiState
@@ -109,24 +112,26 @@ fun DetalleViajeContenido(
 ) {
     val viaje = estado.viaje
     val error = estado.error
+    val desplazamiento = rememberScrollState()
+    SubirAlAvisar(desplazamiento, error)
     Column(Modifier.fillMaxSize().statusBarsPadding()) {
         BarraSuperior(titulo = stringResource(R.string.detalle_viaje_titulo, folio), onVolver = onVolver)
         when {
             estado.cargando || estado.rechazado -> PantallaCargando()
             viaje == null -> Box(Modifier.testTag("pantalla_error")) {
-                PantallaError(texto = (error ?: ErrorApp.NoEncontrado).texto(), onReintentar = onActualizar)
+                PantallaError(texto = (error?.sinNadaGuardado() ?: ErrorApp.NoEncontrado).texto(), onReintentar = onActualizar)
             }
             else -> DeslizarParaActualizar(estado.actualizando, onActualizar, Modifier.weight(1f).fillMaxWidth()) {
                 Column(
                     modifier = Modifier
                         .testTag("pantalla_contenido")
                         .fillMaxSize()
-                        .verticalScroll(rememberScrollState())
+                        .verticalScroll(desplazamiento)
                         .padding(16.dp),
                     verticalArrangement = Arrangement.spacedBy(12.dp),
                 ) {
                     if (error != null) {
-                        if (!(error is ErrorApp.SinConexion && estado.bannerSinConexion)) {
+                        if (!(error.esDeRed && estado.bannerSinConexion)) {
                             Aviso(error.texto(), TonoAviso.PELIGRO, Modifier.testTag("pantalla_error"))
                         }
                         if (error !is ErrorApp.Conflicto) {
