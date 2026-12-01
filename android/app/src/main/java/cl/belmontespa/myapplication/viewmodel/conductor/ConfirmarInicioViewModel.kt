@@ -10,6 +10,7 @@ import cl.belmontespa.myapplication.model.Resultado
 import cl.belmontespa.myapplication.model.Viaje
 import cl.belmontespa.myapplication.model.arqueo
 import cl.belmontespa.myapplication.model.disponibleDesde
+import cl.belmontespa.myapplication.model.esSinAcceso
 import cl.belmontespa.myapplication.model.ventanaDeInicio
 import cl.belmontespa.myapplication.model.vigente
 import cl.belmontespa.myapplication.repository.ViajeRepository
@@ -33,6 +34,8 @@ data class ConfirmarInicioUiState(
     val inicio: Inicio = Inicio.NO_APLICA,
     val enviando: Boolean = false,
     val error: ErrorApp? = null,
+    // Se llena solo cuando la consulta del viaje responde 403 o 404: la pantalla debe volver a su lista.
+    val sinAcceso: ErrorApp? = null,
     val iniciado: Boolean = false,
 ) {
     val puedeIniciar: Boolean get() = inicio == Inicio.HABILITADO && !enviando && !iniciado
@@ -118,7 +121,14 @@ class ConfirmarInicioViewModel @JvmOverloads constructor(
         val folio = folio ?: return
         viewModelScope.launch {
             val resultado = viajes.refrescarViaje(folio)
-            if (resultado is Resultado.Fallo) _estado.update { it.copy(cargando = false, error = resultado.error) }
+            if (resultado is Resultado.Fallo) {
+                _estado.update {
+                    it.copy(
+                        cargando = false, error = resultado.error,
+                        sinAcceso = resultado.error.takeIf { error -> error.esSinAcceso },
+                    )
+                }
+            }
         }
     }
 

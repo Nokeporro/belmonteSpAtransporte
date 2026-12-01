@@ -83,6 +83,42 @@ class DetalleViajeViewModelTest {
     )
 
     @Test
+    fun un403OUn404AlPedirElViajePidenVolverALaLista() {
+        for (rechazo in listOf(ErrorApp.SinPermiso(), ErrorApp.NoEncontrado)) {
+            viajes.viaje.value = viaje()
+            viajes.resultadoRefresco = Resultado.Fallo(rechazo)
+
+            val vm = crear()
+
+            assertEquals(rechazo, vm.estado.value.sinAcceso)
+        }
+    }
+
+    @Test
+    fun sinRedNiTiempoAgotadoNoPidenVolverALaLista() {
+        for (fallo in listOf(ErrorApp.SinConexion, ErrorApp.TiempoAgotado, ErrorApp.Inesperado)) {
+            viajes.viaje.value = viaje()
+            viajes.resultadoRefresco = Resultado.Fallo(fallo)
+
+            assertNull(crear().estado.value.sinAcceso)
+        }
+    }
+
+    // Un 403 al iniciar o finalizar no es la consulta del viaje: la pantalla muestra el error y se queda.
+    @Test
+    fun unSinPermisoDeUnaAccionNoPideVolverALaLista() {
+        viajes.viaje.value = viaje(estado = EstadoViaje.EN_CURSO)
+        val vm = crear()
+        viajes.respuestaEstado = { Resultado.Fallo(ErrorApp.SinPermiso()) }
+
+        vm.pedirFinalizar()
+        vm.confirmarFinalizar()
+
+        assertEquals(ErrorApp.SinPermiso(), vm.estado.value.error)
+        assertNull(vm.estado.value.sinAcceso)
+    }
+
+    @Test
     fun cargaElViajeYPideSuRefresco() {
         viajes.viaje.value = viaje()
 

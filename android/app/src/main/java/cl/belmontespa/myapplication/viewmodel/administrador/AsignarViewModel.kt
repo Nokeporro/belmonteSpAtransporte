@@ -12,6 +12,7 @@ import cl.belmontespa.myapplication.model.Resultado
 import cl.belmontespa.myapplication.model.Viaje
 import cl.belmontespa.myapplication.model.asignable
 import cl.belmontespa.myapplication.model.esDeRed
+import cl.belmontespa.myapplication.model.esSinAcceso
 import cl.belmontespa.myapplication.repository.FlotaRepository
 import cl.belmontespa.myapplication.repository.ViajeRepository
 import cl.belmontespa.myapplication.util.Reloj
@@ -57,6 +58,8 @@ data class AsignarUiState(
     val vehiculoElegido: String? = null,
     val enviando: Boolean = false,
     val error: ErrorApp? = null,
+    // Se llena solo cuando la consulta del viaje responde 403 o 404: la pantalla debe volver a su lista.
+    val sinAcceso: ErrorApp? = null,
     val asignado: Boolean = false,
 ) {
     val conductor: ConductorOpcion? get() = conductores.firstOrNull { it.correo == conductorElegido }
@@ -150,7 +153,12 @@ class AsignarViewModel @JvmOverloads constructor(
         observacion = viewModelScope.launch {
             val refresco = viajes.refrescarViaje(folio)
             if (refresco is Resultado.Fallo && !refresco.error.esDeRed) {
-                _estado.update { it.copy(cargando = false, error = it.error ?: refresco.error) }
+                _estado.update {
+                    it.copy(
+                        cargando = false, error = it.error ?: refresco.error,
+                        sinAcceso = refresco.error.takeIf { error -> error.esSinAcceso },
+                    )
+                }
                 return@launch
             }
             when (val lista = flota.listarConductores()) {

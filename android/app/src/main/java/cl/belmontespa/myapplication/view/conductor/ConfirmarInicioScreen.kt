@@ -48,12 +48,15 @@ import cl.belmontespa.myapplication.viewmodel.conductor.ConfirmarInicioViewModel
 fun ConfirmarInicioScreen(
     folio: String,
     onVolver: () -> Unit,
+    onSinAcceso: (ErrorApp) -> Unit,
     viewModel: ConfirmarInicioViewModel = viewModel(),
 ) {
     // Observa el estado mientras la pantalla está activa; Compose vuelve a dibujar lo que cambió.
     val estado by viewModel.estado.collectAsStateWithLifecycle()
     // Carga al entrar o cambiar de registro, sin repetir la consulta por cada redibujado.
     LaunchedEffect(folio) { viewModel.cargar(folio) }
+    // Si el viaje ya no es de esta cuenta o ya no existe, no hay nada que mostrar: se vuelve a la lista.
+    LaunchedEffect(estado.sinAcceso) { estado.sinAcceso?.let(onSinAcceso) }
     // Atiende el resultado como una acción de navegación, fuera del dibujo de los componentes.
     LaunchedEffect(estado.iniciado) { if (estado.iniciado) onVolver() }
     // Al volver a la app recalcula datos que dependen de la hora o que pudieron cambiar afuera.

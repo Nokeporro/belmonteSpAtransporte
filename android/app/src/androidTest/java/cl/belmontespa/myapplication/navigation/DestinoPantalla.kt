@@ -10,6 +10,7 @@ import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.testTag
+import cl.belmontespa.myapplication.model.ErrorApp
 import cl.belmontespa.myapplication.view.abordaje.AbordadoScreen
 import cl.belmontespa.myapplication.view.abordaje.AbordarScreen
 import cl.belmontespa.myapplication.view.abordaje.ConfirmarAbordajeScreen
@@ -52,6 +53,7 @@ fun DestinoPantalla(
     onVolver: () -> Unit,
     onCerrarSesion: () -> Unit,
     raiz: Boolean = false,
+    onSinAcceso: (ErrorApp) -> Unit = {},
 ) {
     // Varias variantes comparten pantalla real y cambian solo argumentos o avisos.
     when (pantalla) {
@@ -69,10 +71,10 @@ fun DestinoPantalla(
         PantallaDemo.SOLICITUDES -> SolicitudesScreen(onNavegar = onNavegar)
         PantallaDemo.MIS_VIAJES -> MisViajesScreen(onNavegar = onNavegar)
         PantallaDemo.DETALLE_VIAJE, PantallaDemo.ANTES_VENTANA -> DetalleViajeScreen(
-            folio = referencia, onNavegar = onNavegar, onVolver = onVolver,
+            folio = referencia, onNavegar = onNavegar, onVolver = onVolver, onSinAcceso = onSinAcceso,
         )
         PantallaDemo.INICIO -> InicioScreen()
-        PantallaDemo.CONFIRMAR_INICIO -> ConfirmarInicioScreen(folio = referencia, onVolver = onVolver)
+        PantallaDemo.CONFIRMAR_INICIO -> ConfirmarInicioScreen(folio = referencia, onVolver = onVolver, onSinAcceso = onSinAcceso)
         PantallaDemo.ABORDAR, PantallaDemo.ESCANEAR -> AbordarScreen(
             pantalla = pantalla, onNavegar = onNavegar, onVolver = onVolver,
         )
@@ -80,8 +82,8 @@ fun DestinoPantalla(
             argumento = referencia, onNavegar = onNavegar, onVolver = onVolver,
         )
         PantallaDemo.ABORDADO -> AbordadoScreen(hora = referencia, onNavegar = onNavegar, onVolver = onVolver)
-        PantallaDemo.ASIGNAR -> AsignarScreen(folio = referencia, onNavegar = onNavegar, onVolver = onVolver)
-        PantallaDemo.CANCELAR_VIAJE -> CancelarViajeScreen(folio = referencia, onNavegar = onNavegar, onVolver = onVolver)
+        PantallaDemo.ASIGNAR -> AsignarScreen(folio = referencia, onNavegar = onNavegar, onVolver = onVolver, onSinAcceso = onSinAcceso)
+        PantallaDemo.CANCELAR_VIAJE -> CancelarViajeScreen(folio = referencia, onNavegar = onNavegar, onVolver = onVolver, onSinAcceso = onSinAcceso)
         PantallaDemo.REGISTRO -> RegistroScreen(onNavegar = onNavegar, onVolver = onVolver)
         PantallaDemo.RESTABLECER -> RestablecerPasswordScreen(onVolver = onVolver)
         PantallaDemo.CAMBIAR_PASSWORD -> CambiarPasswordScreen(onVolver = onVolver)
@@ -92,7 +94,7 @@ fun DestinoPantalla(
         PantallaDemo.MIS_SOLICITUDES -> MisSolicitudesScreen(onNavegar = onNavegar)
         PantallaDemo.NUEVA_SOLICITUD -> NuevaSolicitudScreen(onNavegar = onNavegar, onVolver = onVolver)
         PantallaDemo.DETALLE_SOLICITUD, PantallaDemo.SOLICITUD_SIN_PASAJEROS -> DetalleSolicitudScreen(
-            pantalla = pantalla, folio = referencia, onNavegar = onNavegar, onVolver = onVolver,
+            pantalla = pantalla, folio = referencia, onNavegar = onNavegar, onVolver = onVolver, onSinAcceso = onSinAcceso,
         )
         PantallaDemo.AGREGAR_PASAJERO -> AgregarPasajeroScreen(folio = referencia, onNavegar = onNavegar, onVolver = onVolver)
         PantallaDemo.CONFIRMAR_CANCELACION -> ConfirmarCancelacionScreen(
@@ -103,7 +105,7 @@ fun DestinoPantalla(
         )
         PantallaDemo.CUENTAS_PENDIENTES -> CuentasPendientesScreen(onVolver = onVolver)
         PantallaDemo.DETALLE_ADMIN, PantallaDemo.SIN_PASAJEROS_ADMIN -> DetalleSolicitudAdminScreen(
-            pantalla = pantalla, folio = referencia, onNavegar = onNavegar, onVolver = onVolver,
+            pantalla = pantalla, folio = referencia, onNavegar = onNavegar, onVolver = onVolver, onSinAcceso = onSinAcceso,
         )
         PantallaDemo.CONDUCTORES -> ConductoresScreen(onNavegar = onNavegar)
         PantallaDemo.REGISTRAR_CONDUCTOR -> RegistrarConductorScreen(onNavegar = onNavegar, onVolver = onVolver)

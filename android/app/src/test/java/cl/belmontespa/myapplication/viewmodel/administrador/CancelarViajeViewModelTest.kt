@@ -85,6 +85,24 @@ class CancelarViajeViewModelTest {
     }
 
     @Test
+    fun un403OUn404AlPedirElViajePidenVolverALaLista() {
+        for (rechazo in listOf(ErrorApp.SinPermiso(), ErrorApp.NoEncontrado)) {
+            viajes.falloRefresco = rechazo
+
+            assertEquals(rechazo, escenario().estado.value.sinAcceso)
+        }
+    }
+
+    @Test
+    fun sinRedNiTiempoAgotadoNoPidenVolverALaLista() {
+        for (fallo in listOf(ErrorApp.SinConexion, ErrorApp.TiempoAgotado, ErrorApp.Inesperado)) {
+            viajes.falloRefresco = fallo
+
+            assertNull(escenario().estado.value.sinAcceso)
+        }
+    }
+
+    @Test
     fun cargaElViajeYSuPagoYPrecargaElTotalDelReembolso() {
         val vm = escenario()
 

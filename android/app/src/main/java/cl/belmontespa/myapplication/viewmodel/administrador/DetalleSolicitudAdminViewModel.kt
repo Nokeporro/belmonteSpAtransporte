@@ -30,6 +30,8 @@ data class DetalleSolicitudAdminUiState(
     val pago: Pago? = null,
     val cargando: Boolean = true,
     val error: ErrorApp? = null,
+    // Se llena solo cuando la consulta del viaje responde 403 o 404: la pantalla debe volver a su lista.
+    val sinAcceso: ErrorApp? = null,
     // Hay una consulta al servidor sin responder; mantiene visible el indicador de deslizar.
     val actualizando: Boolean = false,
 )
@@ -99,7 +101,7 @@ class DetalleSolicitudAdminViewModel @JvmOverloads constructor(
         if (fallo is ErrorApp.SinPermiso || fallo == ErrorApp.NoEncontrado) {
             // Sin acceso o sin registro no se muestra lo guardado, aunque siguiera en el teléfono.
             observacion?.cancel()
-            _estado.value = DetalleSolicitudAdminUiState(cargando = false, error = fallo)
+            _estado.value = DetalleSolicitudAdminUiState(cargando = false, error = fallo, sinAcceso = fallo)
             return@launch
         }
         // Una consulta correcta que no deja el viaje en el teléfono significa que no existe.

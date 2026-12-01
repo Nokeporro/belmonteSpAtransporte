@@ -48,6 +48,9 @@ sealed interface ErrorApp {
     data object SinDatosGuardados : ErrorApp
 }
 
+// Un 403 o un 404 al pedir un viaje: ya no es de esta cuenta o ya no existe, y su pantalla no tiene más que mostrar.
+val ErrorApp.esSinAcceso: Boolean get() = this is ErrorApp.SinPermiso || this == ErrorApp.NoEncontrado
+
 // Sin red o sin respuesta a tiempo: en ambos casos se sigue trabajando con lo guardado en el teléfono.
 val ErrorApp.esDeRed: Boolean get() = this == ErrorApp.SinConexion || this == ErrorApp.TiempoAgotado
 

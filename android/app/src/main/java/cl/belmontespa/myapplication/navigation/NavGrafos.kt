@@ -16,6 +16,7 @@ import androidx.navigation.compose.composable
 import androidx.navigation.compose.navigation
 import androidx.navigation.navArgument
 import cl.belmontespa.myapplication.R
+import cl.belmontespa.myapplication.model.ErrorApp
 import cl.belmontespa.myapplication.model.EstadoSesion
 import cl.belmontespa.myapplication.view.abordaje.AbordadoScreen
 import cl.belmontespa.myapplication.view.abordaje.AbordarScreen
@@ -61,6 +62,8 @@ class AccionesNav(
     val navegar: (PantallaDemo, String) -> Unit,
     val volver: () -> Unit,
     val cerrarSesion: () -> Unit,
+    // Vuelve a la lista del rol cuando un viaje ya no es accesible, con el aviso del motivo.
+    val sinAcceso: (ErrorApp) -> Unit,
 )
 
 // Declara el parámetro opcional id que usan folios, correos, patentes y otros datos de las rutas.
@@ -161,11 +164,15 @@ fun NavGraphBuilder.grafoSolicitante(a: AccionesNav) {
     }
     pantalla(PantallaDemo.NUEVA_SOLICITUD, a) { NuevaSolicitudScreen(onNavegar = a.navegar, onVolver = a.volver) }
     pantalla(PantallaDemo.DETALLE_SOLICITUD, a) { id ->
-        DetalleSolicitudScreen(pantalla = PantallaDemo.DETALLE_SOLICITUD, folio = id, onNavegar = a.navegar, onVolver = a.volver)
+        DetalleSolicitudScreen(
+            pantalla = PantallaDemo.DETALLE_SOLICITUD, folio = id, onNavegar = a.navegar, onVolver = a.volver,
+            onSinAcceso = a.sinAcceso,
+        )
     }
     pantalla(PantallaDemo.SOLICITUD_SIN_PASAJEROS, a) { id ->
         DetalleSolicitudScreen(
             pantalla = PantallaDemo.SOLICITUD_SIN_PASAJEROS, folio = id, onNavegar = a.navegar, onVolver = a.volver,
+            onSinAcceso = a.sinAcceso,
         )
     }
     pantalla(PantallaDemo.AGREGAR_PASAJERO, a) { id ->
@@ -194,17 +201,21 @@ fun NavGraphBuilder.grafoAdministrador(a: AccionesNav) {
     }
     pantalla(PantallaDemo.CUENTAS_PENDIENTES, a) { CuentasPendientesScreen(onVolver = a.volver) }
     pantalla(PantallaDemo.DETALLE_ADMIN, a) { id ->
-        DetalleSolicitudAdminScreen(pantalla = PantallaDemo.DETALLE_ADMIN, folio = id, onNavegar = a.navegar, onVolver = a.volver)
+        DetalleSolicitudAdminScreen(
+            pantalla = PantallaDemo.DETALLE_ADMIN, folio = id, onNavegar = a.navegar, onVolver = a.volver,
+            onSinAcceso = a.sinAcceso,
+        )
     }
     pantalla(PantallaDemo.SIN_PASAJEROS_ADMIN, a) { id ->
         DetalleSolicitudAdminScreen(
             pantalla = PantallaDemo.SIN_PASAJEROS_ADMIN, folio = id, onNavegar = a.navegar, onVolver = a.volver,
+            onSinAcceso = a.sinAcceso,
         )
     }
     pantalla(PantallaDemo.CANCELAR_VIAJE, a) { id ->
-        CancelarViajeScreen(folio = id, onNavegar = a.navegar, onVolver = a.volver)
+        CancelarViajeScreen(folio = id, onNavegar = a.navegar, onVolver = a.volver, onSinAcceso = a.sinAcceso)
     }
-    pantalla(PantallaDemo.ASIGNAR, a) { id -> AsignarScreen(folio = id, onNavegar = a.navegar, onVolver = a.volver) }
+    pantalla(PantallaDemo.ASIGNAR, a) { id -> AsignarScreen(folio = id, onNavegar = a.navegar, onVolver = a.volver, onSinAcceso = a.sinAcceso) }
     pantalla(PantallaDemo.REGISTRAR_CONDUCTOR, a) {
         RegistrarConductorScreen(onNavegar = a.navegar, onVolver = a.volver)
     }
@@ -237,10 +248,10 @@ fun NavGraphBuilder.grafoConductor(a: AccionesNav) {
         }
     }
     pantalla(PantallaDemo.DETALLE_VIAJE, a) { id ->
-        DetalleViajeScreen(folio = id, onNavegar = a.navegar, onVolver = a.volver)
+        DetalleViajeScreen(folio = id, onNavegar = a.navegar, onVolver = a.volver, onSinAcceso = a.sinAcceso)
     }
     pantalla(PantallaDemo.ANTES_VENTANA, a) { id ->
-        DetalleViajeScreen(folio = id, onNavegar = a.navegar, onVolver = a.volver)
+        DetalleViajeScreen(folio = id, onNavegar = a.navegar, onVolver = a.volver, onSinAcceso = a.sinAcceso)
     }
-    pantalla(PantallaDemo.CONFIRMAR_INICIO, a) { id -> ConfirmarInicioScreen(folio = id, onVolver = a.volver) }
+    pantalla(PantallaDemo.CONFIRMAR_INICIO, a) { id -> ConfirmarInicioScreen(folio = id, onVolver = a.volver, onSinAcceso = a.sinAcceso) }
 }

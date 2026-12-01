@@ -76,6 +76,26 @@ class ConfirmarInicioViewModelTest {
     )
 
     @Test
+    fun un403OUn404AlPedirElViajePidenVolverALaLista() {
+        for (rechazo in listOf(ErrorApp.SinPermiso(), ErrorApp.NoEncontrado)) {
+            viajes.viaje.value = viaje()
+            viajes.resultadoRefresco = Resultado.Fallo(rechazo)
+
+            assertEquals(rechazo, crear().estado.value.sinAcceso)
+        }
+    }
+
+    @Test
+    fun sinRedNiTiempoAgotadoNoPidenVolverALaLista() {
+        for (fallo in listOf(ErrorApp.SinConexion, ErrorApp.TiempoAgotado, ErrorApp.Inesperado)) {
+            viajes.viaje.value = viaje()
+            viajes.resultadoRefresco = Resultado.Fallo(fallo)
+
+            assertNull(crear().estado.value.sinAcceso)
+        }
+    }
+
+    @Test
     fun cargaElViajeYPideSuRefresco() {
         viajes.viaje.value = viaje()
 

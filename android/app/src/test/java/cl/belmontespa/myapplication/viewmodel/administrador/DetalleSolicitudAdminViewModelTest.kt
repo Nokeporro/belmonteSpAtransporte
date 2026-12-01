@@ -44,6 +44,24 @@ class DetalleSolicitudAdminViewModelTest {
     @After fun cerrar() { Dispatchers.resetMain() }
 
     // El caso usa corrutinas y un reloj de pruebas para controlar las esperas sin bloquear tiempo real.
+    @Test fun un403OUn404AlPedirElViajePidenVolverALaLista() = runTest(dispatcher) {
+        vm.cargar(repos.viajeActual.value!!.folio); runCurrent()
+        for (rechazo in listOf(ErrorApp.SinPermiso(), ErrorApp.NoEncontrado)) {
+            repos.errorRefrescoViaje = rechazo
+            vm.reintentar(); runCurrent()
+            assertEquals(rechazo, vm.estado.value.sinAcceso)
+        }
+    }
+
+    @Test fun sinRedNiTiempoAgotadoNoPidenVolverALaLista() = runTest(dispatcher) {
+        vm.cargar(repos.viajeActual.value!!.folio); runCurrent()
+        for (fallo in listOf(ErrorApp.SinConexion, ErrorApp.TiempoAgotado, ErrorApp.Inesperado)) {
+            repos.errorRefrescoViaje = fallo
+            vm.reintentar(); runCurrent()
+            assertNull(vm.estado.value.sinAcceso)
+        }
+    }
+
     @Test fun abrirYReintentarConsultanElServidorYSinConexionConservanElDetalle() = runTest(dispatcher) {
         val folio = repos.viajeActual.value!!.folio
         // Ejecuta las tareas pendientes de este instante del reloj de prueba, para poder revisar el resultado.

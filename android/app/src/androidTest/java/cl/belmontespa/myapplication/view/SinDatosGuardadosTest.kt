@@ -115,7 +115,7 @@ class SinDatosGuardadosTest {
             BelmonteTheme {
                 DetalleSolicitudScreen(
                     pantalla = PantallaDemo.DETALLE_SOLICITUD, folio = "TR-1038",
-                    onNavegar = { _, _ -> }, onVolver = {}, viewModel = viewModel,
+                    onNavegar = { _, _ -> }, onVolver = {}, onSinAcceso = {}, viewModel = viewModel,
                 )
             }
         }
@@ -131,7 +131,7 @@ class SinDatosGuardadosTest {
             BelmonteTheme {
                 DetalleSolicitudAdminScreen(
                     pantalla = PantallaDemo.DETALLE_ADMIN, folio = "TR-1038",
-                    onNavegar = { _, _ -> }, onVolver = {}, viewModel = viewModel,
+                    onNavegar = { _, _ -> }, onVolver = {}, onSinAcceso = {}, viewModel = viewModel,
                 )
             }
         }

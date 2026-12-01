@@ -22,9 +22,9 @@ La cola sale de la auditoría del 30-11 sobre `5b7b5a4` (código, pruebas y emul
 
 ## Margen hasta el congelamiento
 
-Las estimaciones son gruesas y no están medidas; incluyen apoyo de IA. Lo pendiente (C12, C14 y
-C15) suma una hora y 15 minutos estimada, y a las 14:40 del 01-12 quedaban unas 3 horas y 20
-minutos hasta el congelamiento, sin contar pausas. La mayoría de lo hecho tomó menos de lo
+Las estimaciones son gruesas y no están medidas; incluyen apoyo de IA. Lo pendiente (C14 y C15)
+suma 30 minutos estimados, y a las 16:30 del 01-12 quedaba una hora y media hasta el
+congelamiento, sin contar pausas. La mayoría de lo hecho tomó menos de lo
 estimado, pero **no se promete que entre todo**.
 
 ## Cola
@@ -46,7 +46,7 @@ estimación mayor y terminar a las 18:00.
 | C09 | [Catálogos al iniciar sesión](#c09-catálogos-al-iniciar-sesión) | P3 | Sesión | 45 min | — | Hecho |
 | C10 | [Tipografía y botón de envío](#c10-tipografía-y-botón-de-envío) | P3 | Textos y tema | 30 min | — | Hecho |
 | C11 | [Log de errores de la base](#c11-log-de-errores-de-la-base) | P3 | RNF08 | 15 min | — | Hecho |
-| C12 | [Volver a la lista sin acceso al viaje](#c12-volver-a-la-lista-sin-acceso-al-viaje) | P3 | RF07 | 45 min | 17:15 | Pendiente |
+| C12 | [Volver a la lista sin acceso al viaje](#c12-volver-a-la-lista-sin-acceso-al-viaje) | P3 | RF07 | 45 min | — | Hecho |
 | C13 | [Formularios con el teclado abierto](#c13-formularios-con-el-teclado-abierto) | P2 | Accesibilidad | 30 min | — | Hecho |
 | C14 | [Barra de estado en el mapa](#c14-barra-de-estado-en-el-mapa) | P3 | Accesibilidad | 15 min | 17:45 | Pendiente |
 | C15 | [Barra inferior con texto al 200 %](#c15-barra-inferior-con-texto-al-200-) | P3 | Accesibilidad | 15 min | 17:45 | Pendiente |
@@ -256,8 +256,8 @@ recibe una que vence a las 24 h y debe cambiarla (reproducido en el emulador).
 
 - [ ] En `android/`: `./gradlew testDebugUnitTest` y después
   `./gradlew lintDebug assembleDebug assembleDemo`.
-- [ ] Instrumentadas en el emulador ([Cómo verificar](#cómo-verificar)). Referencia tras C10:
-  544 JVM y 347 instrumentadas (341 pasan y 6 se omiten); el número cambia con cada ajuste.
+- [ ] Instrumentadas en el emulador ([Cómo verificar](#cómo-verificar)). Referencia tras C12:
+  557 JVM y 351 instrumentadas (345 pasan y 6 se omiten); el número cambia con cada ajuste.
 - [ ] Backend: `./gradlew test` con la MariaDB del compose levantada por ti, o CI en verde tras el
   push. Referencia tras C11: 356 pruebas.
 
@@ -288,7 +288,7 @@ recibe una que vence a las 24 h y debe cambiarla (reproducido en el emulador).
 ## Estado por historia
 
 **Hecha:** no se detectó una desviación en sus criterios propios (en Android se revisó por
-muestreo). Los incumplimientos generales que quedan (C12, C14 y C15) también tocan historias
+muestreo). Los incumplimientos generales que quedan (C14 y C15) también tocan historias
 hechas.
 
 | HU | RF | SP | Historia | Estado | Pendiente |
@@ -435,6 +435,19 @@ en C06.
     intermitente desde antes de C08 (2 de 10 con ese código; 4 y 5 de 10 en dos tandas con el
     actual, con y sin C09). Comprobaba la visibilidad mientras la ventana aún se ajustaba, con el
     aviso ya en su lugar. Ahora espera hasta 5 s, sin desplazar, y pasó 20 de 20.
+  - C12: un 403 o un 404 al pedir un viaje devuelve a la lista del rol, con el aviso «No tienes
+    permiso para ver esto.» o «No encontramos este registro.», y retira del historial el detalle y
+    los formularios abiertos sobre él, de modo que «Atrás» no vuelve. Vale para las seis pantallas
+    que piden el viaje: los tres detalles, Confirmar inicio, Asignar y Cancelar viaje. Un 403 de otra
+    acción, como iniciar o finalizar, no saca de la pantalla. El aviso no lo pedía el README: es una
+    decisión de esta implementación. Pasan 557 JVM y 345 de 351 instrumentadas (6 omitidas); lint sin
+    errores y compilan `debug`, `demo` y `release` sin firma. Antes del cambio fallaban las 6 JVM y
+    las 4 instrumentadas de la app completa (`SinAccesoAlViajeTest`, con servidor simulado). En
+    `debug`, contra el backend: con su viaje abierto, el Conductor lo vio reasignado por la API a otro
+    conductor, el servidor respondió 403 al deslizar y la app volvió a «Mis viajes»; en el
+    Administrador (404) y el Solicitante (403), con el intermediario, también, y «Atrás» salió de la
+    app. **No cambia:** si el viaje se borra por la cola de envíos mientras se mira su detalle, la
+    pantalla muestra «No encontramos este registro.» y solo al reintentar vuelve a la lista.
   - C10: «Nueva solicitud» tiene el botón «Enviar solicitud», con texto propio. Van en IBM Plex
     Mono el folio en «Mis solicitudes»; la patente en la lista de vehículos y en las
     habilitaciones; el folio dentro de «Viaje TR-…», «¿Iniciar el viaje TR-…?», «Mapa del viaje
@@ -472,7 +485,7 @@ en C06.
 | **El Anexo exige abrir apps de navegación** con *Intents*, con Google Maps y/o Waze y rutas con tráfico (§3.3 y §3.4). La app ya no lo hace; el README lo declara en [Limitaciones aceptadas](README.md#limitaciones-aceptadas). | Consultarlo con quien evalúa. Si hay que deshacerlo, no revertir `770efb8` completo, porque también trae el README y este backlog: recuperar solo sus cambios de `android/` y `backend/`. |
 | **Evaluación individual:** habrá que explicar y modificar todo el Android, incluidas partes que escribió el otro integrante, como el mapa. | Reservar tiempo para leer `view/components/MapaViaje.kt` y `mapa/RecorridoMapa.kt`. |
 | **Zona horaria del anfitrión:** en UTC fallan pruebas, porque parte de la validación de `fhAgenda` usa la zona de la JVM. | Fijar `TZ=America/Santiago` al arrancar el backend, como hace el CI. |
-| **Sin probar:** API 26 y 36, TalkBack y QR con cámara. Contra el backend solo se recorrieron por la interfaz el login de los tres roles, la creación de solicitudes (también sin respuesta), la actualización de listas y detalles de viaje, las contraseñas (restablecer, registrar Administrador y cambiar la propia), registrar una cuenta (con la respuesta retenida), aprobar una cuenta, asignar, anular un pago e iniciar un viaje; no reasignar, rechazar, cancelar desde su pantalla, registrar un pago, marcarlo pagado ni finalizar. | Cubrir lo posible en E03 y declarar el resto. |
+| **Sin probar:** API 26 y 36, TalkBack y QR con cámara. Contra el backend solo se recorrieron por la interfaz el login de los tres roles, la creación de solicitudes (también sin respuesta), la actualización de listas y detalles de viaje, las contraseñas (restablecer, registrar Administrador y cambiar la propia), registrar una cuenta (con la respuesta retenida), aprobar una cuenta, asignar, anular un pago, iniciar un viaje y volver a la lista sin acceso al viaje (reasignado desde la API; no se reasignó desde su pantalla); no rechazar, cancelar desde su pantalla, registrar un pago, marcarlo pagado ni finalizar. | Cubrir lo posible en E03 y declarar el resto. |
 | **Comuna en el Gran Santiago:** Nominatim suele poner «Santiago» en `city`. La regla con `suburb` corrigió los casos vistos (Las Condes, Vitacura y Maipú, con pocas direcciones). Si no viene `suburb`, queda «Santiago» **sin aviso**. | Revisar la comuna al probar direcciones reales; la lista de resultados la muestra antes de elegir. |
 | **V6 y V7 no se pueden deshacer:** borran columnas. La base `belmonte`, que sigue en la versión 5, recibirá ambas la próxima vez que el backend arranque contra ella (es la base por defecto). | Respaldarla antes si sus datos importan. |
 | **Muestreo:** la auditoría dio HU03 por hecha sin estarlo. Otras historias de Android marcadas como hechas se revisaron igual. | Recorrerlas contra el backend en E03, empezando por las de prioridad Alta. |

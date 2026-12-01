@@ -126,6 +126,30 @@ class AsignarViewModelTest {
     }
 
     @Test
+    fun un403OUn404AlPedirElViajePidenVolverALaLista() {
+        for (rechazo in listOf(ErrorApp.SinPermiso(), ErrorApp.NoEncontrado)) {
+            escenarioBase()
+            viajes.falloRefresco = rechazo
+
+            val vm = crear().also { it.cargar("TR-1051") }
+
+            assertEquals(rechazo, vm.estado.value.sinAcceso)
+        }
+    }
+
+    @Test
+    fun sinRedNiTiempoAgotadoNoPidenVolverALaLista() {
+        for (fallo in listOf(ErrorApp.SinConexion, ErrorApp.TiempoAgotado, ErrorApp.Inesperado)) {
+            escenarioBase()
+            viajes.falloRefresco = fallo
+
+            val vm = crear().also { it.cargar("TR-1051") }
+
+            assertNull(vm.estado.value.sinAcceso)
+        }
+    }
+
+    @Test
     fun cargaElViajeYSoloLosConductoresActivos() {
         escenarioBase()
         val vm = crear()

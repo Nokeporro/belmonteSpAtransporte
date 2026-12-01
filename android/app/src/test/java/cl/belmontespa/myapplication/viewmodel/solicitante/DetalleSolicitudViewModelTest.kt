@@ -64,6 +64,24 @@ class DetalleSolicitudViewModelTest {
     private fun cargar() = vm.cargar(repos.viajeActual.value!!.folio)
 
     // El caso usa corrutinas y un reloj de pruebas para controlar las esperas sin bloquear tiempo real.
+    @Test fun un403OUn404AlPedirElViajePidenVolverALaLista() = runTest(dispatcher) {
+        for (rechazo in listOf(ErrorApp.SinPermiso(), ErrorApp.NoEncontrado)) {
+            cargar(); runCurrent()
+            repos.errorRefrescoViaje = rechazo
+            vm.reintentar(); runCurrent()
+            assertEquals(rechazo, vm.estado.value.sinAcceso)
+        }
+    }
+
+    @Test fun sinRedNiTiempoAgotadoNoPidenVolverALaLista() = runTest(dispatcher) {
+        cargar(); runCurrent()
+        for (fallo in listOf(ErrorApp.SinConexion, ErrorApp.TiempoAgotado, ErrorApp.Inesperado)) {
+            repos.errorRefrescoViaje = fallo
+            vm.reintentar(); runCurrent()
+            assertNull(vm.estado.value.sinAcceso)
+        }
+    }
+
     @Test fun muestraLosCincoEstadosYElReembolsoDeLaSolicitud() = runTest(dispatcher) {
         // Ejecuta las tareas pendientes de este instante del reloj de prueba, para poder revisar el resultado.
         cargar(); runCurrent()

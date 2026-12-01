@@ -7,22 +7,29 @@ import androidx.compose.foundation.layout.only
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.safeDrawing
 import androidx.compose.material3.Scaffold
+import androidx.compose.material3.SnackbarHost
+import androidx.compose.material3.SnackbarHostState
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.setValue
 import androidx.compose.runtime.snapshotFlow
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.platform.LocalResources
 import androidx.navigation.NavBackStackEntry
 import androidx.navigation.NavHostController
 import androidx.navigation.compose.NavHost
 import androidx.navigation.compose.currentBackStackEntryAsState
 import androidx.navigation.compose.rememberNavController
+import cl.belmontespa.myapplication.model.ErrorApp
 import cl.belmontespa.myapplication.model.EstadoSesion
 import cl.belmontespa.myapplication.model.Rol
+import cl.belmontespa.myapplication.view.components.mensajeRes
 import kotlinx.coroutines.flow.first
+import kotlinx.coroutines.launch
 
 // Monta la navegación completa y la barra inferior según la sesión y el rol del usuario.
 @Composable
@@ -42,6 +49,14 @@ fun BelmonteApp(
     val cerrar: () -> Unit = { cierreManual = true; onCerrarSesion() }
     val volver: () -> Unit = { navController.popBackStack() }
     val navegar: (PantallaDemo, String) -> Unit = { pantalla, id -> navController.irA(pantalla, id, rol) }
+    // Si un viaje ya no es accesible, vuelve a la lista y explica el motivo con un aviso breve.
+    val avisos = remember { SnackbarHostState() }
+    val alcance = rememberCoroutineScope()
+    val recursos = LocalResources.current
+    val sinAcceso: (ErrorApp) -> Unit = { error ->
+        navController.volverALaLista(rol)
+        alcance.launch { avisos.showSnackbar(recursos.getString(error.mensajeRes())) }
+    }
 
     // Esta tarea se repite si cambia la sesión; espera a que exista una ruta antes de navegar.
     LaunchedEffect(estadoSesion) {
@@ -69,6 +84,7 @@ fun BelmonteApp(
 
     // Scaffold reparte el espacio entre la barra inferior y el contenido, respetando las zonas seguras del teléfono.
     Scaffold(
+        snackbarHost = { SnackbarHost(avisos) },
         contentWindowInsets = WindowInsets.safeDrawing.only(WindowInsetsSides.Horizontal + WindowInsetsSides.Bottom),
         bottomBar = {
             if (mostrarBarra) BarraInferiorRol(items, destinoActual) { item ->
@@ -79,7 +95,7 @@ fun BelmonteApp(
             }
         },
     ) { padding ->
-        val acciones = AccionesNav(estadoSesion, navegar, volver, cerrar)
+        val acciones = AccionesNav(estadoSesion, navegar, volver, cerrar, sinAcceso)
         // NavHost muestra una sola ruta del conjunto de pantallas registrado a continuación.
         // El margen ya incluye el teclado: se marca como usado para que imePadding() de un formulario no lo reste otra vez.
         NavHost(
@@ -127,6 +143,18 @@ internal fun NavBackStackEntry?.destino(): Destino? {
     val pantalla = PantallaDemo.deRuta(this?.destination?.route) ?: return null
     if (pantalla in pantallasRaiz) return null
     return Destino(pantalla, this?.arguments?.getString(PantallaDemo.ARGUMENTO_ID).orEmpty())
+}
+
+// Vuelve a la lista del rol y retira del historial el viaje y los formularios abiertos sobre él, para que
+// Atrás no regrese a una pantalla que ya no tiene nada que mostrar.
+private fun NavHostController.volverALaLista(rol: Rol?) {
+    val lista = rol?.let { inicioDe(it).ruta } ?: return
+    if (!popBackStack(lista, inclusive = false)) {
+        navigate(lista) {
+            popUpTo(graph.id) { inclusive = true }
+            launchSingleTop = true
+        }
+    }
 }
 
 // Elige cómo navegar: volver al inicio del rol, reemplazar una lista o abrir un detalle.

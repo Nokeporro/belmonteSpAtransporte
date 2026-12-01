@@ -70,6 +70,7 @@ fun AsignarScreen(
     folio: String,
     onNavegar: (PantallaDemo, String) -> Unit,
     onVolver: () -> Unit,
+    onSinAcceso: (ErrorApp) -> Unit,
     viewModel: AsignarViewModel = viewModel(),
 ) {
     // Observa el estado mientras la pantalla está activa; Compose vuelve a dibujar lo que cambió.
@@ -77,6 +78,8 @@ fun AsignarScreen(
     var confirmarSalida by remember { mutableStateOf(false) }
     // Carga al entrar o cambiar de registro, sin repetir la consulta por cada redibujado.
     LaunchedEffect(folio) { viewModel.cargar(folio) }
+    // Si el viaje ya no es de esta cuenta o ya no existe, no hay nada que mostrar: se vuelve a la lista.
+    LaunchedEffect(estado.sinAcceso) { estado.sinAcceso?.let(onSinAcceso) }
     // Atiende el resultado como una acción de navegación, fuera del dibujo de los componentes.
     LaunchedEffect(estado.asignado) { if (estado.asignado) onNavegar(PantallaDemo.DETALLE_ADMIN, folio) }
     // El botón Atrás también respeta la confirmación de cambios sin guardar.

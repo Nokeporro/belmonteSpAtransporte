@@ -13,6 +13,7 @@ import cl.belmontespa.myapplication.model.Viaje
 import cl.belmontespa.myapplication.model.arqueo
 import cl.belmontespa.myapplication.model.disponibleDesde
 import cl.belmontespa.myapplication.model.esDeRed
+import cl.belmontespa.myapplication.model.esSinAcceso
 import cl.belmontespa.myapplication.model.retraso
 import cl.belmontespa.myapplication.model.ventanaDeInicio
 import cl.belmontespa.myapplication.model.vigente
@@ -45,6 +46,8 @@ data class DetalleViajeUiState(
     val errores: Map<String, String> = emptyMap(),
     val enviando: Boolean = false,
     val error: ErrorApp? = null,
+    // Se llena solo cuando la consulta del viaje responde 403 o 404: la pantalla debe volver a su lista.
+    val sinAcceso: ErrorApp? = null,
     val rechazado: Boolean = false,
     val sinConexion: Boolean = false,
     // Hay una consulta al servidor sin responder; mantiene visible el indicador de deslizar.
@@ -132,7 +135,9 @@ class DetalleViajeViewModel @JvmOverloads constructor(
         _estado.update { it.copy(enviando = true, error = null) }
         viewModelScope.launch {
             val resultado = viajes.descartarCambio(folio)
-            _estado.update { it.copy(enviando = false, error = (resultado as? Resultado.Fallo)?.error) }
+            // Descartar vuelve a consultar el viaje: un 403 o un 404 allí también saca de la pantalla.
+            val error = (resultado as? Resultado.Fallo)?.error
+            _estado.update { it.copy(enviando = false, error = error, sinAcceso = error?.takeIf { e -> e.esSinAcceso }) }
         }
     }
 
@@ -243,7 +248,12 @@ class DetalleViajeViewModel @JvmOverloads constructor(
             refrescosEnCurso--
             _estado.update { it.copy(actualizando = refrescosEnCurso > 0) }
             if (resultado is Resultado.Fallo) {
-                _estado.update { it.copy(cargando = false, error = resultado.error, sinConexion = resultado.error.esDeRed) }
+                _estado.update {
+                    it.copy(
+                        cargando = false, error = resultado.error, sinConexion = resultado.error.esDeRed,
+                        sinAcceso = resultado.error.takeIf { error -> error.esSinAcceso },
+                    )
+                }
             } else {
                 val ausente = _estado.value.viaje == null && viajes.observarViaje(folio).catch { }.firstOrNull() == null
                 _estado.update {

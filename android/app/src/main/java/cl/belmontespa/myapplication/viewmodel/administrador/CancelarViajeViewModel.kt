@@ -11,6 +11,7 @@ import cl.belmontespa.myapplication.model.Resultado
 import cl.belmontespa.myapplication.model.Retraso
 import cl.belmontespa.myapplication.model.Viaje
 import cl.belmontespa.myapplication.model.esDeRed
+import cl.belmontespa.myapplication.model.esSinAcceso
 import cl.belmontespa.myapplication.model.retraso
 import cl.belmontespa.myapplication.repository.PagoRepository
 import cl.belmontespa.myapplication.repository.ViajeRepository
@@ -42,6 +43,8 @@ data class CancelarViajeUiState(
     val enviando: Boolean = false,
     val errores: Map<String, String> = emptyMap(),
     val error: ErrorApp? = null,
+    // Se llena solo cuando la consulta del viaje responde 403 o 404: la pantalla debe volver a su lista.
+    val sinAcceso: ErrorApp? = null,
     val cancelado: Boolean = false,
 ) {
     val cancelable: Boolean get() = viaje?.estado == EstadoViaje.PENDIENTE || viaje?.estado == EstadoViaje.ASIGNADO
@@ -164,7 +167,12 @@ class CancelarViajeViewModel @JvmOverloads constructor(
         observacion = viewModelScope.launch {
             val refresco = viajes.refrescarViaje(folio)
             if (refresco is Resultado.Fallo && !refresco.error.esDeRed) {
-                _estado.update { it.copy(cargando = false, error = it.error ?: refresco.error) }
+                _estado.update {
+                    it.copy(
+                        cargando = false, error = it.error ?: refresco.error,
+                        sinAcceso = refresco.error.takeIf { error -> error.esSinAcceso },
+                    )
+                }
                 return@launch
             }
             viajes.observarViaje(folio)

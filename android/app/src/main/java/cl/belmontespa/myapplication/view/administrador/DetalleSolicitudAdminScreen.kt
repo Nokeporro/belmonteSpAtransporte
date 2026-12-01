@@ -8,6 +8,7 @@ import androidx.compose.ui.res.stringResource
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.lifecycle.viewmodel.compose.viewModel
 import cl.belmontespa.myapplication.R
+import cl.belmontespa.myapplication.model.ErrorApp
 import cl.belmontespa.myapplication.model.EstadoViaje
 import cl.belmontespa.myapplication.model.arqueo
 import cl.belmontespa.myapplication.navigation.PantallaDemo
@@ -37,12 +38,15 @@ fun DetalleSolicitudAdminScreen(
     folio: String,
     onNavegar: (PantallaDemo, String) -> Unit,
     onVolver: () -> Unit,
+    onSinAcceso: (ErrorApp) -> Unit,
     viewModel: DetalleSolicitudAdminViewModel = viewModel(),
 ) {
     // Observa el estado mientras la pantalla está activa; Compose vuelve a dibujar lo que cambió.
     val estado by viewModel.estado.collectAsStateWithLifecycle()
     // Carga al entrar o cambiar de registro, sin repetir la consulta por cada redibujado.
     LaunchedEffect(folio) { viewModel.cargar(folio) }
+    // Si el viaje ya no es de esta cuenta o ya no existe, no hay nada que mostrar: se vuelve a la lista.
+    LaunchedEffect(estado.sinAcceso) { estado.sinAcceso?.let(onSinAcceso) }
     // El reloj se actualiza mientras se ve la pantalla para no dejar habilitada una acción vencida.
     val ahora = rememberAhora(viewModel::ahora)
     ContenedorPantalla(
