@@ -22,9 +22,10 @@ La cola sale de la auditoría del 30-11 sobre `5b7b5a4` (código, pruebas y emul
 
 ## Margen hasta el congelamiento
 
-Las estimaciones son gruesas y no están medidas; incluyen apoyo de IA. Lo pendiente (C07 a C12) suma
-unas 4 horas estimadas, y a las 12:05 del 01-12 quedaban casi 6 hasta el congelamiento, sin contar
-pausas. Lo hecho hasta ahora tomó menos de lo estimado, pero **no se promete que entre todo**.
+Las estimaciones son gruesas y no están medidas; incluyen apoyo de IA. Lo pendiente (C07 a C10 y
+C12) suma casi 4 horas estimadas, y a las 12:20 del 01-12 quedaban más de 5 y media hasta el
+congelamiento, sin contar pausas. La mayoría de lo hecho tomó menos de lo estimado, pero **no se
+promete que entre todo**.
 
 ## Cola
 
@@ -44,7 +45,7 @@ estimación mayor y terminar a las 18:00.
 | C08 | [Mensajes que no se muestran](#c08-mensajes-que-no-se-muestran) | P3 | Textos y estado | 1,5 h | 16:30 | Pendiente |
 | C09 | [Catálogos al iniciar sesión](#c09-catálogos-al-iniciar-sesión) | P3 | Sesión | 45 min | 17:15 | Pendiente |
 | C10 | [Tipografía y botón de envío](#c10-tipografía-y-botón-de-envío) | P3 | Textos y tema | 30 min | 17:30 | Pendiente |
-| C11 | [Log de errores de la base](#c11-log-de-errores-de-la-base) | P3 | RNF08 | 15 min | 17:45 | Pendiente |
+| C11 | [Log de errores de la base](#c11-log-de-errores-de-la-base) | P3 | RNF08 | 15 min | — | Hecho |
 | C12 | [Volver a la lista sin acceso al viaje](#c12-volver-a-la-lista-sin-acceso-al-viaje) | P3 | RF07 | 45 min | 17:15 | Pendiente |
 | C13 | [Formularios con el teclado abierto](#c13-formularios-con-el-teclado-abierto) | P2 | Accesibilidad | 30 min | — | Hecho |
 
@@ -239,7 +240,7 @@ recibe una que vence a las 24 h y debe cambiarla (reproducido en el emulador).
 - [ ] Instrumentadas en el emulador ([Cómo verificar](#cómo-verificar)). Referencia tras C13:
   523 JVM y 310 instrumentadas (304 pasan y 6 se omiten); el número cambia con cada ajuste.
 - [ ] Backend: `./gradlew test` con la MariaDB del compose levantada por ti, o CI en verde tras el
-  push. Referencia tras C06: 346 pruebas.
+  push. Referencia tras C11: 356 pruebas.
 
 ### E02 APK release `v1.0.0`
 
@@ -268,7 +269,7 @@ recibe una que vence a las 24 h y debe cambiarla (reproducido en el emulador).
 ## Estado por historia
 
 **Hecha:** no se detectó una desviación en sus criterios propios (en Android se revisó por
-muestreo). Los incumplimientos generales que quedan (C07 a C12) también tocan historias hechas.
+muestreo). Los incumplimientos generales que quedan (C07 a C10 y C12) también tocan historias hechas.
 
 | HU | RF | SP | Historia | Estado | Pendiente |
 |---|---|---|---|---|---|
@@ -366,6 +367,15 @@ en C06.
     (6 omitidas); lint sin errores y compilan `debug`, `demo` y `release` sin firma. En `demo` se
     revisaron con capturas esos formularios y el Login, y con texto al 200 % el aviso de
     «Restablecer contraseña» quedó a la vista.
+  - C11: el log del backend ya no muestra la clave de la base ni los valores que la base rechaza. Se
+    ajustaron tres registros de Hibernate y del controlador de MariaDB, que escribían la URL con la
+    clave al arrancar y repetían el valor rechazado. `ApiExceptionHandler` registra el patrón de la
+    ruta en vez de la URL y, en errores de la base, el código, el SQLState y la restricción (o el
+    texto fijo del *trigger*); en un 500 de la base, la traza sin mensajes. Pasan 356 pruebas del
+    backend; antes del cambio, las dos que revisan la salida real encontraban la clave y un correo.
+    Con el backend contra la base de pruebas, 120 altas duplicadas simultáneas llegaron a la base
+    sin dejar correos en el log, y un arranque con clave errónea no la escribió.
+    **A propósito:** el log ya no dice qué valor se rechazó.
 
 ## Cómo verificar
 
