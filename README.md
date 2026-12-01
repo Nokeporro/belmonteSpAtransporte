@@ -553,8 +553,9 @@ Conductor rechazó. Al Conductor, `hashPago` y `estadoPago` le llegan en `null`.
   resultados. Se busca al pulsar "Buscar", nunca al escribir cada tecla (la política de uso lo
   prohíbe), con a lo más 1 consulta por segundo y un `User-Agent` que identifica la app.
   `direccion` = `name` si el resultado es un establecimiento o, si no, calle y número (`road` y
-  `house_number`; máx. 200); `comuna` = `city` o, si falta, `town`, `village` o `municipality`;
-  `region` = `state`; coordenadas (`lat` y `lon`) con 6 decimales.
+  `house_number`; máx. 200); `comuna` = `city` o, si falta, `town`, `village` o `municipality`,
+  salvo que `city` sea "Santiago" y venga `suburb`: entonces es `suburb`, porque en el Gran
+  Santiago la comuna llega ahí; `region` = `state`; coordenadas (`lat` y `lon`) con 6 decimales.
 - **Backend:** normaliza `comuna` y `region` (minúsculas, sin tildes, `ñ` → `n`, sin el prefijo
   "región de la", "región del", "región de" o "región") y busca la comuna, cuyo nombre es único:
   la región no rechaza una comuna que calza. Guarda los nombres oficiales; sin coincidencia,

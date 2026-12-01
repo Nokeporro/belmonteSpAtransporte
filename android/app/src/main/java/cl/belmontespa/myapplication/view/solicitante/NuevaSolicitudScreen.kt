@@ -1,15 +1,9 @@
 package cl.belmontespa.myapplication.view.solicitante
 
-import androidx.activity.compose.rememberLauncherForActivityResult
-import androidx.activity.result.contract.ActivityResultContracts
 import androidx.annotation.StringRes
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
-import androidx.compose.runtime.mutableStateOf
-import androidx.compose.runtime.saveable.rememberSaveable
-import androidx.compose.runtime.setValue
-import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.stringResource
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.lifecycle.viewmodel.compose.viewModel
@@ -19,6 +13,7 @@ import cl.belmontespa.myapplication.model.TipoDocumento
 import cl.belmontespa.myapplication.navigation.PantallaDemo
 import cl.belmontespa.myapplication.view.components.Accion
 import cl.belmontespa.myapplication.view.components.Bloque
+import cl.belmontespa.myapplication.view.components.BuscarLugar
 import cl.belmontespa.myapplication.view.components.CampoFormulario
 import cl.belmontespa.myapplication.view.components.CampoLugar
 import cl.belmontespa.myapplication.view.components.CamposFechaHora
@@ -46,11 +41,11 @@ fun NuevaSolicitudScreen(
 ) {
     // Observa el estado mientras la pantalla está activa; Compose vuelve a dibujar lo que cambió.
     val estado by viewModel.estado.collectAsStateWithLifecycle()
-    val contexto = LocalContext.current
-    var buscaOrigen by rememberSaveable { mutableStateOf(true) }
-    // Recibe el resultado de la pantalla externa de búsqueda y recuerda si era origen o destino.
-    val buscador = rememberLauncherForActivityResult(ActivityResultContracts.StartActivityForResult()) {
-        viewModel.resultadoDeBusqueda(buscaOrigen, it.resultCode, it.data)
+    estado.busqueda?.let { busqueda ->
+        BuscarLugar(
+            busqueda, viewModel::escribirBusqueda, viewModel::buscarLugar, viewModel::elegirResultado,
+            viewModel::cerrarBusqueda,
+        )
     }
     // Atiende el resultado como una acción de navegación, fuera del dibujo de los componentes.
     LaunchedEffect(estado.creada) {
@@ -72,7 +67,7 @@ fun NuevaSolicitudScreen(
             estado.origen, R.string.campo_origen, lugares, estado.conBusqueda, !enviando, e.deCampo(CAMPO_ORIGEN),
             estado.origenSinComuna, estado.regiones, e.deCampo(CAMPO_ORIGEN_COMUNA),
             viewModel::elegirOrigen,
-            { buscaOrigen = true; buscador.launch(viewModel.intentDeBusqueda(contexto)) },
+            { viewModel.abrirBusqueda(true) },
             { region, comuna -> viewModel.corregirComuna(true, region, comuna) },
             viewModel::cargarRegiones,
         )
@@ -80,7 +75,7 @@ fun NuevaSolicitudScreen(
             estado.destino, R.string.campo_destino, lugares, estado.conBusqueda, !enviando, e.deCampo(CAMPO_DESTINO),
             estado.destinoSinComuna, estado.regiones, e.deCampo(CAMPO_DESTINO_COMUNA),
             viewModel::elegirDestino,
-            { buscaOrigen = false; buscador.launch(viewModel.intentDeBusqueda(contexto)) },
+            { viewModel.abrirBusqueda(false) },
             { region, comuna -> viewModel.corregirComuna(false, region, comuna) },
             viewModel::cargarRegiones,
         )

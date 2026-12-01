@@ -1,16 +1,10 @@
 package cl.belmontespa.myapplication.viewmodel.solicitante
 
 import android.app.Application
-import android.content.Context
-import android.content.Intent
 import androidx.lifecycle.AndroidViewModel
 import androidx.lifecycle.viewModelScope
 import cl.belmontespa.myapplication.R
 import cl.belmontespa.myapplication.database.DatosDemo
-import cl.belmontespa.myapplication.lugares.LugaresPlaces
-import cl.belmontespa.myapplication.lugares.ResultadoDeBusqueda
-import cl.belmontespa.myapplication.lugares.ServicioDeLugares
-import cl.belmontespa.myapplication.lugares.aUbicacion
 import cl.belmontespa.myapplication.model.ErrorApp
 import cl.belmontespa.myapplication.model.FiltroViajes
 import cl.belmontespa.myapplication.model.NuevaSolicitud
@@ -21,6 +15,8 @@ import cl.belmontespa.myapplication.model.TipoDocumento
 import cl.belmontespa.myapplication.model.Ubicacion
 import cl.belmontespa.myapplication.repository.CatalogoRepository
 import cl.belmontespa.myapplication.repository.ViajeRepository
+import cl.belmontespa.myapplication.repository.api.BuscadorDeLugares
+import cl.belmontespa.myapplication.repository.api.Nominatim
 import cl.belmontespa.myapplication.util.Reloj
 import cl.belmontespa.myapplication.util.Validaciones
 import cl.belmontespa.myapplication.viewmodel.DATOS_INVALIDOS
@@ -45,6 +41,18 @@ internal const val CAMPO_DESTINO_COMUNA = "destino.comuna"
 internal const val CAMPO_PASAJERO_NOMBRE = "pasajeroNombre"
 internal const val CAMPO_DOCUMENTO = "documento"
 
+// Estado de «Buscar lugar» mientras está abierto, para el origen o el destino.
+data class BusquedaDeLugar(
+    val esOrigen: Boolean,
+    val texto: String = "",
+    val buscando: Boolean = false,
+    val resultados: List<Ubicacion> = emptyList(),
+    val sinResultados: Boolean = false,
+    val fallo: Boolean = false,
+) {
+    val puedeBuscar: Boolean get() = !buscando && texto.isNotBlank()
+}
+
 // Datos que la pantalla observa: valores del formulario, carga, resultado y avisos.
 data class NuevaSolicitudUiState(
     val fecha: LocalDate,
@@ -55,6 +63,7 @@ data class NuevaSolicitudUiState(
     val destinoLugar: Ubicacion? = null,
     val regiones: List<Region> = emptyList(),
     val conBusqueda: Boolean = false,
+    val busqueda: BusquedaDeLugar? = null,
     val vuelo: String = "",
     val pasajeroNombre: String = "",
     val tipoDocumento: TipoDocumento = TipoDocumento.RUT,
@@ -81,7 +90,7 @@ class NuevaSolicitudViewModel @JvmOverloads constructor(
     private val viajes: ViajeRepository = ViajeRepository(application),
     private val clock: Clock = Reloj.santiago,
     private val lugares: List<Ubicacion> = DatosDemo.lugares,
-    private val servicio: ServicioDeLugares = LugaresPlaces.de(application),
+    private val buscador: BuscadorDeLugares = Nominatim.compartido,
     private val catalogos: CatalogoRepository = CatalogoRepository(application),
 ) : AndroidViewModel(application) {
 
@@ -90,12 +99,14 @@ class NuevaSolicitudViewModel @JvmOverloads constructor(
     val estado: StateFlow<NuevaSolicitudUiState> = _estado.asStateFlow()
 
     private var cargaDeRegiones: Job? = null
+    private var consultaDeLugares: Job? = null
 
-    // Propone una salida dentro de tres horas y prepara la lista demo o la búsqueda de lugares disponible.
+    // Propone una salida dentro de tres horas. Con búsqueda disponible no se ofrecen los lugares ficticios.
     private fun inicial(): NuevaSolicitudUiState {
         val propuesta = LocalDateTime.now(clock).plusHours(3).withSecond(0).withNano(0)
         return NuevaSolicitudUiState(
-            propuesta.toLocalDate(), propuesta.toLocalTime(), lugares = lugares, conBusqueda = servicio.disponible,
+            propuesta.toLocalDate(), propuesta.toLocalTime(),
+            lugares = if (buscador.disponible) emptyList() else lugares, conBusqueda = buscador.disponible,
         )
     }
 
@@ -115,33 +126,48 @@ class NuevaSolicitudViewModel @JvmOverloads constructor(
     fun elegirTipoDocumento(tipo: String) = editar { copy(tipoDocumento = TipoDocumento.valueOf(tipo)) }
     fun escribirDocumento(texto: String) = editar { copy(documento = texto) }
 
-    // Entrega la solicitud de Android que abre el buscador de lugares.
-    fun intentDeBusqueda(contexto: Context): Intent = servicio.intentDeBusqueda(contexto)
+    // Abre «Buscar lugar» vacío. No consulta nada hasta que la persona lo pida.
+    fun abrirBusqueda(esOrigen: Boolean) {
+        consultaDeLugares?.cancel()
+        _estado.update { it.copy(busqueda = BusquedaDeLugar(esOrigen)) }
+    }
 
-    // Distingue una selección válida, un fallo del buscador y una búsqueda cancelada por el usuario.
-    fun resultadoDeBusqueda(esOrigen: Boolean, codigo: Int, datos: Intent?) {
-        when (val resultado = servicio.resultadoDeBusqueda(codigo, datos)) {
-            is ResultadoDeBusqueda.Elegido -> elegirLugar(esOrigen, resultado.placeId)
-            ResultadoDeBusqueda.Fallido -> _estado.update { it.copy(aviso = R.string.aviso_lugar_no_disponible) }
-            ResultadoDeBusqueda.Cancelado -> Unit
+    // Escribir solo cambia el texto: la política de Nominatim prohíbe consultar con cada tecla.
+    fun escribirBusqueda(texto: String) = actualizarBusqueda { copy(texto = texto) }
+
+    // Consulta el texto escrito. Mientras hay una consulta en curso se ignoran nuevas peticiones.
+    fun buscarLugar() {
+        val busqueda = _estado.value.busqueda?.takeIf { it.puedeBuscar } ?: return
+        actualizarBusqueda { copy(buscando = true, resultados = emptyList(), sinResultados = false, fallo = false) }
+        consultaDeLugares = viewModelScope.launch {
+            val resultado = buscador.buscar(busqueda.texto.trim())
+            actualizarBusqueda {
+                val encontrados = (resultado as? Resultado.Exito)?.valor
+                copy(
+                    buscando = false, resultados = encontrados.orEmpty(),
+                    sinResultados = encontrados?.isEmpty() == true, fallo = encontrados == null,
+                )
+            }
         }
     }
 
-    // Busca los detalles del lugar elegido y pide regiones si falta identificar su comuna.
-    internal fun elegirLugar(esOrigen: Boolean, placeId: String) {
-        viewModelScope.launch {
-            val lugar = (servicio.obtener(placeId) as? Resultado.Exito)?.valor?.aUbicacion()
-            if (lugar == null) {
-                _estado.update { it.copy(aviso = R.string.aviso_lugar_no_disponible) }
-                return@launch
-            }
-            editar {
-                if (esOrigen) copy(origen = lugar.direccion, origenLugar = lugar)
-                else copy(destino = lugar.direccion, destinoLugar = lugar)
-            }
-            if (lugar.comuna.isBlank()) cargarRegiones()
+    // Fija el origen o el destino con el resultado elegido y pide regiones si no trae comuna.
+    fun elegirResultado(lugar: Ubicacion) {
+        val esOrigen = _estado.value.busqueda?.esOrigen ?: return
+        editar {
+            if (esOrigen) copy(origen = lugar.direccion, origenLugar = lugar, busqueda = null)
+            else copy(destino = lugar.direccion, destinoLugar = lugar, busqueda = null)
         }
+        if (lugar.comuna.isBlank()) cargarRegiones()
     }
+
+    fun cerrarBusqueda() {
+        consultaDeLugares?.cancel()
+        _estado.update { it.copy(busqueda = null) }
+    }
+
+    private fun actualizarBusqueda(cambio: BusquedaDeLugar.() -> BusquedaDeLugar) =
+        _estado.update { it.copy(busqueda = it.busqueda?.cambio()) }
 
     // Acepta una comuna únicamente cuando pertenece a la región del catálogo.
     fun corregirComuna(esOrigen: Boolean, region: String, comuna: String) {

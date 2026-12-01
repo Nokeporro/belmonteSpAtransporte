@@ -1,6 +1,4 @@
 // Configura cómo se compila la app, sus variantes, conexiones, firma y bibliotecas.
-import java.util.Properties
-
 plugins {
     alias(libs.plugins.android.application)
     alias(libs.plugins.kotlin.compose)
@@ -15,20 +13,6 @@ val apiBaseUrlRelease = providers.gradleProperty("belmonte.apiBaseUrl")
 val keystoreRelease = providers.gradleProperty("belmonte.keystore.archivo")
 // Firebase se activa solo si existe su archivo de configuración, que no se guarda en Git.
 val firebaseConfigurado = file("google-services.json").isFile
-
-// Lee ajustes privados del equipo; use cierra el archivo después de cargarlo.
-val propiedadesLocales = Properties().apply {
-    rootProject.file("local.properties").takeIf { it.isFile }?.inputStream()?.use { load(it) }
-}
-// Busca la clave de Places primero en Gradle, después en el entorno y finalmente en local.properties.
-val placesApiKey = (
-    providers.gradleProperty("PLACES_API_KEY").orNull
-        ?: providers.environmentVariable("PLACES_API_KEY").orNull
-        ?: propiedadesLocales.getProperty("PLACES_API_KEY")
-        ?: ""
-    ).trim()
-// Rechaza caracteres que no puedan incorporarse con seguridad a una constante de compilación.
-require(Regex("[A-Za-z0-9_-]*").matches(placesApiKey)) { "PLACES_API_KEY solo admite letras, dígitos, «-» y «_»." }
 
 if (firebaseConfigurado) {
     apply(plugin = "com.google.gms.google-services")
@@ -55,9 +39,9 @@ android {
         buildConfigField("boolean", "MODO_LOCAL", "false")
         buildConfigField("boolean", "CON_SEMILLA", "false")
         buildConfigField("boolean", "FIREBASE_CONFIGURADO", firebaseConfigurado.toString())
-        buildConfigField("boolean", "PLACES_CONFIGURADO", placesApiKey.isNotEmpty().toString())
-        buildConfigField("String", "PLACES_API_KEY", "\"$placesApiKey\"")
         buildConfigField("String", "API_BASE_URL", "\"http://10.0.2.2:8080/\"")
+        // Buscador de direcciones de OpenStreetMap; la build demo no lo consulta.
+        buildConfigField("String", "NOMINATIM_URL", "\"https://nominatim.openstreetmap.org/\"")
     }
 
     // Solo configura la firma de release si se proporcionó el archivo de claves.
@@ -85,14 +69,12 @@ android {
             buildConfigField("String", "API_BASE_URL", "\"${apiBaseUrlRelease.getOrElse("")}\"")
             signingConfigs.findByName("release")?.let { signingConfig = it }
         }
-        // Hereda debug, pero usa Room y su semilla en vez del backend, Firebase y Places.
+        // Hereda debug, pero usa Room y su semilla en vez del backend, Firebase y la búsqueda de direcciones.
         create("demo") {
             initWith(getByName("debug"))
             buildConfigField("boolean", "MODO_LOCAL", "true")
             buildConfigField("boolean", "CON_SEMILLA", "true")
             buildConfigField("boolean", "FIREBASE_CONFIGURADO", "false")
-            buildConfigField("boolean", "PLACES_CONFIGURADO", "false")
-            buildConfigField("String", "PLACES_API_KEY", "\"\"")
             matchingFallbacks += "debug"
         }
     }
@@ -157,9 +139,8 @@ dependencies {
     implementation(libs.okhttp.logging.interceptor)
     implementation(libs.androidx.work.runtime)
 
-    // Escáner de QR, búsqueda de lugares y avisos enviados mediante Firebase.
+    // Escáner de QR y avisos enviados mediante Firebase.
     implementation(libs.play.services.code.scanner)
-    implementation(libs.places)
     // Consulta visual de origen y destino; se crea únicamente al abrir «Ver mapa».
     implementation(libs.maplibre.compose)
     runtimeOnly(libs.maplibre.runtime)

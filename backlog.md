@@ -22,9 +22,9 @@ La cola sale de la auditoría del 30-11 sobre `5b7b5a4` (código, pruebas y emul
 
 ## No cabe todo
 
-Las estimaciones son gruesas y no están medidas; incluyen apoyo de IA. Desde C04, lo pendiente suma
-de 12 a 14 horas estimadas, y a las 06:00 del 01-12 quedaban unas 12 hasta el congelamiento, sin
-contar pausas. C01 a C03 tomaron menos de lo estimado, pero **no se promete que entre todo**.
+Las estimaciones son gruesas y no están medidas; incluyen apoyo de IA. Desde C05, lo pendiente suma
+de 9 a 11 horas estimadas, y a las 06:20 del 01-12 quedaban unas 11 y media hasta el congelamiento,
+sin contar pausas. C01 a C04 tomaron menos de lo estimado, pero **no se promete que entre todo**.
 
 ## Cola
 
@@ -37,7 +37,7 @@ estimación mayor y terminar a las 18:00.
 | C01 | [MariaDB solo local y `.env.demo.example`](#c01-mariadb-solo-local-y-envdemoexample) | P0 | Entorno | 15 min | — | Hecho |
 | C02 | [Aviso de envío sin respuesta](#c02-aviso-de-envío-sin-respuesta) | P1 | HU02 | 45 min | — | Hecho |
 | C03 | [Deslizar para actualizar](#c03-deslizar-para-actualizar) | P1 | HU07, RF07 | 1 h | — | Hecho |
-| C04 | [Búsqueda con Nominatim y retiro de Places](#c04-búsqueda-con-nominatim-y-retiro-de-places) | P1 | HU02, RNF07 | 3 h | 15:00 | Pendiente |
+| C04 | [Búsqueda con Nominatim y retiro de Places](#c04-búsqueda-con-nominatim-y-retiro-de-places) | P1 | HU02, RNF07 | 3 h | — | Hecho |
 | C05 | [Contraseñas](#c05-contraseñas) | P2 | HU22, HU28, RF21 | 3 a 4 h | 14:00 | Pendiente |
 | C06 | [Retiro de correo y push](#c06-retiro-de-correo-y-push) | P2 | HU27, RNF07 | 2 a 3 h | 15:00 | Pendiente |
 | C07 | [«Ver mapa» del Conductor y URL del estilo](#c07-ver-mapa-del-conductor-y-url-del-estilo) | P3 | RNF04 | 20 min | 17:40 | Pendiente |
@@ -222,8 +222,7 @@ recibe una que vence a las 24 h y debe cambiarla (reproducido en el emulador).
 - [ ] En `android/`: `./gradlew testDebugUnitTest` y después
   `./gradlew lintDebug assembleDebug assembleDemo`.
 - [ ] Instrumentadas en el emulador ([Cómo verificar](#cómo-verificar)). Referencia del 01-12:
-  558 JVM y 327 instrumentadas (321 pasan y 6 se omiten); el número cambia con cada ajuste. Si
-  falla `NuevaSolicitudPlacesTest` por tiempo de espera, ver [Riesgos](#riesgos).
+  561 JVM y 327 instrumentadas (321 pasan y 6 se omiten); el número cambia con cada ajuste.
 - [ ] Backend: `./gradlew test` con la MariaDB del compose levantada por ti, o CI en verde tras el
   push.
 
@@ -235,7 +234,8 @@ recibe una que vence a las 24 h y debe cambiarla (reproducido en el emulador).
   `belmonte.keystore.password`, `belmonte.key.alias` y `belmonte.key.password` en
   `~/.gradle/gradle.properties`. El 01-12 ese archivo no existía y no se encontró un `.jks` ni un
   `.keystore` en la carpeta personal (hasta cuatro niveles). Si no está en otro sitio, hay que crearlo
-  y respaldarlo: **sin firma, el APK release no se instala.**
+  y respaldarlo: **sin firma, el APK release no se instala.** El 01-12 `assembleRelease` compiló
+  (con R8), sin firma.
 - [ ] `./gradlew assembleRelease -Pbelmonte.apiBaseUrl=http://<ip-del-anfitrion>:8080/`.
 - [ ] Instalarlo y probar el login contra el anfitrión.
 - [ ] Publicar `belmonte-1.0.0.apk` y su SHA-256 en GitHub Releases, con la etiqueta `v1.0.0`.
@@ -244,7 +244,7 @@ Si C04 o C05 no entran, el APK sale con las diferencias declaradas.
 
 ### E03 Solo si hay tiempo
 
-- [ ] `database/demo.sql` y `FlujosE2ETest` (hay que ajustarlas a lo que cambie en C04 y C05).
+- [ ] `database/demo.sql` y `FlujosE2ETest` (hay que ajustarlas a lo que cambie en C05).
 - [ ] Pasada con TalkBack (quedó empezada el 17-11).
 - [ ] Instrumentadas en API 26 y 36.
 
@@ -256,7 +256,7 @@ muestreo). Los incumplimientos generales, como el push (C06), también tocan his
 | HU | RF | SP | Historia | Estado | Pendiente |
 |---|---|---|---|---|---|
 | HU01 | RF01 | 3 | Registro y login del Solicitante | Hecha | |
-| HU02 | RF02 | 5 | Nueva solicitud con búsqueda | Pendiente | C04 |
+| HU02 | RF02 | 5 | Nueva solicitud con búsqueda | Hecha | |
 | HU03 | RF03 | 3 | Historial y estado | Hecha | Figuraba hecha por error hasta el 30-11: la lista no consultaba al servidor. Corregida |
 | HU04 | RF04 | 3 | Pendientes del Administrador | Hecha | |
 | HU05 | RF05 | 5 | Asignar | Hecha | |
@@ -283,7 +283,7 @@ muestreo). Los incumplimientos generales, como el push (C06), también tocan his
 | HU29 | RF28 | 5 | Abordar con QR | Hecha | |
 | HU30 | RF29 | 3 | Arqueo de abordaje | Hecha | |
 
-**Total:** 89 SP. Hechas 23 historias (76 SP); pendientes 4 (13 SP). HU12 a HU14 se retiraron del
+**Total:** 89 SP. Hechas 24 historias (81 SP); pendientes 3 (8 SP). HU12 a HU14 se retiraron del
 README; su código se quita en C06.
 
 ## Ya hecho
@@ -315,6 +315,11 @@ README; su código se quita en C06.
     y, sin conexión, conservan lo guardado. Probado en el emulador contra el backend en las seis
     pantallas: un `GET` de viajes por gesto e indicador visible mientras la respuesta estaba retenida.
     En `demo`, el indicador aparece al arrastrar y se retira.
+  - C04: `debug` y `release` buscan direcciones en Nominatim y se retiró Google Places; `demo`
+    conserva la lista ficticia. En el emulador, contra el backend y Nominatim real, se crearon dos
+    solicitudes: la base guardó Pudahuel y Las Condes, y para un lugar sin comuna se eligió Aysén en
+    el selector. El texto buscado no apareció en el log del teléfono. Por decisión del 01-12, si
+    `city` es «Santiago» y viene `suburb`, la comuna es `suburb` (README actualizado).
 
 ## Cómo verificar
 
@@ -340,6 +345,6 @@ README; su código se quita en C06.
 | **El Anexo exige abrir apps de navegación** con *Intents*, con Google Maps y/o Waze y rutas con tráfico (§3.3 y §3.4). La app ya no lo hace; el README lo declara en [Limitaciones aceptadas](README.md#limitaciones-aceptadas). | Consultarlo con quien evalúa. Si hay que deshacerlo, no revertir `770efb8` completo, porque también trae el README y este backlog: recuperar solo sus cambios de `android/` y `backend/`. |
 | **Evaluación individual:** habrá que explicar y modificar todo el Android, incluidas partes que escribió el otro integrante, como el mapa. | Reservar tiempo para leer `view/components/MapaViaje.kt` y `mapa/RecorridoMapa.kt`. |
 | **Zona horaria del anfitrión:** en UTC fallan pruebas, porque parte de la validación de `fhAgenda` usa la zona de la JVM. | Fijar `TZ=America/Santiago` al arrancar el backend, como hace el CI. |
-| **Sin probar:** API 26 y 36, TalkBack y QR con cámara. Contra el backend solo se recorrieron por la interfaz el login de los tres roles, el envío sin respuesta y la actualización de listas y detalles de viaje; no asignar, cancelar, pagar, iniciar ni finalizar. | Cubrir lo posible en E03 y declarar el resto. |
-| **Una falla sin explicar el 30-11:** en una corrida completa, `NuevaSolicitudPlacesTest.unaComunaFueraDelCatalogoSeCorrigeConElSelectorYLaSolicitudSeCrea` agotó la espera. Esa corrida empezó con datos que dejó una prueba manual. Después su clase pasó 3 de 3 y la suite completa, con la app limpia, pasó entera (el 30-11 y el 01-12). | Correr con la app limpia. Si se repite, investigarla; C04 retira esa prueba. |
+| **Sin probar:** API 26 y 36, TalkBack y QR con cámara. Contra el backend solo se recorrieron por la interfaz el login de los tres roles, la creación de solicitudes (también sin respuesta) y la actualización de listas y detalles de viaje; no asignar, cancelar, pagar, iniciar ni finalizar. | Cubrir lo posible en E03 y declarar el resto. |
+| **Comuna en el Gran Santiago:** Nominatim suele poner «Santiago» en `city`. La regla con `suburb` corrigió los casos vistos (Las Condes, Vitacura y Maipú, con pocas direcciones). Si no viene `suburb`, queda «Santiago» **sin aviso**. | Revisar la comuna al probar direcciones reales; la lista de resultados la muestra antes de elegir. |
 | **Muestreo:** la auditoría dio HU03 por hecha sin estarlo. Otras historias de Android marcadas como hechas se revisaron igual. | Recorrerlas contra el backend en E03, empezando por las de prioridad Alta. |

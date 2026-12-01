@@ -7,11 +7,6 @@
 package cl.belmontespa.myapplication.viewmodel.solicitante
 
 import cl.belmontespa.myapplication.R
-import cl.belmontespa.myapplication.lugares.ComponenteDeLugar
-import cl.belmontespa.myapplication.lugares.LugarCrudo
-import cl.belmontespa.myapplication.lugares.ResultadoDeBusqueda
-import cl.belmontespa.myapplication.lugares.ServicioDeLugaresFalso
-import cl.belmontespa.myapplication.lugares.aUbicacion
 import cl.belmontespa.myapplication.model.ErrorApp
 import cl.belmontespa.myapplication.model.FiltroViajes
 import cl.belmontespa.myapplication.model.TipoDocumento
@@ -27,6 +22,7 @@ import kotlinx.coroutines.CompletableDeferred
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.test.StandardTestDispatcher
+import kotlinx.coroutines.test.TestScope
 import kotlinx.coroutines.test.resetMain
 import kotlinx.coroutines.test.runCurrent
 import kotlinx.coroutines.test.runTest
@@ -50,17 +46,12 @@ class NuevaSolicitudViewModelTest {
         Ubicacion("Origen", "Providencia", "Metropolitana", -33.42, -70.61),
         Ubicacion("Destino", "Las Condes", "Metropolitana", -33.41, -70.60),
     )
-    private val aeropuerto = LugarCrudo(
-        "Aeropuerto Arturo Merino Benítez", listOf("airport", "establishment"), null,
-        listOf(
-            ComponenteDeLugar(listOf("locality"), "Pudahuel"),
-            ComponenteDeLugar(listOf("administrative_area_level_1"), "Región Metropolitana de Santiago"),
-        ),
-        -33.393, -70.7858,
+    private val aeropuerto = Ubicacion(
+        "Aeropuerto Arturo Merino Benítez", "Pudahuel", "Región Metropolitana de Santiago", -33.393, -70.7858,
     )
-    private val mirador = LugarCrudo("Mirador sin comuna", listOf("point_of_interest"), null, emptyList(), -33.01, -70.02)
+    private val mirador = Ubicacion("Mirador sin comuna", "", "", -33.01, -70.02)
     private lateinit var repos: ReposP1Falsos
-    private lateinit var servicio: ServicioDeLugaresFalso
+    private lateinit var buscador: BuscadorFalso
     private lateinit var vm: NuevaSolicitudViewModel
 
     // Antes de cada caso prepara los objetos y ajustes que necesita esta prueba.
@@ -68,9 +59,13 @@ class NuevaSolicitudViewModelTest {
         // El hilo principal se sustituye por uno controlado: la prueba decide cuándo avanza el trabajo pendiente.
         Dispatchers.setMain(dispatcher)
         repos = ReposP1Falsos()
-        servicio = ServicioDeLugaresFalso().apply { lugares["aeropuerto"] = aeropuerto; lugares["mirador"] = mirador }
-        vm = NuevaSolicitudViewModel(aplicacionFalsa(), repos.viajes, clock, lugares, servicio, repos.catalogos)
+        // Por defecto, como en la build demo, el origen y el destino salen de la lista.
+        buscador = BuscadorFalso(disponible = false)
+        vm = nuevoViewModel()
     }
+
+    private fun nuevoViewModel() =
+        NuevaSolicitudViewModel(aplicacionFalsa(), repos.viajes, clock, lugares, buscador, repos.catalogos)
 
     // Se devuelve el hilo principal a su estado anterior para no afectar las pruebas siguientes.
     // Después de cada caso restaura los ajustes y libera los recursos para no afectar al siguiente.
@@ -184,27 +179,58 @@ class NuevaSolicitudViewModelTest {
         vm.agregarPasajero()
     }
 
-    @Test fun laBusquedaDeLugaresSeOfreceSoloConElServicioDisponible() {
-        assertTrue(vm.estado.value.conBusqueda)
-        val sinBusqueda = NuevaSolicitudViewModel(
-            aplicacionFalsa(), repos.viajes, clock, lugares, ServicioDeLugaresFalso(disponible = false), repos.catalogos,
-        )
-        assertFalse(sinBusqueda.estado.value.conBusqueda)
+    // Como en debug y release: se busca la dirección y ya no hay lista ficticia.
+    private fun usarBusqueda() {
+        buscador.disponible = true
+        buscador.respuestas["aeropuerto"] = listOf(aeropuerto)
+        buscador.respuestas["mirador"] = listOf(mirador)
+        vm = nuevoViewModel()
     }
 
-    @Test fun elegirUnLugarFijaElCampoYGuardarEnviaLaUbicacionDeGoogle() = runTest(dispatcher) {
-        vm.elegirLugar(true, "aeropuerto"); vm.elegirLugar(false, "mirador"); runCurrent()
-        assertEquals(aeropuerto.nombre, vm.estado.value.origen); assertEquals(mirador.nombre, vm.estado.value.destino)
+    private fun TestScope.elegirBuscando(esOrigen: Boolean, texto: String) {
+        vm.abrirBusqueda(esOrigen); vm.escribirBusqueda(texto); vm.buscarLugar(); runCurrent()
+        vm.elegirResultado(vm.estado.value.busqueda!!.resultados.single()); runCurrent()
+    }
+
+    @Test fun conBusquedaNoSeOfrecenLosLugaresFicticios() {
+        assertFalse(vm.estado.value.conBusqueda); assertEquals(lugares, vm.estado.value.lugares)
+        usarBusqueda()
+        assertTrue(vm.estado.value.conBusqueda); assertTrue(vm.estado.value.lugares.isEmpty())
+    }
+
+    @Test fun escribirNoConsultaYBuscarConsultaUnaSolaVez() = runTest(dispatcher) {
+        usarBusqueda(); buscador.espera = CompletableDeferred()
+        vm.abrirBusqueda(true); vm.escribirBusqueda("aero"); vm.escribirBusqueda("  aeropuerto "); runCurrent()
+        assertTrue(buscador.consultas.isEmpty())
+        vm.buscarLugar(); vm.buscarLugar(); runCurrent()
+        assertEquals(listOf("aeropuerto"), buscador.consultas); assertTrue(vm.estado.value.busqueda!!.buscando)
+        buscador.espera!!.complete(Unit); runCurrent()
+        assertEquals(listOf(aeropuerto), vm.estado.value.busqueda!!.resultados)
+        assertFalse(vm.estado.value.busqueda!!.buscando); assertFalse(vm.estado.value.modificado)
+    }
+
+    @Test fun sinTextoNoSeConsulta() = runTest(dispatcher) {
+        usarBusqueda()
+        vm.abrirBusqueda(true); vm.escribirBusqueda("   "); vm.buscarLugar(); runCurrent()
+        assertTrue(buscador.consultas.isEmpty()); assertFalse(vm.estado.value.busqueda!!.puedeBuscar)
+    }
+
+    @Test fun losResultadosElegidosFijanOrigenYDestinoYSeEnvianAlGuardar() = runTest(dispatcher) {
+        usarBusqueda()
+        elegirBuscando(true, "aeropuerto"); elegirBuscando(false, "mirador")
+        assertNull(vm.estado.value.busqueda); assertTrue(vm.estado.value.modificado)
+        assertEquals(aeropuerto.direccion, vm.estado.value.origen); assertEquals(mirador.direccion, vm.estado.value.destino)
         vm.corregirComuna(false, "Metropolitana", "Las Condes"); pasajero()
         assertTrue(vm.estado.value.puedeGuardar)
         vm.guardar(); runCurrent()
         assertEquals("TR-2000", vm.estado.value.creada)
-        assertEquals(aeropuerto.aUbicacion(), repos.solicitud!!.origen)
-        assertEquals(mirador.aUbicacion()!!.copy(comuna = "Las Condes", region = "Metropolitana"), repos.solicitud!!.destino)
+        assertEquals(aeropuerto, repos.solicitud!!.origen)
+        assertEquals(mirador.copy(comuna = "Las Condes", region = "Metropolitana"), repos.solicitud!!.destino)
     }
 
     @Test fun unLugarSinComunaPideElSelectorYBloqueaElGuardado() = runTest(dispatcher) {
-        pasajero(); vm.elegirLugar(true, "mirador"); vm.elegirDestino("Destino"); runCurrent()
+        usarBusqueda(); pasajero()
+        elegirBuscando(true, "mirador"); elegirBuscando(false, "aeropuerto")
         assertTrue(vm.estado.value.origenSinComuna); assertFalse(vm.estado.value.destinoSinComuna)
         assertFalse(vm.estado.value.puedeGuardar)
         assertEquals(listOf("Metropolitana"), vm.estado.value.regiones.map { it.nombre })
@@ -213,7 +239,8 @@ class NuevaSolicitudViewModelTest {
     }
 
     @Test fun corregirLaComunaConservaLaDireccionYLasCoordenadas() = runTest(dispatcher) {
-        pasajero(); vm.elegirLugar(true, "mirador"); vm.elegirDestino("Destino"); runCurrent()
+        usarBusqueda(); pasajero()
+        elegirBuscando(true, "mirador"); elegirBuscando(false, "aeropuerto")
         vm.corregirComuna(true, "Metropolitana", "Valdivia")
         assertTrue(vm.estado.value.origenSinComuna)
         vm.corregirComuna(true, "Metropolitana", "Providencia")
@@ -222,7 +249,8 @@ class NuevaSolicitudViewModelTest {
     }
 
     @Test fun unRechazoDeComunaDelServidorReactivaElSelectorDeEseExtremo() = runTest(dispatcher) {
-        pasajero(); vm.elegirLugar(true, "aeropuerto"); vm.elegirLugar(false, "aeropuerto"); runCurrent()
+        usarBusqueda(); pasajero()
+        elegirBuscando(true, "aeropuerto"); elegirBuscando(false, "aeropuerto")
         repos.fallo = ErrorApp.Validacion(mapOf("destino.comuna" to "No existe en el catálogo."))
         vm.guardar(); runCurrent()
         assertTrue(vm.estado.value.destinoSinComuna); assertFalse(vm.estado.value.origenSinComuna)
@@ -234,37 +262,27 @@ class NuevaSolicitudViewModelTest {
         assertEquals("Las Condes", repos.solicitud!!.destino.comuna); assertEquals("Pudahuel", repos.solicitud!!.origen.comuna)
     }
 
-    @Test fun unFalloAlObtenerElLugarNoCambiaElCampoYAvisa() = runTest(dispatcher) {
-        vm.elegirOrigen("Origen")
-        servicio.fallo = ErrorApp.SinConexion
-        vm.elegirLugar(true, "aeropuerto"); runCurrent()
-        assertEquals("Origen", vm.estado.value.origen); assertEquals(lugares[0], vm.estado.value.origenLugar)
-        assertEquals(R.string.aviso_lugar_no_disponible, vm.estado.value.aviso)
+    @Test fun sinResultadosYFalloSeDistinguenYNoCambianElCampo() = runTest(dispatcher) {
+        usarBusqueda(); elegirBuscando(true, "aeropuerto")
+        vm.abrirBusqueda(true); vm.escribirBusqueda("no existe"); vm.buscarLugar(); runCurrent()
+        assertTrue(vm.estado.value.busqueda!!.sinResultados); assertFalse(vm.estado.value.busqueda!!.fallo)
+        buscador.fallo = ErrorApp.SinConexion; vm.buscarLugar(); runCurrent()
+        assertTrue(vm.estado.value.busqueda!!.fallo); assertFalse(vm.estado.value.busqueda!!.sinResultados)
+        assertTrue(vm.estado.value.busqueda!!.puedeBuscar); assertEquals(aeropuerto, vm.estado.value.origenLugar)
     }
 
-    @Test fun unLugarSinTextoUtilNoSeAcepta() = runTest(dispatcher) {
-        servicio.lugares["vacio"] = LugarCrudo(null, emptyList(), null, emptyList(), -33.0, -70.0)
-        vm.elegirLugar(true, "vacio"); runCurrent()
-        assertEquals("", vm.estado.value.origen); assertNull(vm.estado.value.origenLugar)
-        assertEquals(R.string.aviso_lugar_no_disponible, vm.estado.value.aviso)
-    }
-
-    @Test fun elResultadoDeLaBusquedaSoloConsultaCuandoHayUnaEleccion() = runTest(dispatcher) {
-        servicio.resultado = ResultadoDeBusqueda.Cancelado
-        vm.resultadoDeBusqueda(true, 0, null); runCurrent()
-        assertTrue(servicio.consultas.isEmpty()); assertNull(vm.estado.value.aviso)
-        servicio.resultado = ResultadoDeBusqueda.Fallido
-        vm.resultadoDeBusqueda(true, 2, null); runCurrent()
-        assertTrue(servicio.consultas.isEmpty()); assertEquals(R.string.aviso_lugar_no_disponible, vm.estado.value.aviso)
-        servicio.resultado = ResultadoDeBusqueda.Elegido("aeropuerto")
-        vm.resultadoDeBusqueda(false, -1, null); runCurrent()
-        assertEquals(listOf("aeropuerto"), servicio.consultas); assertEquals(aeropuerto.nombre, vm.estado.value.destino)
-        assertNull(vm.estado.value.origenLugar)
+    @Test fun cerrarLaBusquedaDescartaLaRespuestaPendiente() = runTest(dispatcher) {
+        usarBusqueda(); buscador.espera = CompletableDeferred()
+        vm.abrirBusqueda(true); vm.escribirBusqueda("aeropuerto"); vm.buscarLugar(); runCurrent()
+        vm.cerrarBusqueda(); buscador.espera!!.complete(Unit); runCurrent()
+        assertNull(vm.estado.value.busqueda); assertNull(vm.estado.value.origenLugar)
+        vm.abrirBusqueda(false)
+        assertEquals(BusquedaDeLugar(esOrigen = false), vm.estado.value.busqueda)
     }
 
     @Test fun sinCatalogoElSelectorDeComunaPermiteReintentar() = runTest(dispatcher) {
-        repos.errorCatalogos = ErrorApp.SinConexion
-        vm.elegirLugar(true, "mirador"); runCurrent()
+        usarBusqueda(); repos.errorCatalogos = ErrorApp.SinConexion
+        elegirBuscando(true, "mirador")
         assertTrue(vm.estado.value.regiones.isEmpty()); assertEquals(ErrorApp.SinConexion, vm.estado.value.error)
         repos.errorCatalogos = null
         vm.cargarRegiones(); runCurrent()

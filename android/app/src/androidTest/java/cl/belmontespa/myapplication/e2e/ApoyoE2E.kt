@@ -13,7 +13,7 @@ import androidx.test.platform.app.InstrumentationRegistry
 import androidx.work.WorkManager
 import cl.belmontespa.myapplication.BuildConfig
 import cl.belmontespa.myapplication.database.AppDatabase
-import cl.belmontespa.myapplication.lugares.LugaresPlaces
+import cl.belmontespa.myapplication.repository.api.Nominatim
 import cl.belmontespa.myapplication.session.SesionStore
 import cl.belmontespa.myapplication.util.Reloj
 import java.net.HttpURLConnection
@@ -40,7 +40,8 @@ class EntornoE2E : ExternalResource() {
             "FlujosE2ETest necesita un backend con database/demo.sql: pasar -e e2e true a am instrument",
             InstrumentationRegistry.getArguments().getString("e2e") == "true",
         )
-        LugaresPlaces.habilitadoPorDefecto = false
+        // Los recorridos eligen lugares ficticios para no depender de Nominatim ni gastar su cupo de consultas.
+        Nominatim.habilitadoPorDefecto = false
         limpiarLaApp()
     }
 
@@ -48,7 +49,7 @@ class EntornoE2E : ExternalResource() {
     override fun after() {
         cambiarRed(true)
         limpiarLaApp()
-        LugaresPlaces.habilitadoPorDefecto = BuildConfig.PLACES_CONFIGURADO
+        Nominatim.habilitadoPorDefecto = !BuildConfig.MODO_LOCAL
     }
 
     // Desactiva la conectividad y espera a que Android confirme el cambio antes de continuar.

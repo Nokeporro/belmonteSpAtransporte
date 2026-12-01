@@ -2,6 +2,7 @@ package cl.belmontespa.myapplication.view.components
 
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.heightIn
+import androidx.compose.foundation.text.KeyboardActions
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.material3.Button
 import androidx.compose.material3.ButtonDefaults
@@ -13,6 +14,7 @@ import androidx.compose.runtime.Composable
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.semantics.error
 import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.text.input.ImeAction
 import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.text.input.PasswordVisualTransformation
 import androidx.compose.ui.text.input.VisualTransformation
@@ -30,6 +32,8 @@ fun CampoTexto(
     error: String? = null,
     tipoTeclado: KeyboardType = KeyboardType.Text,
     habilitado: Boolean = true,
+    // Si se indica, el teclado muestra la tecla de buscar y la usa para esta acción.
+    onBuscarTeclado: (() -> Unit)? = null,
 ) {
     val esPassword = tipoTeclado == KeyboardType.Password ||
         tipoTeclado == KeyboardType.NumberPassword
@@ -48,7 +52,12 @@ fun CampoTexto(
         },
         singleLine = true,
         enabled = habilitado,
-        keyboardOptions = KeyboardOptions(keyboardType = tipoTeclado),
+        keyboardOptions = KeyboardOptions(
+            keyboardType = tipoTeclado,
+            imeAction = if (onBuscarTeclado != null) ImeAction.Search else ImeAction.Unspecified,
+        ),
+        keyboardActions = onBuscarTeclado?.let { buscar -> KeyboardActions(onSearch = { buscar() }) }
+            ?: KeyboardActions.Default,
         visualTransformation = if (esPassword) {
             PasswordVisualTransformation()
         } else {

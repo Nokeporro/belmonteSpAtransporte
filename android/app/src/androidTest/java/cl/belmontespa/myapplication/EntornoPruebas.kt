@@ -14,8 +14,8 @@ import androidx.test.core.app.ApplicationProvider
 import cl.belmontespa.myapplication.BuildConfig
 import cl.belmontespa.myapplication.database.AppDatabase
 import cl.belmontespa.myapplication.database.SemillaDemo
-import cl.belmontespa.myapplication.lugares.LugaresPlaces
 import cl.belmontespa.myapplication.repository.SoporteLocal
+import cl.belmontespa.myapplication.repository.api.Nominatim
 import cl.belmontespa.myapplication.session.SesionStore
 import cl.belmontespa.myapplication.util.Reloj
 import java.time.Clock
@@ -42,9 +42,9 @@ class EntornoPruebas(private val reloj: Clock = Reloj.santiago) : ExternalResour
         // Las pantallas obtendrán esta base y esta sesión al pedir las instancias compartidas.
         AppDatabase.reemplazarParaPruebas(db)
         SesionStore.reemplazarParaPruebas(sesiones)
-        // Fuerza el camino local y evita que las pruebas de interfaz dependan del backend o de Google Places.
+        // Fuerza el camino local y evita que las pruebas de interfaz dependan del backend o de Nominatim.
         SoporteLocal.modoLocalPorDefecto = true
-        LugaresPlaces.habilitadoPorDefecto = false
+        Nominatim.habilitadoPorDefecto = false
         local = SoporteLocal(db, sesiones, reloj)
     }
 
@@ -53,7 +53,7 @@ class EntornoPruebas(private val reloj: Clock = Reloj.santiago) : ExternalResour
         AppDatabase.reemplazarParaPruebas(null)
         SesionStore.reemplazarParaPruebas(null)
         SoporteLocal.modoLocalPorDefecto = BuildConfig.MODO_LOCAL
-        LugaresPlaces.habilitadoPorDefecto = BuildConfig.PLACES_CONFIGURADO
+        Nominatim.habilitadoPorDefecto = !BuildConfig.MODO_LOCAL
         db.close()
     }
 }
