@@ -4,6 +4,7 @@ import androidx.annotation.StringRes
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.heightIn
+import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.Text
@@ -49,12 +50,15 @@ fun CorreccionDeComuna(
     onReintentar: () -> Unit,
     habilitado: Boolean = true,
     error: String? = null,
+    cargando: Boolean = false,
 ) {
     var region by rememberSaveable { mutableStateOf("") }
     Text(stringResource(R.string.aviso_comuna_faltante), color = MaterialTheme.colorScheme.error)
     error?.let { Text(it, color = MaterialTheme.colorScheme.error) }
     if (regiones.isEmpty()) {
-        Accion(R.string.accion_reintentar, onReintentar, TipoBoton.SECUNDARIO, habilitada = habilitado)
+        // Mientras los catálogos vienen en camino no hay nada que reintentar.
+        if (cargando) CircularProgressIndicator()
+        else Accion(R.string.accion_reintentar, onReintentar, TipoBoton.SECUNDARIO, habilitada = habilitado)
         return
     }
     SelectorOpciones(region, R.string.campo_region, regiones.map { Opcion(it.nombre, it.nombre) }, { region = it }, habilitado)

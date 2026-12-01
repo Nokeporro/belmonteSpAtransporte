@@ -297,4 +297,21 @@ class NuevaSolicitudViewModelTest {
         vm.cargarRegiones(); runCurrent()
         assertNull(vm.estado.value.error)
     }
+
+    @Test fun elSelectorSabeSiLosCatalogosSiguenEnCamino() = runTest(dispatcher) {
+        usarBusqueda(); repos.esperaCatalogos = CompletableDeferred()
+        elegirBuscando(true, "mirador")
+        assertTrue(vm.estado.value.cargandoRegiones)
+
+        // También al fallar deja de estar en camino.
+        repos.errorCatalogos = ErrorApp.CatalogosNoDisponibles
+        repos.esperaCatalogos!!.complete(Unit); runCurrent()
+        assertFalse(vm.estado.value.cargandoRegiones)
+
+        repos.errorCatalogos = null; repos.esperaCatalogos = CompletableDeferred()
+        vm.cargarRegiones(); runCurrent()
+        assertTrue(vm.estado.value.cargandoRegiones)
+        repos.esperaCatalogos!!.complete(Unit); runCurrent()
+        assertFalse(vm.estado.value.cargandoRegiones); assertEquals(1, vm.estado.value.regiones.size)
+    }
 }

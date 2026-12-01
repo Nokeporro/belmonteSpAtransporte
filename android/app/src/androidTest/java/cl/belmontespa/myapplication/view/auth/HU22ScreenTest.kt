@@ -78,8 +78,11 @@ class HU22ScreenTest {
         restablecer(destino)
 
         esperar(R.string.restablecer_listo)
-        // El aviso pide enviar la clave: tiene que quedar a la vista, sin que haya que buscarlo.
-        compose.onNodeWithText(texto(R.string.restablecer_listo)).assertIsDisplayed()
+        // El aviso pide enviar la clave: tiene que quedar a la vista, sin que haya que buscarlo. La ventana puede
+        // seguir ajustándose cuando aparece, así que se espera un momento sin desplazar nada.
+        compose.waitUntil(5_000) {
+            runCatching { compose.onNodeWithText(texto(R.string.restablecer_listo)).assertIsDisplayed() }.isSuccess
+        }
         campo(R.string.campo_password_nueva).assert(vacio())
         campo(R.string.campo_confirmacion).assert(vacio())
         compose.onAllNodesWithText("NuevaClave123", substring = true).assertCountEquals(0)

@@ -6,16 +6,20 @@
  */
 package cl.belmontespa.myapplication.viewmodel
 
+import cl.belmontespa.myapplication.model.Catalogos
 import cl.belmontespa.myapplication.model.EstadoSesion
+import cl.belmontespa.myapplication.model.Resultado
 import cl.belmontespa.myapplication.model.Rol
 import cl.belmontespa.myapplication.model.Sesion
 import cl.belmontespa.myapplication.repository.AuthRepository
+import cl.belmontespa.myapplication.repository.CatalogoRepository
 import java.time.Clock
 import java.time.Instant
 import java.time.ZoneId
 import java.time.ZoneOffset
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.ExperimentalCoroutinesApi
+import kotlinx.coroutines.awaitCancellation
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.MutableSharedFlow
 import kotlinx.coroutines.test.StandardTestDispatcher
@@ -40,6 +44,15 @@ class SesionViewModelTest {
         override fun observarSesion(): Flow<EstadoSesion> = sesiones
     }
 
+    // Un servidor que nunca responde: cuenta los pedidos y deja la consulta esperando.
+    private var pedidosDeCatalogos = 0
+    private val catalogos = object : CatalogoRepository(soporteVacio()) {
+        override suspend fun obtenerCatalogos(): Resultado<Catalogos> {
+            pedidosDeCatalogos++
+            awaitCancellation()
+        }
+    }
+
     // El hilo principal se sustituye por uno controlado: la prueba decide cuándo avanza el trabajo pendiente.
     // Antes de cada caso prepara los objetos y ajustes que necesita esta prueba.
     @Before fun preparar() { Dispatchers.setMain(dispatcher) }
@@ -58,7 +71,7 @@ class SesionViewModelTest {
 
     // El caso usa corrutinas y un reloj de pruebas para controlar las esperas sin bloquear tiempo real.
     @Test fun empiezaSinEstadoMientrasLeeLaSesionGuardada() = runTest(dispatcher) {
-        val viewModel = SesionViewModel(aplicacionFalsa(), auth, reloj())
+        val viewModel = SesionViewModel(aplicacionFalsa(), auth, reloj(), catalogos)
         // Ejecuta las tareas pendientes de este instante del reloj de prueba, para poder revisar el resultado.
         runCurrent()
         // Estas comprobaciones comparan el resultado con lo esperado y detienen la prueba si no coincide.
@@ -66,7 +79,7 @@ class SesionViewModelTest {
     }
 
     @Test fun sigueElEstadoDeLaSesionYLoPasaASinSesionAlVencer() = runTest(dispatcher) {
-        val viewModel = SesionViewModel(aplicacionFalsa(), auth, reloj())
+        val viewModel = SesionViewModel(aplicacionFalsa(), auth, reloj(), catalogos)
         val autenticada = EstadoSesion.Autenticada(sesion(expiraEn = 1_000))
         sesiones.emit(autenticada)
         runCurrent()
@@ -83,7 +96,7 @@ class SesionViewModelTest {
     }
 
     @Test fun unaSesionNuevaReemplazaLaEsperaDeLaAnterior() = runTest(dispatcher) {
-        val viewModel = SesionViewModel(aplicacionFalsa(), auth, reloj())
+        val viewModel = SesionViewModel(aplicacionFalsa(), auth, reloj(), catalogos)
         sesiones.emit(EstadoSesion.Autenticada(sesion(expiraEn = 1_000)))
         runCurrent()
         val nueva = EstadoSesion.Autenticada(sesion(expiraEn = 5_000))
@@ -97,5 +110,25 @@ class SesionViewModelTest {
         advanceTimeBy(4_000)
         runCurrent()
         assertEquals(EstadoSesion.SinSesion, viewModel.estado.value)
+    }
+
+    @Test fun conSesionPideLosCatalogosSinEsperarlosParaPublicarla() = runTest(dispatcher) {
+        val viewModel = SesionViewModel(aplicacionFalsa(), auth, reloj(), catalogos)
+        val autenticada = EstadoSesion.Autenticada(sesion(expiraEn = 1_000))
+
+        sesiones.emit(autenticada)
+        runCurrent()
+
+        assertEquals(1, pedidosDeCatalogos)
+        assertEquals(autenticada, viewModel.estado.value)
+    }
+
+    @Test fun sinSesionNoPideCatalogos() = runTest(dispatcher) {
+        SesionViewModel(aplicacionFalsa(), auth, reloj(), catalogos)
+
+        sesiones.emit(EstadoSesion.SinSesion)
+        runCurrent()
+
+        assertEquals(0, pedidosDeCatalogos)
     }
 }

@@ -88,6 +88,7 @@ internal class ReposP1Falsos {
     var nuevoPago: NuevoPago? = null
     var catalogosPago: Catalogos? = null
     var errorCatalogos: ErrorApp? = null
+    var esperaCatalogos: CompletableDeferred<Unit>? = null
     var cancelaciones = 0
     var motivoCancelacion: String? = null
     var montoCancelacion: Int? = null
@@ -269,8 +270,11 @@ internal class ReposP1Falsos {
 
     // Entrega las opciones de los formularios; una prueba puede reemplazarlas o provocar un fallo de carga.
     inner class CatalogoFalso : CatalogoRepository(soporteVacio()) {
-        override suspend fun obtenerCatalogos(): Resultado<Catalogos> = errorCatalogos?.let { Resultado.Fallo(it) }
-            ?: Resultado.Exito(catalogosPago ?: Catalogos(emptyList(), emptyList(), emptyList(), listOf(Region("Metropolitana", listOf("Providencia", "Las Condes")))))
+        override suspend fun obtenerCatalogos(): Resultado<Catalogos> {
+            esperaCatalogos?.await()
+            return errorCatalogos?.let { Resultado.Fallo(it) }
+                ?: Resultado.Exito(catalogosPago ?: Catalogos(emptyList(), emptyList(), emptyList(), listOf(Region("Metropolitana", listOf("Providencia", "Las Condes")))))
+        }
     }
     val catalogos = CatalogoFalso()
 }

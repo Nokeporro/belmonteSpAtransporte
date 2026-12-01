@@ -18,9 +18,12 @@ open class CatalogoRepository(private val local: SoporteLocal) {
 
     private val remoto by lazy { CatalogoRemoto(local) }
 
-    // Obtiene los catálogos remotos o los ejemplos locales y los ordena para mostrarlos de forma predecible.
+    // Obtiene los catálogos remotos, que se piden una vez por sesión, o los ejemplos locales, y los ordena
+    // para mostrarlos de forma predecible.
     open suspend fun obtenerCatalogos(): Resultado<Catalogos> {
-        if (!local.modoLocal) return remoto.obtenerCatalogos().comoFalloDeCatalogos()
+        if (!local.modoLocal) {
+            return CatalogosEnMemoria.obtener(local.sesiones) { remoto.obtenerCatalogos().comoFalloDeCatalogos() }
+        }
         val orden = Collator.getInstance(Locale.forLanguageTag("es-CL"))
         return Resultado.Exito(
             Catalogos(

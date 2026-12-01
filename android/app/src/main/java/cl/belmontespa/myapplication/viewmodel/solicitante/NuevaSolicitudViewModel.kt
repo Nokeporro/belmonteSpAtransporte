@@ -62,6 +62,7 @@ data class NuevaSolicitudUiState(
     val origenLugar: Ubicacion? = null,
     val destinoLugar: Ubicacion? = null,
     val regiones: List<Region> = emptyList(),
+    val cargandoRegiones: Boolean = false,
     val conBusqueda: Boolean = false,
     val busqueda: BusquedaDeLugar? = null,
     val vuelo: String = "",
@@ -181,6 +182,7 @@ class NuevaSolicitudViewModel @JvmOverloads constructor(
     // Carga el catálogo una sola vez y evita consultas simultáneas por una comuna faltante.
     fun cargarRegiones() {
         if (_estado.value.regiones.isNotEmpty() || cargaDeRegiones?.isActive == true) return
+        _estado.update { it.copy(cargandoRegiones = true) }
         cargaDeRegiones = viewModelScope.launch {
             val error = capturar(ErrorApp.Inesperado) {
                 val regiones = catalogos.obtenerCatalogos().valor().regiones
@@ -189,7 +191,7 @@ class NuevaSolicitudViewModel @JvmOverloads constructor(
                     it.copy(regiones = regiones, error = it.error.takeUnless { e -> e == ErrorApp.CatalogosNoDisponibles })
                 }
             }
-            if (error != null) _estado.update { it.copy(error = error) }
+            _estado.update { it.copy(cargandoRegiones = false, error = error ?: it.error) }
         }
     }
 

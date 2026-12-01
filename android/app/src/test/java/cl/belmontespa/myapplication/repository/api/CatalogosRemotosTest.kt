@@ -1,5 +1,6 @@
 /*
- * Comprueba cómo se explica que no se pudieran cargar los catálogos que llenan los formularios.
+ * Comprueba que los catálogos que llenan los formularios se pidan una sola vez por sesión y cómo se
+ * explica que no se pudieran cargar.
  * Se ejecuta en la JVM con el cliente HTTP real de la app y un servidor simulado; el plazo es corto
  * para provocar un tiempo agotado verdadero sin esperar.
  * Cada @Test es un caso independiente. Primero prepara datos, luego ejecuta una acción y finalmente
@@ -19,12 +20,16 @@ import cl.belmontespa.myapplication.repository.sesionesEnMemoria
 import cl.belmontespa.myapplication.view.components.mensajeRes
 import cl.belmontespa.myapplication.viewmodel.instanciarSinConstructor
 import java.time.Clock
+import java.util.concurrent.TimeUnit
+import kotlinx.coroutines.async
+import kotlinx.coroutines.awaitAll
 import kotlinx.coroutines.runBlocking
 import okhttp3.mockwebserver.MockResponse
 import okhttp3.mockwebserver.MockWebServer
 import okhttp3.mockwebserver.SocketPolicy
 import org.junit.After
 import org.junit.Assert.assertEquals
+import org.junit.Assert.assertTrue
 import org.junit.Before
 import org.junit.Test
 
@@ -52,8 +57,59 @@ class CatalogosRemotosTest {
         servidor.shutdown()
     }
 
-    private suspend fun errorAlPedirlos(): ErrorApp =
-        (CatalogoRepository(local).obtenerCatalogos() as Resultado.Fallo).error
+    // Cada formulario crea su propio repositorio, así que aquí también se crea uno por pedido.
+    private suspend fun pedirlos() = CatalogoRepository(local).obtenerCatalogos()
+
+    private suspend fun errorAlPedirlos(): ErrorApp = (pedirlos() as Resultado.Fallo).error
+
+    private fun conCatalogos() = MockResponse().setBody(
+        """{"bancos":[{"nombre":"Banco de prueba","codSbif":12}],"mediosPago":["EFECTIVO"],""" +
+            """"tiposRecibo":["BOLETA"],"regiones":[{"nombre":"Metropolitana","comunas":["Providencia"]}]}""",
+    )
+
+    @Test
+    fun unaVezCargadosNoSeVuelvenAPedir() = runBlocking {
+        repeat(2) { servidor.enqueue(conCatalogos()) }
+
+        val primero = pedirlos()
+        val segundo = pedirlos()
+
+        assertTrue(primero is Resultado.Exito)
+        assertEquals(primero, segundo)
+        assertEquals(1, servidor.requestCount)
+    }
+
+    @Test
+    fun quienLosPideMientrasSeCarganEsperaLaMismaConsulta() = runBlocking {
+        servidor.enqueue(conCatalogos().setHeadersDelay(200, TimeUnit.MILLISECONDS))
+        servidor.enqueue(conCatalogos())
+
+        val resultados = List(2) { async { pedirlos() } }.awaitAll()
+
+        assertTrue(resultados.all { it is Resultado.Exito })
+        assertEquals(1, servidor.requestCount)
+    }
+
+    @Test
+    fun trasUnFalloSeVuelvenAPedir() = runBlocking {
+        servidor.enqueue(MockResponse().setResponseCode(500))
+        servidor.enqueue(conCatalogos())
+        errorAlPedirlos()
+
+        assertTrue(pedirlos() is Resultado.Exito)
+        assertEquals(2, servidor.requestCount)
+    }
+
+    @Test
+    fun otraSesionLosPideDeNuevo() = runBlocking {
+        repeat(2) { servidor.enqueue(conCatalogos()) }
+        pedirlos()
+
+        sesiones.guardar(sesionDePrueba("jwt-de-otra-sesion"))
+        pedirlos()
+
+        assertEquals(2, servidor.requestCount)
+    }
 
     @Test
     fun unFalloDelServidorOUnaRespuestaIlegibleSeExplicanComoFalloDeCatalogos() = runBlocking {

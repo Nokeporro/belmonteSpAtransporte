@@ -65,7 +65,7 @@ fun NuevaSolicitudScreen(
         CamposFechaHora(estado.fecha, estado.hora, viewModel::elegirFecha, viewModel::elegirHora, enviando)
         LugarDeSolicitud(
             estado.origen, R.string.campo_origen, lugares, estado.conBusqueda, !enviando, e.deCampo(CAMPO_ORIGEN),
-            estado.origenSinComuna, estado.regiones, e.deCampo(CAMPO_ORIGEN_COMUNA),
+            estado.origenSinComuna, estado.regiones, estado.cargandoRegiones, e.deCampo(CAMPO_ORIGEN_COMUNA),
             viewModel::elegirOrigen,
             { viewModel.abrirBusqueda(true) },
             { region, comuna -> viewModel.corregirComuna(true, region, comuna) },
@@ -73,7 +73,7 @@ fun NuevaSolicitudScreen(
         )
         LugarDeSolicitud(
             estado.destino, R.string.campo_destino, lugares, estado.conBusqueda, !enviando, e.deCampo(CAMPO_DESTINO),
-            estado.destinoSinComuna, estado.regiones, e.deCampo(CAMPO_DESTINO_COMUNA),
+            estado.destinoSinComuna, estado.regiones, estado.cargandoRegiones, e.deCampo(CAMPO_DESTINO_COMUNA),
             viewModel::elegirDestino,
             { viewModel.abrirBusqueda(false) },
             { region, comuna -> viewModel.corregirComuna(false, region, comuna) },
@@ -109,6 +109,7 @@ private fun LugarDeSolicitud(
     error: String?,
     sinComuna: Boolean,
     regiones: List<Region>,
+    cargandoRegiones: Boolean,
     errorComuna: String?,
     onElegir: (String) -> Unit,
     onBuscar: () -> Unit,
@@ -117,5 +118,5 @@ private fun LugarDeSolicitud(
 ) {
     if (conBusqueda) CampoLugar(valor, etiqueta, onBuscar, habilitado, error)
     else SelectorOpciones(valor, etiqueta, lugares, onElegir, habilitado, error)
-    if (sinComuna) CorreccionDeComuna(regiones, onCorregir, onReintentar, habilitado, errorComuna)
+    if (sinComuna) CorreccionDeComuna(regiones, onCorregir, onReintentar, habilitado, errorComuna, cargandoRegiones)
 }

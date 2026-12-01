@@ -22,9 +22,9 @@ La cola sale de la auditoría del 30-11 sobre `5b7b5a4` (código, pruebas y emul
 
 ## Margen hasta el congelamiento
 
-Las estimaciones son gruesas y no están medidas; incluyen apoyo de IA. Lo pendiente (C09, C10, C12
-y C14) suma unas 2 horas y 15 minutos estimadas, y a las 13:35 del 01-12 quedaban unas 4 horas y
-25 minutos hasta el congelamiento, sin contar pausas. La mayoría de lo hecho tomó menos de lo
+Las estimaciones son gruesas y no están medidas; incluyen apoyo de IA. Lo pendiente (C10, C12 y
+C14) suma una hora y 30 minutos estimada, y a las 14:12 del 01-12 quedaban unas 3 horas y 45
+minutos hasta el congelamiento, sin contar pausas. La mayoría de lo hecho tomó menos de lo
 estimado, pero **no se promete que entre todo**.
 
 ## Cola
@@ -43,7 +43,7 @@ estimación mayor y terminar a las 18:00.
 | C06 | [Retiro de correo y push](#c06-retiro-de-correo-y-push) | P2 | HU27, RNF07 | 2 a 3 h | — | Hecho |
 | C07 | [«Ver mapa» del Conductor y URL del estilo](#c07-ver-mapa-del-conductor-y-url-del-estilo) | P3 | RNF04 | 20 min | — | Hecho |
 | C08 | [Mensajes que no se muestran](#c08-mensajes-que-no-se-muestran) | P3 | Textos y estado | 1,5 h | — | Hecho |
-| C09 | [Catálogos al iniciar sesión](#c09-catálogos-al-iniciar-sesión) | P3 | Sesión | 45 min | 17:15 | Pendiente |
+| C09 | [Catálogos al iniciar sesión](#c09-catálogos-al-iniciar-sesión) | P3 | Sesión | 45 min | — | Hecho |
 | C10 | [Tipografía y botón de envío](#c10-tipografía-y-botón-de-envío) | P3 | Textos y tema | 30 min | 17:30 | Pendiente |
 | C11 | [Log de errores de la base](#c11-log-de-errores-de-la-base) | P3 | RNF08 | 15 min | — | Hecho |
 | C12 | [Volver a la lista sin acceso al viaje](#c12-volver-a-la-lista-sin-acceso-al-viaje) | P3 | RF07 | 45 min | 17:15 | Pendiente |
@@ -247,8 +247,8 @@ recibe una que vence a las 24 h y debe cambiarla (reproducido en el emulador).
 
 - [ ] En `android/`: `./gradlew testDebugUnitTest` y después
   `./gradlew lintDebug assembleDebug assembleDemo`.
-- [ ] Instrumentadas en el emulador ([Cómo verificar](#cómo-verificar)). Referencia tras C08:
-  537 JVM y 336 instrumentadas (330 pasan y 6 se omiten); el número cambia con cada ajuste.
+- [ ] Instrumentadas en el emulador ([Cómo verificar](#cómo-verificar)). Referencia tras C09:
+  544 JVM y 338 instrumentadas (332 pasan y 6 se omiten); el número cambia con cada ajuste.
 - [ ] Backend: `./gradlew test` con la MariaDB del compose levantada por ti, o CI en verde tras el
   push. Referencia tras C11: 356 pruebas.
 
@@ -279,7 +279,7 @@ recibe una que vence a las 24 h y debe cambiarla (reproducido en el emulador).
 ## Estado por historia
 
 **Hecha:** no se detectó una desviación en sus criterios propios (en Android se revisó por
-muestreo). Los incumplimientos generales que quedan (C09, C10, C12 y C14) también tocan historias
+muestreo). Los incumplimientos generales que quedan (C10, C12 y C14) también tocan historias
 hechas.
 
 | HU | RF | SP | Historia | Estado | Pendiente |
@@ -410,6 +410,22 @@ en C06.
     Registro, Cancelar viaje y Login. En Registro, escribir quitó el aviso y girar no lo mostró. El
     fallo de la base local solo se probó con instrumentadas. `aviso_pendientes_al_volver` sigue sin
     uso: no está en los textos del README.
+  - C09: la app pide los catálogos al iniciar sesión y al abrir con sesión, sin retrasar el inicio,
+    y los guarda en memoria mientras dura la sesión. Un formulario que los necesita espera la
+    consulta en camino en vez de hacer otra, y el selector de comuna muestra un indicador mientras
+    llegan. Si fallan al abrir no hay aviso: el formulario los vuelve a pedir. Con el servidor sin
+    responder, esa espera puede sumar dos plazos de 15 s. Pasan 544 JVM y 332 de 338
+    instrumentadas (6 omitidas); lint sin errores y compilan `debug`, `demo` y `release` sin firma.
+    Antes del cambio fallaban las 4 JVM y la instrumentada nuevas que describían lo que faltaba. En
+    `debug`, contando las consultas en un intermediario: una al iniciar sesión; ninguna más al abrir
+    «Registrar pago» dos veces; una al reabrir tras cerrar el proceso, demorada, mientras
+    «Registrar pago» la esperaba; al fallar al abrir, la app entró sin aviso y el formulario los
+    pidió de nuevo; y una al entrar con otra cuenta. El indicador del selector de comuna solo se
+    probó con instrumentadas.
+  - Con C09 se ajustó la prueba de HU22 del aviso de «Restablecer contraseña», que fallaba de forma
+    intermitente desde antes de C08 (2 de 10 con ese código; 4 y 5 de 10 en dos tandas con el
+    actual, con y sin C09). Comprobaba la visibilidad mientras la ventana aún se ajustaba, con el
+    aviso ya en su lugar. Ahora espera hasta 5 s, sin desplazar, y pasó 20 de 20.
 
 ## Cómo verificar
 

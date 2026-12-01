@@ -5,6 +5,7 @@ import androidx.lifecycle.AndroidViewModel
 import androidx.lifecycle.viewModelScope
 import cl.belmontespa.myapplication.model.EstadoSesion
 import cl.belmontespa.myapplication.repository.AuthRepository
+import cl.belmontespa.myapplication.repository.CatalogoRepository
 import cl.belmontespa.myapplication.util.Reloj
 import java.time.Clock
 import kotlinx.coroutines.Job
@@ -21,6 +22,7 @@ class SesionViewModel @JvmOverloads constructor(
     application: Application,
     private val authRepository: AuthRepository = AuthRepository(application),
     private val clock: Clock = Reloj.santiago,
+    private val catalogos: CatalogoRepository = CatalogoRepository(application),
 ) : AndroidViewModel(application) {
 
     // Solo esta clase cambia _estado; la pantalla recibe una versión de solo lectura y se actualiza al cambiar.
@@ -38,8 +40,15 @@ class SesionViewModel @JvmOverloads constructor(
             authRepository.observarSesion().collect { nuevo ->
                 _estado.value = nuevo
                 esperarVencimiento(nuevo)
+                pedirCatalogos(nuevo)
             }
         }
+    }
+
+    // Al entrar o abrir con sesión deja pedidos los catálogos, en una tarea aparte para no retrasar la
+    // pantalla de inicio. Si falla no avisa: el formulario que los necesite los vuelve a pedir y lo explica.
+    private fun pedirCatalogos(estado: EstadoSesion) {
+        if (estado is EstadoSesion.Autenticada) viewModelScope.launch { catalogos.obtenerCatalogos() }
     }
 
     // Cancela el temporizador anterior y espera hasta que venza la sesión actual.
