@@ -250,9 +250,6 @@ fun NavGraphBuilder.grafoConductor(a: AccionesNav) {
     pantalla(PantallaDemo.ANTES_VENTANA, a) { id ->
         DetalleViajeScreen(folio = id, onNavegar = a.navegar, onVolver = a.volver)
     }
-    pantalla(PantallaDemo.NAVEGAR, a) { id ->
-        DetalleViajeScreen(folio = id, onNavegar = a.navegar, onVolver = a.volver, abrirNavegacion = true)
-    }
     pantalla(PantallaDemo.SIN_CONEXION, a) { id ->
         DetalleViajeScreen(folio = id, onNavegar = a.navegar, onVolver = a.volver, escenario = EscenarioDemo.SIN_CONEXION)
     }

@@ -1,42 +1,32 @@
 package cl.belmontespa.myapplication.view.conductor
 
-import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.ExperimentalLayoutApi
 import androidx.compose.foundation.layout.FlowRow
-import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
-import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.statusBarsPadding
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.AlertDialog
-import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.ModalBottomSheet
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
-import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.stringResource
-import androidx.compose.ui.semantics.Role
-import androidx.compose.ui.semantics.heading
-import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.compose.LifecycleEventEffect
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.lifecycle.viewmodel.compose.viewModel
 import cl.belmontespa.myapplication.R
-import cl.belmontespa.myapplication.model.AppNavegacion
 import cl.belmontespa.myapplication.model.ErrorApp
 import cl.belmontespa.myapplication.model.EstadoViaje
 import cl.belmontespa.myapplication.model.Inicio
@@ -73,7 +63,6 @@ fun DetalleViajeScreen(
     folio: String,
     onNavegar: (PantallaDemo, String) -> Unit,
     onVolver: () -> Unit,
-    abrirNavegacion: Boolean = false,
     escenario: EscenarioDemo? = null,
     viewModel: DetalleViajeViewModel = viewModel(),
 ) {
@@ -81,8 +70,6 @@ fun DetalleViajeScreen(
     val estado by viewModel.estado.collectAsStateWithLifecycle()
     // Carga al entrar o cambiar de registro, sin repetir la consulta por cada redibujado.
     LaunchedEffect(folio) { viewModel.cargar(folio) }
-    val cargado = estado.viaje != null
-    LaunchedEffect(abrirNavegacion, cargado) { if (abrirNavegacion && cargado) viewModel.mostrarOpciones() }
     // Atiende el resultado como una acción de navegación, fuera del dibujo de los componentes.
     LaunchedEffect(estado.rechazado) { if (estado.rechazado) onNavegar(PantallaDemo.MIS_VIAJES, "") }
     // Al volver a la app recalcula datos que dependen de la hora o que pudieron cambiar afuera.
@@ -92,7 +79,6 @@ fun DetalleViajeScreen(
         estado = estado,
         onActualizar = viewModel::actualizar,
         onVolver = onVolver,
-        onNavegar = viewModel::navegar,
         onIniciar = { onNavegar(PantallaDemo.CONFIRMAR_INICIO, folio) },
         onFinalizar = viewModel::pedirFinalizar,
         onConfirmarFinalizar = viewModel::confirmarFinalizar,
@@ -101,8 +87,6 @@ fun DetalleViajeScreen(
         onMotivo = viewModel::escribirMotivo,
         onConfirmarRechazo = viewModel::confirmarRechazo,
         onDescartarRechazo = viewModel::descartarRechazo,
-        onElegirApp = viewModel::elegir,
-        onCerrarOpciones = viewModel::cerrarOpciones,
         escenario = escenario,
         onDescartarCambio = { onNavegar(PantallaDemo.DETALLE_VIAJE, folio) },
         onDescartarCambioPendiente = viewModel::descartarCambio,
@@ -112,14 +96,13 @@ fun DetalleViajeScreen(
 // Escenarios visuales de demostración; permiten enseñar falta de conexión y conflictos.
 enum class EscenarioDemo { SIN_CONEXION, CONFLICTO }
 
-// Dibuja datos y controles y abre los diálogos de finalización, rechazo o elección de app de rutas.
+// Dibuja datos y controles y abre los diálogos de finalización o rechazo.
 @Composable
 fun DetalleViajeContenido(
     folio: String,
     estado: DetalleViajeUiState,
     onActualizar: () -> Unit,
     onVolver: () -> Unit,
-    onNavegar: () -> Unit,
     onIniciar: () -> Unit,
     onFinalizar: () -> Unit,
     onConfirmarFinalizar: () -> Unit,
@@ -128,8 +111,6 @@ fun DetalleViajeContenido(
     onMotivo: (String) -> Unit,
     onConfirmarRechazo: () -> Unit,
     onDescartarRechazo: () -> Unit,
-    onElegirApp: (AppNavegacion) -> Unit,
-    onCerrarOpciones: () -> Unit,
     escenario: EscenarioDemo? = null,
     onDescartarCambio: () -> Unit = {},
     onDescartarCambioPendiente: () -> Unit = {},
@@ -166,7 +147,7 @@ fun DetalleViajeContenido(
                 Datos(estado)
                 estado.arqueo?.let { ArqueoDeAbordaje(it, viaje.pasajeros) }
                 if (estado.conControles) {
-                    Controles(estado, onNavegar, onIniciar, onFinalizar, onRechazar)
+                    Controles(estado, onIniciar, onFinalizar, onRechazar)
                 }
                 BotonAncho(stringResource(R.string.accion_actualizar), onActualizar, tipo = TipoBoton.SECUNDARIO)
             }
@@ -180,7 +161,6 @@ fun DetalleViajeContenido(
             dismissButton = { TextButton(onClick = onDescartarFinalizar) { Text(stringResource(R.string.accion_cancelar)) } },
         )
     }
-    estado.opcionesDeNavegacion?.let { HojaAbrirCon(it, onElegirApp, onCerrarOpciones) }
     if (estado.rechazando) {
         AlertDialog(
             onDismissRequest = onDescartarRechazo,
@@ -268,11 +248,10 @@ private fun Dato(etiqueta: String, valor: String, mono: Boolean = false) {
     }
 }
 
-// Ofrece iniciar, finalizar, navegar o rechazar según las condiciones calculadas por el ViewModel.
+// Ofrece iniciar, finalizar o rechazar según las condiciones calculadas por el ViewModel.
 @Composable
 private fun Controles(
     estado: DetalleViajeUiState,
-    onNavegar: () -> Unit,
     onIniciar: () -> Unit,
     onFinalizar: () -> Unit,
     onRechazar: () -> Unit,
@@ -293,42 +272,10 @@ private fun Controles(
     if (estado.inicio == Inicio.VENCIDO) {
         Aviso(stringResource(R.string.iniciar_vencido), TonoAviso.AVISO)
     }
-    val navegar = if (estado.vigente?.estado == EstadoViaje.EN_CURSO) R.string.accion_navegar_destino else R.string.accion_navegar_origen
-    BotonAncho(stringResource(navegar), onNavegar, tipo = TipoBoton.SECUNDARIO, alto56 = true)
-    if (estado.sinAppDeNavegacion) {
-        Aviso(stringResource(R.string.error_sin_app_navegacion), TonoAviso.AVISO, Modifier.testTag("pantalla_aviso_navegacion"))
-    }
     if (viaje.estado == EstadoViaje.ASIGNADO && viaje.cambioPendiente == null) {
         BotonAncho(
             stringResource(R.string.accion_rechazar), onRechazar,
             tipo = TipoBoton.PELIGRO, habilitado = estado.puedeRechazar, alto56 = true,
         )
-    }
-}
-
-// Abre un panel inferior con las apps de navegación disponibles y devuelve la elección del usuario.
-@OptIn(ExperimentalMaterial3Api::class)
-@Composable
-private fun HojaAbrirCon(apps: List<AppNavegacion>, onElegir: (AppNavegacion) -> Unit, onCerrar: () -> Unit) {
-    ModalBottomSheet(onDismissRequest = onCerrar, modifier = Modifier.testTag("pantalla_hoja_navegacion")) {
-        Column(Modifier.fillMaxWidth().padding(bottom = 16.dp)) {
-            Text(
-                stringResource(R.string.navegacion_abrir_con),
-                style = MaterialTheme.typography.titleMedium,
-                modifier = Modifier.padding(horizontal = 16.dp, vertical = 8.dp).semantics { heading() },
-            )
-            apps.forEach { app ->
-                Row(
-                    modifier = Modifier
-                        .fillMaxWidth()
-                        .heightIn(min = 56.dp)
-                        .clickable(role = Role.Button) { onElegir(app) }
-                        .padding(horizontal = 16.dp),
-                    verticalAlignment = Alignment.CenterVertically,
-                ) {
-                    Text(app.nombre, style = MaterialTheme.typography.bodyLarge)
-                }
-            }
-        }
     }
 }

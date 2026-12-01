@@ -70,9 +70,8 @@ fun DestinoPantalla(
         }
         PantallaDemo.SOLICITUDES -> SolicitudesScreen(onNavegar = onNavegar)
         PantallaDemo.MIS_VIAJES -> MisViajesScreen(onNavegar = onNavegar)
-        PantallaDemo.DETALLE_VIAJE, PantallaDemo.ANTES_VENTANA, PantallaDemo.NAVEGAR -> DetalleViajeScreen(
+        PantallaDemo.DETALLE_VIAJE, PantallaDemo.ANTES_VENTANA -> DetalleViajeScreen(
             folio = referencia, onNavegar = onNavegar, onVolver = onVolver,
-            abrirNavegacion = pantalla == PantallaDemo.NAVEGAR,
         )
         // Estas variantes fuerzan el aspecto sin conexión o con conflicto para poder probar sus controles.
         PantallaDemo.SIN_CONEXION, PantallaDemo.CONFLICTO -> DetalleViajeScreen(

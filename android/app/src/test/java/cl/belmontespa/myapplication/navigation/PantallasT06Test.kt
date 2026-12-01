@@ -14,7 +14,7 @@ import org.junit.Test
 
 class PantallasT06Test {
     // Estas comprobaciones comparan el resultado con lo esperado y detienen la prueba si no coincide.
-    @Test fun defineLas46VariantesDeLosMockups() { assertEquals(46, PantallaDemo.entries.size) }
+    @Test fun defineLas45Variantes() { assertEquals(45, PantallaDemo.entries.size) }
     @Test fun sinSesionNoAbrePantallasPrivadas() {
         PantallaDemo.entries.filter { !it.publica }.forEach { assertFalse(permitePantalla(it, EstadoSesion.SinSesion)) }
     }

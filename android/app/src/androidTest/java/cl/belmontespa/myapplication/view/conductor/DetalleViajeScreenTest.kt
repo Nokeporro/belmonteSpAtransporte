@@ -1,5 +1,5 @@
 /*
- * Comprueba los datos, la navegación y las acciones del viaje del conductor.
+ * Comprueba los datos y las acciones del viaje del conductor.
  * Se ejecuta en un teléfono o emulador: puede usar Android, Room y la interfaz real.
  * Cada @Test es un caso independiente. Primero prepara datos, luego ejecuta una acción y finalmente
  * comprueba el resultado.
@@ -15,7 +15,6 @@ import androidx.compose.ui.test.hasText
 import androidx.compose.ui.test.isDialog
 import androidx.compose.ui.test.junit4.v2.createComposeRule
 import androidx.compose.ui.test.onAllNodesWithContentDescription
-import androidx.compose.ui.test.onAllNodesWithTag
 import androidx.compose.ui.test.onAllNodesWithText
 import androidx.compose.ui.test.onNodeWithContentDescription
 import androidx.compose.ui.test.onNodeWithTag
@@ -24,7 +23,6 @@ import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.performScrollTo
 import androidx.test.platform.app.InstrumentationRegistry
 import cl.belmontespa.myapplication.R
-import cl.belmontespa.myapplication.model.AppNavegacion
 import cl.belmontespa.myapplication.model.CambioPendiente
 import cl.belmontespa.myapplication.model.ErrorApp
 import cl.belmontespa.myapplication.model.EstadoViaje
@@ -79,13 +77,11 @@ class DetalleViajeScreenTest {
         confirmandoFin: Boolean = false,
         rechazando: Boolean = false,
         motivo: String = "",
-        opciones: List<AppNavegacion>? = null,
-        sinAppDeNavegacion: Boolean = false,
         sinConexion: Boolean = false,
     ) = DetalleViajeUiState(
         cargando = false, viaje = viaje, retraso = retraso, arqueo = viaje?.arqueo(), inicio = inicio,
         confirmandoFin = confirmandoFin, rechazando = rechazando, motivo = motivo, error = error,
-        opcionesDeNavegacion = opciones, sinAppDeNavegacion = sinAppDeNavegacion, sinConexion = sinConexion,
+        sinConexion = sinConexion,
     )
 
     private class Avisos {
@@ -100,7 +96,6 @@ class DetalleViajeScreenTest {
                     folio = "TR-1042", estado = estado,
                     onActualizar = { avisos.llamadas += "actualizar" },
                     onVolver = { avisos.llamadas += "volver" },
-                    onNavegar = { avisos.llamadas += "navegar" },
                     onIniciar = { avisos.llamadas += "iniciar" },
                     onFinalizar = { avisos.llamadas += "finalizar" },
                     onConfirmarFinalizar = { avisos.llamadas += "confirmarFinalizar" },
@@ -109,8 +104,6 @@ class DetalleViajeScreenTest {
                     onMotivo = { avisos.motivo = it },
                     onConfirmarRechazo = { avisos.llamadas += "confirmarRechazo" },
                     onDescartarRechazo = { avisos.llamadas += "descartarRechazo" },
-                    onElegirApp = { avisos.llamadas += "elegir:${it.name}" },
-                    onCerrarOpciones = { avisos.llamadas += "cerrarOpciones" },
                     onDescartarCambioPendiente = { avisos.llamadas += "descartarCambio" },
                 )
             }
@@ -162,7 +155,6 @@ class DetalleViajeScreenTest {
 
         compose.onNodeWithText(texto(R.string.accion_iniciar)).assertIsEnabled()
         compose.onNodeWithText(texto(R.string.accion_finalizar)).assertIsNotEnabled()
-        compose.onNodeWithText(texto(R.string.accion_navegar_origen)).assertIsEnabled()
         compose.onNodeWithText(texto(R.string.accion_rechazar)).assertIsEnabled()
     }
 
@@ -188,12 +180,11 @@ class DetalleViajeScreenTest {
     }
 
     @Test
-    fun enCursoSoloFinalizarEstaHabilitadoYNavegaAlDestino() {
+    fun enCursoSoloFinalizarEstaHabilitado() {
         mostrar(estado(viaje(EstadoViaje.EN_CURSO), inicio = Inicio.NO_APLICA))
 
         compose.onNodeWithText(texto(R.string.accion_iniciar)).assertIsNotEnabled()
         compose.onNodeWithText(texto(R.string.accion_finalizar)).assertIsEnabled()
-        compose.onNodeWithText(texto(R.string.accion_navegar_destino)).assertExists()
         compose.onNodeWithText(texto(R.string.accion_rechazar)).assertDoesNotExist()
     }
 
@@ -203,7 +194,6 @@ class DetalleViajeScreenTest {
 
         compose.onNodeWithText(texto(R.string.accion_iniciar)).assertDoesNotExist()
         compose.onNodeWithText(texto(R.string.accion_finalizar)).assertDoesNotExist()
-        compose.onNodeWithText(texto(R.string.accion_navegar_origen)).assertDoesNotExist()
         compose.onNodeWithText(texto(R.string.accion_rechazar)).assertDoesNotExist()
     }
 
@@ -225,62 +215,16 @@ class DetalleViajeScreenTest {
         compose.onNodeWithText(texto(R.string.campo_abordaje)).assertDoesNotExist()
     }
 
-
-    @Test
-    fun laHojaAbrirConListaSoloLasAplicacionesInstaladas() {
-        mostrar(estado(opciones = listOf(AppNavegacion.GOOGLE_MAPS)))
-
-        compose.onNodeWithText(texto(R.string.navegacion_abrir_con)).assertExists()
-        compose.onNodeWithText("Google Maps").assertExists()
-        compose.onNodeWithText("Waze").assertDoesNotExist()
-    }
-
-    @Test
-    fun tocarUnaAplicacionDeLaHojaAvisaCualEs() {
-        val avisos = Avisos()
-        mostrar(estado(opciones = listOf(AppNavegacion.GOOGLE_MAPS, AppNavegacion.WAZE)), avisos)
-
-        // Simula un toque del usuario; las comprobaciones posteriores revisan qué cambió en la pantalla o los datos.
-        compose.onNodeWithText("Waze").performClick()
-
-        assertEquals(listOf("elegir:WAZE"), avisos.llamadas)
-    }
-
-    @Test
-    fun sinHojaNoHayOpcionesDeNavegacion() {
-        mostrar(estado())
-
-        compose.onNodeWithText(texto(R.string.navegacion_abrir_con)).assertDoesNotExist()
-        compose.onNodeWithText("Google Maps").assertDoesNotExist()
-    }
-
-    @Test
-    fun sinAplicacionDeNavegacionApareceElAvisoSinSerUnError() {
-        mostrar(estado(sinAppDeNavegacion = true))
-
-        compose.onNodeWithText(texto(R.string.error_sin_app_navegacion)).assertExists()
-        compose.onNodeWithTag("pantalla_aviso_navegacion").assertExists()
-        compose.onAllNodesWithTag("pantalla_error").assertCountEquals(0)
-    }
-
-    @Test
-    fun elAvisoDeNavegacionNoApareceSiNoHaceFalta() {
-        mostrar(estado())
-
-        compose.onNodeWithTag("pantalla_aviso_navegacion").assertDoesNotExist()
-    }
-
     @Test
     fun cadaBotonAvisaSuAccion() {
         val avisos = Avisos()
         mostrar(estado(), avisos)
 
         compose.onNodeWithText(texto(R.string.accion_iniciar)).performScrollTo().performClick()
-        compose.onNodeWithText(texto(R.string.accion_navegar_origen)).performScrollTo().performClick()
         compose.onNodeWithText(texto(R.string.accion_rechazar)).performScrollTo().performClick()
         compose.onNodeWithText(texto(R.string.accion_actualizar)).performScrollTo().performClick()
 
-        assertEquals(listOf("iniciar", "navegar", "rechazar", "actualizar"), avisos.llamadas)
+        assertEquals(listOf("iniciar", "rechazar", "actualizar"), avisos.llamadas)
     }
 
     @Test

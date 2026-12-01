@@ -34,7 +34,7 @@ public record ViajeDTORequest(
 		numeroVuelo = Normalizar.numeroVuelo(numeroVuelo);
 	}
 
-	// Los lugares viajan con coordenadas para que la app pueda abrir la ruta en el navegador.
+	// Los lugares viajan con coordenadas para que la app pueda mostrarlos en el mapa.
 	public record Ubicacion(
 			// Dirección elegida para el lugar.
 			@NotBlank @Size(max = 200, message = Reglas.MAXIMO) String direccion,

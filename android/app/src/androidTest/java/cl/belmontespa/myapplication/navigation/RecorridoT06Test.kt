@@ -49,7 +49,7 @@ class RecorridoT06Test {
     private val authLocal by lazy { AuthRepository(local) }
     private val viajes by lazy { ViajeRepository(local) }
 
-    @Test fun las46VariantesCarganConDatosDemoSinErrores() {
+    @Test fun las45VariantesCarganConDatosDemoSinErrores() {
         var seleccion by mutableStateOf(PantallaDemo.REGISTRO to "")
         // Espera aquí a que termine la operación suspendida; así la preparación o la comprobación queda completa.
         val pagos = runBlocking { local.db.pagoDao().observarTodos().first() }
@@ -101,7 +101,7 @@ class RecorridoT06Test {
             }
             recorridas++
         }
-        assertEquals(46, recorridas)
+        assertEquals(45, recorridas)
     }
     @Test fun elFormularioPermiteLlegarAlBotonConTextoAlDoscientosPorCiento() {
         runBlocking { sesiones.guardar(sesion(Rol.SOLICITANTE)) }

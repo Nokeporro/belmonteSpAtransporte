@@ -26,7 +26,7 @@ class RutasSesionTest {
     fun cadaPantallaTieneSuPropiaRuta() {
         val rutas = PantallaDemo.entries.map { it.ruta }
         // Estas comprobaciones comparan el resultado con lo esperado y detienen la prueba si no coincide.
-        assertEquals(46, rutas.toSet().size)
+        assertEquals(45, rutas.toSet().size)
     }
 
     @Test

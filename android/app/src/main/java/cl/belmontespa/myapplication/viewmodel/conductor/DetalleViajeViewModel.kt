@@ -3,23 +3,18 @@ package cl.belmontespa.myapplication.viewmodel.conductor
 import android.app.Application
 import androidx.lifecycle.AndroidViewModel
 import androidx.lifecycle.viewModelScope
-import cl.belmontespa.myapplication.model.AppNavegacion
 import cl.belmontespa.myapplication.model.Arqueo
 import cl.belmontespa.myapplication.model.ErrorApp
 import cl.belmontespa.myapplication.model.EstadoViaje
 import cl.belmontespa.myapplication.model.Inicio
 import cl.belmontespa.myapplication.model.Resultado
 import cl.belmontespa.myapplication.model.Retraso
-import cl.belmontespa.myapplication.model.Ubicacion
 import cl.belmontespa.myapplication.model.Viaje
 import cl.belmontespa.myapplication.model.arqueo
 import cl.belmontespa.myapplication.model.disponibleDesde
-import cl.belmontespa.myapplication.model.puntoDeNavegacion
 import cl.belmontespa.myapplication.model.retraso
 import cl.belmontespa.myapplication.model.ventanaDeInicio
 import cl.belmontespa.myapplication.model.vigente
-import cl.belmontespa.myapplication.navegador.Navegador
-import cl.belmontespa.myapplication.navegador.NavegadorAndroid
 import cl.belmontespa.myapplication.notificaciones.AvisoPush
 import cl.belmontespa.myapplication.notificaciones.AvisosEntrantes
 import cl.belmontespa.myapplication.repository.ViajeRepository
@@ -52,8 +47,6 @@ data class DetalleViajeUiState(
     val enviando: Boolean = false,
     val error: ErrorApp? = null,
     val rechazado: Boolean = false,
-    val opcionesDeNavegacion: List<AppNavegacion>? = null,
-    val sinAppDeNavegacion: Boolean = false,
     val sinConexion: Boolean = false,
 ) {
     // El viaje vigente incorpora el estado local pendiente para que la pantalla refleje lo hecho sin conexión.
@@ -75,14 +68,13 @@ data class DetalleViajeUiState(
     val disponibleDesde: LocalDateTime? get() = viaje?.takeIf { inicio == Inicio.ANTES_DE_LA_VENTANA }?.disponibleDesde()
 }
 
-/** Coordina las acciones del conductor: navegar, finalizar, rechazar y resolver cambios pendientes de sincronizar.
+/** Coordina las acciones del conductor: finalizar, rechazar y resolver cambios pendientes de sincronizar.
  * El ViewModel conserva estos datos cuando se redibuja la pantalla; la vista solo muestra el estado y envía acciones.
  */
 class DetalleViajeViewModel @JvmOverloads constructor(
     application: Application,
     private val viajes: ViajeRepository = ViajeRepository(application),
     private val clock: Clock = Reloj.santiago,
-    private val navegador: Navegador = NavegadorAndroid(application),
     avisos: Flow<AvisoPush> = AvisosEntrantes.flujo,
 ) : AndroidViewModel(application) {
 
@@ -118,47 +110,6 @@ class DetalleViajeViewModel @JvmOverloads constructor(
     // Recalcula los controles horarios al volver a la pantalla sin tener que modificar el viaje.
     fun alVolverAPrimerPlano() {
         _estado.update { actual -> actual.viaje?.let { actual.derivado(it) } ?: actual }
-    }
-
-    // Busca el punto de la ruta y abre la única app disponible o pide elegir si hay varias.
-    fun navegar() {
-        val punto = _estado.value.vigente?.puntoDeNavegacion() ?: return
-        val apps = navegador.instaladas()
-        when (apps.size) {
-            0 -> _estado.update { it.copy(opcionesDeNavegacion = null, sinAppDeNavegacion = true) }
-            1 -> abrir(apps.single(), punto)
-            else -> _estado.update { it.copy(opcionesDeNavegacion = apps, sinAppDeNavegacion = false) }
-        }
-    }
-
-    // Muestra Maps o Waze disponibles y avisa si no hay ninguna aplicación para abrir la ruta.
-    fun mostrarOpciones() {
-        if (_estado.value.vigente?.puntoDeNavegacion() == null) return
-        val apps = navegador.instaladas()
-        _estado.update {
-            if (apps.isEmpty()) it.copy(opcionesDeNavegacion = null, sinAppDeNavegacion = true)
-            else it.copy(opcionesDeNavegacion = apps, sinAppDeNavegacion = false)
-        }
-    }
-
-    // Acepta una app ofrecida y abre el punto que corresponde al estado vigente del viaje.
-    fun elegir(app: AppNavegacion) {
-        val actual = _estado.value
-        if (actual.opcionesDeNavegacion?.contains(app) != true) return
-        val punto = actual.vigente?.puntoDeNavegacion()
-        _estado.update { it.copy(opcionesDeNavegacion = null) }
-        if (punto != null) abrir(app, punto)
-    }
-
-    // Cierra el selector de aplicaciones sin iniciar navegación.
-    fun cerrarOpciones() {
-        _estado.update { it.copy(opcionesDeNavegacion = null) }
-    }
-
-    // Pide a Android abrir la app elegida y muestra un aviso si no pudo hacerlo.
-    private fun abrir(app: AppNavegacion, punto: Ubicacion) {
-        val abierta = navegador.abrir(app, punto)
-        _estado.update { it.copy(opcionesDeNavegacion = null, sinAppDeNavegacion = !abierta) }
     }
 
     // Abre la confirmación solamente si el viaje permite finalizar.
@@ -263,8 +214,7 @@ class DetalleViajeViewModel @JvmOverloads constructor(
                 .collect { viaje ->
                     if (viaje == null) {
                         _estado.update {
-                            val sinViaje = it.copy(viaje = null, retraso = null, arqueo = null, inicio = Inicio.NO_APLICA,
-                                opcionesDeNavegacion = null, sinAppDeNavegacion = false)
+                            val sinViaje = it.copy(viaje = null, retraso = null, arqueo = null, inicio = Inicio.NO_APLICA)
                             if (refrescosEnCurso > 0) sinViaje
                             else sinViaje.copy(cargando = false, error = it.error ?: ErrorApp.NoEncontrado)
                         }
@@ -307,14 +257,11 @@ class DetalleViajeViewModel @JvmOverloads constructor(
     // Calcula retraso, pasajeros abordados y botones usando el viaje y su posible cambio pendiente.
     private fun DetalleViajeUiState.derivado(viaje: Viaje): DetalleViajeUiState {
         val vigente = viaje.vigente()
-        val navegable = vigente.puntoDeNavegacion() != null
         return copy(
             viaje = viaje,
             retraso = vigente.retraso(clock),
             arqueo = viaje.arqueo(),
             inicio = vigente.ventanaDeInicio(clock),
-            opcionesDeNavegacion = opcionesDeNavegacion.takeIf { navegable },
-            sinAppDeNavegacion = sinAppDeNavegacion && navegable,
             error = error.takeUnless { it == ErrorApp.NoEncontrado },
         )
     }

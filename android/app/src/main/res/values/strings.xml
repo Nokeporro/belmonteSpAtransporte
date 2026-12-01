@@ -1,7 +1,7 @@
 <?xml version="1.0" encoding="utf-8"?>
 <!-- Textos de la interfaz: Kotlin los busca con R.string para mantener las frases en un solo lugar. -->
 <resources>
-    <!-- Consulta del recorrido: las indicaciones por calles siguen en Maps o Waze. -->
+    <!-- Mapa del viaje: origen y destino unidos por una línea de referencia. -->
     <string name="accion_ver_mapa">Ver mapa</string>
     <string name="mapa_viaje_titulo">Mapa del viaje %1$s</string>
     <string name="mapa_referencia">La línea es una referencia, no una ruta por calles. El fondo del mapa necesita Internet.</string>
@@ -61,7 +61,6 @@
     <string name="error_sincronizacion">No pudimos sincronizar el cambio.</string>
     <string name="error_catalogos">No pudimos cargar los datos del formulario.</string>
     <string name="error_datos_locales">No pudimos acceder a los datos locales. Inténtalo de nuevo.</string>
-    <string name="error_sin_app_navegacion">Instala Google Maps o Waze para navegar.</string>
 
     <string name="banner_sin_conexion_conductor">Sin conexión. Los cambios se enviarán al reconectar.</string>
     <string name="aviso_pendientes_al_volver">Tus cambios pendientes se enviarán al volver a entrar.</string>
@@ -152,8 +151,6 @@
     <string name="detalle_viaje_vuelo">Vuelo</string>
     <string name="detalle_viaje_solicitante">Solicitante</string>
     <string name="detalle_viaje_abordo_a_las">Abordó a las %1$s</string>
-    <string name="accion_navegar_origen">Navegar al origen</string>
-    <string name="accion_navegar_destino">Navegar al destino</string>
     <string name="mis_viajes_hoy">Hoy · %1$s</string>
     <string name="mis_viajes_pasajero_y_otros">%1$s +%2$d</string>
     <plurals name="asignar_viajes_asignados">
@@ -212,7 +209,6 @@
     <string name="t06_confirmar_inicio">Confirmar inicio</string>
     <string name="t06_sin_conexion">Sin conexión</string>
     <string name="t06_conflicto">Cambio en conflicto</string>
-    <string name="t06_navegar">Abrir navegación</string>
     <string name="t06_perfil_conductor">Perfil</string>
     <string name="accion_guardar">Guardar</string>
     <string name="accion_continuar">Continuar</string>
@@ -226,7 +222,6 @@
     <string name="accion_quitar">Quitar pasajero</string>
     <string name="accion_iniciar">Iniciar viaje</string>
     <string name="accion_finalizar">Finalizar viaje</string>
-    <string name="accion_navegar">Navegar</string>
     <string name="accion_asignar">Asignar</string>
     <string name="accion_reasignar">Reasignar</string>
     <string name="accion_registrar_pago">Registrar pago</string>
@@ -310,7 +305,6 @@
     <string name="aviso_campos_obligatorios">Completa los campos obligatorios.</string>
     <string name="aviso_cambio_conflicto">El viaje cambió. Revisa su información antes de volver a intentar.</string>
     <string name="aviso_sincronizacion_demo">En modo demostración los cambios se guardan en este dispositivo.</string>
-    <string name="navegacion_abrir_con">Abrir con</string>
     <string name="accion_ver_viaje">Ver viaje</string>
     <string name="accion_aceptar">Aceptar</string>
     <string name="accion_pagar">Marcar pagado</string>
