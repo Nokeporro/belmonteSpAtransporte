@@ -15,8 +15,8 @@ La cola sale de la auditoría del 30-11 sobre `5b7b5a4` (código, pruebas y emul
 
 ## Antes de empezar
 
-- [ ] Commit de lo hecho el 30-11, en tres partes: el README, el retiro de Maps y Waze, y este
-  backlog. Así el retiro se puede revertir por separado.
+- [x] Commit de lo hecho el 30-11 (`770efb8`): README, retiro de Maps y Waze y este backlog,
+  juntos.
 - [ ] Revisar el keystore y sus claves ([E02](#e02-apk-release-v100)). No dejarlo para las 06:00.
 
 ## No cabe todo
@@ -33,7 +33,7 @@ estimación mayor y terminar a las 06:00.
 
 | # | Ajuste | Prio. | HU / requisito | Estimación | Empezar a más tardar | Estado |
 |---|---|---|---|---|---|---|
-| C01 | [MariaDB solo local y `.env.demo.example`](#c01-mariadb-solo-local-y-envdemoexample) | P0 | Entorno | 15 min | 05:45 | Pendiente |
+| C01 | [MariaDB solo local y `.env.demo.example`](#c01-mariadb-solo-local-y-envdemoexample) | P0 | Entorno | 15 min | 05:45 | Hecho |
 | C02 | [Aviso de envío sin respuesta](#c02-aviso-de-envío-sin-respuesta) | P1 | HU02 | 45 min | 05:15 | Pendiente |
 | C03 | [Deslizar para actualizar](#c03-deslizar-para-actualizar) | P1 | HU07, RF07 | 1 h | 05:00 | Pendiente |
 | C04 | [Búsqueda con Nominatim y retiro de Places](#c04-búsqueda-con-nominatim-y-retiro-de-places) | P1 | HU02, RNF07 | 3 h | 03:00 | Pendiente |
@@ -282,6 +282,8 @@ README; su código se quita en C06.
     JVM y 103 unitarias del backend, lint sin errores y los APK `debug` y `demo`. En el emulador
     (API 37), de 324 instrumentadas pasan 318 y se omiten 6 (las 5 E2E y `MapaRealTest`, que pasa
     aparte).
+  - C01: MariaDB se publica solo en `127.0.0.1` y existe `.env.demo.example`. Con la base del
+    compose, pasan las 422 pruebas del backend.
 
 ## Cómo verificar
 
@@ -304,7 +306,7 @@ README; su código se quita en C06.
 | Riesgo | Mitigación |
 |---|---|
 | **No cabe todo antes de las 08:00.** | Respetar el congelamiento de las 06:00 y declarar lo pendiente. |
-| **El Anexo exige abrir apps de navegación** con *Intents*, con Google Maps y/o Waze y rutas con tráfico (§3.3 y §3.4). La app ya no lo hace; el README lo declara en [Limitaciones aceptadas](README.md#limitaciones-aceptadas). | Consultarlo con quien evalúa. Mientras no se entregue, se puede deshacer revirtiendo el commit del retiro. |
+| **El Anexo exige abrir apps de navegación** con *Intents*, con Google Maps y/o Waze y rutas con tráfico (§3.3 y §3.4). La app ya no lo hace; el README lo declara en [Limitaciones aceptadas](README.md#limitaciones-aceptadas). | Consultarlo con quien evalúa. Si hay que deshacerlo, no revertir `770efb8` completo, porque también trae el README y este backlog: recuperar solo sus cambios de `android/` y `backend/`. |
 | **Evaluación individual:** habrá que explicar y modificar todo el Android, incluidas partes que escribió el otro integrante, como el mapa. | Reservar tiempo para leer `view/components/MapaViaje.kt` y `mapa/RecorridoMapa.kt`. |
 | **Zona horaria del anfitrión:** en UTC fallan pruebas, porque parte de la validación de `fhAgenda` usa la zona de la JVM. | Fijar `TZ=America/Santiago` al arrancar el backend, como hace el CI. |
 | **Sin probar:** API 26 y 36, TalkBack, QR con cámara y recorrido manual contra el backend el 30-11. | Cubrir lo posible en E03 y declarar el resto. |

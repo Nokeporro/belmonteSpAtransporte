@@ -10,9 +10,9 @@ services:
       MARIADB_USER: ${DB_USER:-belmonte}
       MARIADB_PASSWORD: ${DB_PASSWORD:-belmonte_dev}
       MARIADB_ROOT_PASSWORD: ${DB_ROOT_PASSWORD:-root_dev}
-    # El puerto del equipo (3307 por defecto) se conecta al 3306 interno de MariaDB.
+    # Solo el propio equipo puede conectarse: su puerto (3307 por defecto) va al 3306 interno de MariaDB.
     ports:
-      - "${DB_PORT:-3307}:3306"
+      - "127.0.0.1:${DB_PORT:-3307}:3306"
     # Docker administra este almacenamiento fuera del ciclo de vida del contenedor.
     volumes:
       - belmonte_mariadb_data:/var/lib/mysql
