@@ -1,0 +1,10 @@
+# ML Kit (lector QR) descubre sus componentes por reflexión con Class.forName(...).newInstance().
+# La regla de firebase-components conserva la clase pero no su constructor, y R8 lo elimina:
+# sin él GmsBarcodeScanning.getClient falla con NullPointerException al tocar «Escanear código QR».
+-keep class * implements com.google.firebase.components.ComponentRegistrar {
+    <init>();
+}
+
+# Los DTO de Retrofit se leen por reflexión. R8 eliminaba PasajeroViajeResponse porque la app nunca usa lo
+# que devuelve POST pasajeros-viaje, y Retrofit fallaba al preparar esa llamada: el viaje quedaba sin pasajeros.
+-keep class cl.belmontespa.myapplication.repository.dto.** { *; }

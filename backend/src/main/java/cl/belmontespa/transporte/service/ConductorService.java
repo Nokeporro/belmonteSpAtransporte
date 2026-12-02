@@ -8,6 +8,7 @@ import cl.belmontespa.transporte.repository.ConductorRepository;
 import cl.belmontespa.transporte.repository.EstadoConductorRepository;
 import cl.belmontespa.transporte.repository.ViajeRepository;
 import cl.belmontespa.transporte.repository.ViajeRepository.ResumenConductor;
+import jakarta.persistence.EntityManager;
 import java.util.List;
 import java.util.Map;
 import java.util.Optional;
@@ -33,15 +34,17 @@ public class ConductorService extends CrudService<Conductor, String, ConductorDT
 	private final EstadoConductorRepository estadoConductorRepository;
 	private final UsuarioService usuarioService;
 	private final ViajeRepository viajeRepository;
+	private final EntityManager entityManager;
 
 	// Spring entrega las dependencias compartidas al crear el servicio durante el inicio del backend.
 	public ConductorService(ConductorRepository conductorRepository,
 			EstadoConductorRepository estadoConductorRepository, UsuarioService usuarioService,
-			ViajeRepository viajeRepository) {
+			ViajeRepository viajeRepository, EntityManager entityManager) {
 		this.conductorRepository = conductorRepository;
 		this.estadoConductorRepository = estadoConductorRepository;
 		this.usuarioService = usuarioService;
 		this.viajeRepository = viajeRepository;
+		this.entityManager = entityManager;
 	}
 
 	@Override
@@ -64,10 +67,12 @@ public class ConductorService extends CrudService<Conductor, String, ConductorDT
 
 	@Override
 	// Crea una cuenta de conductor con contraseña habitual y disponibilidad inicial DISPONIBLE.
+	// Relee la cuenta para obtener la fecha de registro que completa la base.
 	protected Conductor nuevaEntidad(ConductorDTORequest request) {
 		Conductor conductor = new Conductor();
 		conductor.setUsuario(usuarioService.nuevo(
 				request.nombre(), request.correo(), request.telefono(), request.password()));
+		entityManager.refresh(conductor.getUsuario());
 		conductor.setEstadoConductor(estado(DISPONIBLE));
 		return conductor;
 	}

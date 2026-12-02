@@ -7,6 +7,7 @@ import cl.belmontespa.transporte.model.Solicitante;
 import cl.belmontespa.transporte.repository.EstadoSolicitanteRepository;
 import cl.belmontespa.transporte.repository.SolicitanteRepository;
 import cl.belmontespa.transporte.repository.UsuarioRepository;
+import jakarta.persistence.EntityManager;
 import java.util.List;
 import java.util.Optional;
 import org.springframework.data.domain.Sort;
@@ -30,16 +31,18 @@ public class SolicitanteService
 	private final UsuarioService usuarioService;
 	private final EmpresaService empresaService;
 	private final UsuarioRepository usuarioRepository;
+	private final EntityManager entityManager;
 
 	// Spring entrega las dependencias compartidas al crear el servicio durante el inicio del backend.
 	public SolicitanteService(SolicitanteRepository solicitanteRepository,
 			EstadoSolicitanteRepository estadoSolicitanteRepository, UsuarioService usuarioService,
-			EmpresaService empresaService, UsuarioRepository usuarioRepository) {
+			EmpresaService empresaService, UsuarioRepository usuarioRepository, EntityManager entityManager) {
 		this.solicitanteRepository = solicitanteRepository;
 		this.estadoSolicitanteRepository = estadoSolicitanteRepository;
 		this.usuarioService = usuarioService;
 		this.empresaService = empresaService;
 		this.usuarioRepository = usuarioRepository;
+		this.entityManager = entityManager;
 	}
 
 	@Override
@@ -62,12 +65,14 @@ public class SolicitanteService
 
 	@Override
 	// Una empresa existente deja la cuenta pendiente; la primera cuenta de una empresa nueva queda aprobada.
+	// Relee la cuenta para obtener la fecha de registro que completa la base.
 	protected Solicitante nuevaEntidad(SolicitanteDTORequest request) {
 		Solicitante solicitante = new Solicitante();
 		// Recuerda si la empresa existía antes de crear o reutilizar su registro.
 		boolean existente = empresaService.existe(request.rutEmpresa());
 		solicitante.setUsuario(usuarioService.nuevo(
 				request.nombre(), request.correo(), request.telefono(), request.password()));
+		entityManager.refresh(solicitante.getUsuario());
 		solicitante.setEmpresa(empresaService.obtenerOCrear(request.razonSocial(), request.rutEmpresa()));
 		solicitante.setEstadoSolicitante(estado(existente ? "PENDIENTE" : APROBADO));
 		return solicitante;
